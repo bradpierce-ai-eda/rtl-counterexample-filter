@@ -1,0 +1,44 @@
+# Tool choices and source evidence
+
+Source inspection informs this plan; it does not establish native performance or successful installation. Pin exact selected versions during S0 in [plan.md](plan.md).
+
+## Proposed pieces
+
+| Piece | Implementation language / role | Selection and limit |
+| --- | --- | --- |
+| Go | Coordinator, worker processes, protocol, adapters, resource accounting, witness/corpus metadata | Chosen integration language; initially standard-library-first, no embedded engine/cgo in coordinator |
+| Yosys | C++; RTL lowering/miter preparation | Baseline frontend; supported synthesizable subset must be explicit |
+| SBY | Python; existing external verification runner | Convenient initial ABC bounded-search/witness path; external dependency, not our integration language |
+| ABC | C/C++; simulation and bounded counterexample search | `bmc3`/`sim3` baseline via SBY; optional experimental `&sim4` source build |
+| Icarus Verilog | C/C++; compile and replay original RTL | Initial independent replay path; no full SystemVerilog-support claim |
+| EBMC | C++; bounded search with a different frontend | Optional later comparison when baseline rejection gate works |
+| Verilator | C++; possible compiled differential simulation | Later candidate if measured replay/batch benefits justify per-candidate compilation cost |
+
+We are building process orchestration, semantic/witness checks, and evidence handling, not a new SAT solver. Native engine APIs or large in-process netlist processing are unnecessary for the first version. Persistent workers can later reuse safe preparation while keeping native engine crashes outside the coordinator.
+
+## Primary sources and consequences
+
+1. [Go `os/exec`](https://pkg.go.dev/os/exec), particularly `CommandContext`, `Cancel`, and `WaitDelay`. Default context cancellation targets the started process; process-tree termination and bounded pipe draining need explicit design and platform tests. Do not equate a context deadline with reaping all descendants.
+2. [SBY engine reference](https://yosyshq.readthedocs.io/projects/sby/en/latest/reference.html) and [ABC adapter source](https://github.com/YosysHQ/sby/blob/main/sbysrc/sby_engine_abc.py). The adapter permits `abc bmc3` and `abc sim3` in `mode bmc`, sets a depth, and exports an AIGER counterexample. Preserve witness mapping and normalize any bounded no-bug result to no conclusion. Main-branch source is a discovery reference; S0 must pin a tested commit.
+3. ABC [`sswSim4.h`](https://github.com/berkeley-abc/abc/blob/f53b0162cdf382f6e504949431fb3a4b3503427e/src/proof/ssw/sswSim4.h) and [`sswSim4.c`](https://github.com/berkeley-abc/abc/blob/f53b0162cdf382f6e504949431fb3a4b3503427e/src/proof/ssw/sswSim4.c), source revision `f53b0162cdf382f6e504949431fb3a4b3503427e`. Rarity-guided simulation uses saved reachable states and short seeded bounded searches, matching the filter's goal. Source exposes timeout, simulation size, BMC depth/time, seed and estimated memory controls. Treat source discovery separately from package availability. Verify plain-AIG/initial-state/constraint restrictions, CLI spelling `&sim4`, exact witness export and original-RTL replay before enabling it. Its internal AIG replay is useful but not the independent RTL rejection gate.
+4. [EBMC official site](https://www.cprover.org/ebmc/) and [source](https://github.com/diffblue/hw-cbmc). It offers bounded search over Verilog/SystemVerilog and a Mac Homebrew installation path. Select explicit bounded operation and check trace export/decoding locally. An independent frontend makes it a useful comparison for Yosys-related limitations; that is a rationale to test, not an established advantage.
+5. [Icarus source](https://github.com/steveicarus/iverilog) and [Verilator source](https://github.com/verilator/verilator). The initial replay choice should be judged on supported semantics, reproducibility and compilation/replay cost on changing candidates.
+6. Nalla et al., [The Art of Semi-Formal Bug Hunting](https://research.ibm.com/publications/the-art-of-semi-formal-bug-hunting), ICCAD 2016, [DOI](https://doi.org/10.1145/2966986.2967079). Supports the search family combining simulation, selected states and short symbolic exploration; it does not establish this prototype's yield or host fit.
+7. Anielak, Jakacki and Lasota, [Incremental test case generation using bounded model checking: an application to automatic rating](https://link.springer.com/article/10.1007/s10009-014-0317-2). A related software pattern compares submissions to reference behavior, generates bounded counterexamples, rechecks them, and reuses tests. It is precedent for the integration pattern, not a claim that the hardware design is novel.
+
+No novelty or patent-clearance claim is needed for this engineering prototype. A larger prior-art or licensing investigation is a separate scope; the plan reuses established mechanisms and records their authors/sources.
+
+## Open-source and licensing boundary
+
+| Component | Upstream license to verify at the selected commit |
+| --- | --- |
+| Go | BSD-3-Clause |
+| Yosys | ISC |
+| SBY | ISC |
+| ABC | Permissive UC Berkeley terms in `copyright.txt`; retain exact notice rather than relabeling it MIT |
+| Icarus Verilog | GPL-2.0-or-later; inspect bundled portions if redistributing |
+| EBMC | BSD-3-Clause |
+| Verilator | LGPL-3.0-only OR Artistic-2.0, per upstream notices |
+| Original code/docs in this repository | Apache-2.0 |
+
+Initially invoke separately installed tools. Do not bundle their binaries or copy upstream implementation code into this repository as though it were original Apache-2.0 work. A later binary distribution needs its own exact dependency/notice review. This project need not copy Patrick Ostler's reward script; cite the public discussion/repository context separately if desired.

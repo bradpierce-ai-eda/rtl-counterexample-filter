@@ -1,0 +1,36 @@
+# Native 8 GB Mac setup and resource plan
+
+This is a setup plan, not an installation claim. The current project state is in [plan.md](plan.md).
+
+The target is a MacBook Neo with Apple A18 Pro and 8 GB unified memory. Use native Darwin/ARM64 tools. No GPU workload or VM rental is required for the initial counterexample-filter prototype. Docker/Linux guests are optional future compatibility work and add overhead; they are not the starting dependency.
+
+## First native gate
+
+1. Check actual macOS version, ARM64 architecture, available memory and developer tools. Record Go and C/C++ compiler versions and binary paths.
+2. Verify current upstream installation/build instructions for Icarus Verilog, Yosys, SBY and ABC. Check which ABC executable Yosys/SBY actually selects; bundled and standalone versions can differ.
+3. Install/build one component at a time with a conservative build-job count. Record versions/commits in `tools/versions.lock`. Do not publish an untried combined Homebrew command as the tested recipe.
+4. Run tiny native compile/simulate/search/export/replay probes. Verify binary architecture and port/bit/cycle mapping. SBY needs Python for its own runner; the project coordinator and adapters remain Go.
+5. Start the Go supervisor with two worker processes and prove overlap using a barrier; then repeat with two real small comparisons.
+
+ABC `&sim4` may need a pinned source build. It is an optional search backend until its exact witness path passes. EBMC is a later optional independent frontend; upstream provides a Mac Homebrew formula, but A18/native installation and export still require a local smoke test.
+
+## Starting execution profile
+
+| Knob | Proposed starting point | Evidence needed to retain it |
+| --- | --- | --- |
+| Worker processes | 2, required for the first runnable slice | Distinct PIDs and overlapping useful work |
+| Jobs per worker | 1 | Bounded descendant/thread count and clean shutdown |
+| Engine parallelism | 1 thread where supported | Actual tool thread behavior recorded |
+| Aggregate monitored RSS threshold | About 3 GiB for the entire filter process tree | Actual pressure/peak observations on the 8 GB host; adjust visibly |
+| Active-job memory allowance | About 1 GiB each, with reserve for coordinator/frontends | Observed aggregate fit; engine-specific caps where available |
+| Comparison time budget | 30 seconds including preparation/export/replay | End-to-end measurements; reserve roughly 5 seconds for validation/cleanup |
+| Initial designs | Tiny combinational and short bounded single-clock fixtures | Sound lowering, quick replay, controllable memory |
+| Builds during tests | No concurrent heavyweight builds | Reproducible measurements and useful headroom |
+
+RSS thresholds are monitored stop policies, not an OS-enforced aggregate hard limit. macOS may compress memory and sampling may miss spikes. `GOMEMLIMIT`, if used, affects Go's managed memory behavior and does not cap external solver/frontend processes. Avoid calling a configured budget a guarantee that the host cannot run out of memory.
+
+If two admitted jobs exceed the measured envelope, reduce their size/depth/engine allowance and rerun with two. If a particular case cannot fit, return no conclusion for it. Do not silently convert the normal profile to one worker. A later request for larger models can be evaluated separately from proving the small two-worker prototype.
+
+## Proposed user workflow once implemented
+
+`doctor` reports host/tool availability and capability gaps. `run` accepts a comparison manifest and uses two workers by default. `replay` checks a saved witness against its exact original sources. `bench` records reproducible correctness/resource measurements. Exact command lines belong here after the corresponding implementation and clean-clone test; none of these commands exists in the initial plan-only repository.

@@ -1,0 +1,55 @@
+# Testing and benchmark design
+
+These tests are planned. Record execution evidence through the current slice in [plan.md](plan.md); do not treat this checklist as results.
+
+## Correctness and failure matrix
+
+| Test family | Example stimulus | Required observation |
+| --- | --- | --- |
+| Two actual workers | Two jobs held at a synchronization barrier | Distinct worker/child PIDs; both running before release; measured overlap |
+| Real parallel work | Two small independent tool comparisons | Both execute concurrently within the shared budget; each result remains correctly associated |
+| Worker isolation | Worker crash; tool abort; hang; tracked grandchild; malformed message | Coordinator survives; sibling completes; affected job has a reason; cleanup removes tracked descendants |
+| Bounded resources | Output flood; full log quota; oversized trace; per-job/overall deadline | Bounded memory/disk/output; no deadlock; cleanup completes; no false mismatch |
+| Tiny combinational truth sets | Original small add/compare/mux circuits and targeted mutants | Every confirmed witness belongs to independently enumerated legal mismatch set |
+| Equivalent controls | Rewritten expressions and other semantically equivalent small RTL | No rejection; any proposed witness fails replay or legality checks |
+| Extra bug yield | Mutant missed by a deliberately weak fixed testbench | Filter produces a legal replayed vector; report this as a case study, not a general speed claim |
+| Sequential reachability | Small counter/FSM; bug after a short sequence | Entire legal reset/input prefix reproduces required mismatch |
+| Spurious abstract state | Difference visible only in unreachable state | No confirmed rejection from arbitrary states or unproven cutpoints |
+| Semantics | Invalid input; masked output; latency/reset mismatch; width/signedness; X/Z; scheduling edge | Declared supported semantics honored; ambiguous/unsupported cases yield no conclusion |
+| Witness corruption | Flipped input bit; swapped order; missing prefix; truncated or stale trace | Current-source replay/legality/identity gate rejects proposed witness |
+| Status normalization | SAT without valid trace; bounded PASS; UNSAT to depth N; UNKNOWN; nonzero exit | Only successful qualifying replay produces `MISMATCH_CONFIRMED` |
+| Parallel result races | UNKNOWN first; two witnesses; canceled partial output; worker replacement | Useful search continues after UNKNOWN; at most one committed public rejection; no partial result accepted |
+| Cache identity | Changed contract/source/tool; two writers of same witness | Atomic storage; provenance preserved; current replay required |
+| Preparation identity | Includes/defines/parameters/top mapping changed | Cache invalidation and comparison hashes prevent cross-case reuse |
+
+The process fixtures must use explicit readiness signals, deadlines and barriers rather than assertions about arbitrary sleep lengths. Fault injection should validate lifecycle invariants, not mirror implementation functions. Test the public result boundary and actual process behavior.
+
+For tiny sequential fixtures, independently enumerate reachable states and legal inputs to a small depth. This supplies expected behavior without trusting the same solver/frontend that produces the proposed witness. Do not assert that every arbitrary mutant is inequivalent; a mutation may preserve behavior. Classify unknown labels honestly.
+
+## Resource profile to calibrate
+
+Begin on small cases with two worker processes, one job per worker and one engine thread where the engine supports it. Candidate starting points are an approximately 3 GiB aggregate process-tree RSS stop threshold, approximately 1 GiB per active job, and 30 seconds total per comparison with 5 seconds reserved for replay/cleanup. Keep the remaining budget for coordinator/workers and frontend variation. These numbers are hypotheses to measure, not hard enforced memory guarantees or demonstrated feasibility.
+
+If the host is already under memory pressure, decline or pause the run with a visible reason. Preserve the two-worker configuration. Reduce admitted case size and per-job search bounds before testing larger designs. Do not launch simultaneous heavyweight source builds alongside benchmarks.
+
+## Benchmark record
+
+For each case/run record:
+
+- Filter commit; original corpus and comparison hashes; exact engine/solver/simulator commits; native architecture; macOS and Go versions; profile, threads, seeds and bounds.
+- Cold/warm preparation status; wall time from admission through validated replay or final no conclusion; queue delay separately; preparation/search/export/replay/cleanup durations; exit reason.
+- Confirmed mismatches; unique incorrect candidates rejected (one candidate counts once); no-conclusion reasons; incorrect/correct/unknown corpus labels and their source.
+- Estimated aggregate process-tree RSS with sampling interval/method; largest process; observed host pressure/swap deltas and known missed-peak/double-counting limits. Do not sum individual-process high-water marks and call that a simultaneous measured peak.
+- Distinct worker PIDs, active-job intervals/overlap, actual engine processes and threads, crash recovery and cleanup latency.
+
+Primary comparison: additional confirmed incorrect candidates per total wall-clock minute at the declared budget, with correctness and resource limits preserved. Include preparation and replay costs because candidates change. Present raw denominators, repeat variability, timeouts, tool failures and unsupported cases. Separate cold-start latency from steady batch throughput.
+
+Compare the default two-worker configuration with an explicitly labeled one-worker measurement baseline and the same simulation workload. This baseline does not change the product default. Separate scheduling concurrency from engine diversity: first compare the same backend, then ablate simulation/rarity/BMC/corpus reuse. Use a held-out set of design families rather than tuning and evaluating on near-identical mutants.
+
+A useful negative result is admissible: for example, elaboration dominates, an engine contributes no extra bugs, or memory pressure erases a concurrency benefit. Record the next specific engineering question rather than assuming optimization will help.
+
+## Publication of evidence
+
+Keep original redistributable fixtures, corpus metadata, bounded metrics, commands and interpretation in Git. Ignore transient logs, compiled outputs and large traces by default. An explicitly selected sanitized witness/demo can be committed in its fixture directory. No proprietary HDL, local personal paths or private machine identity is required to reproduce a result.
+
+CI should run Go formatting/vet/tests and meaningful race/lifecycle checks. Add native tool smoke coverage when those commands exist. The actual target Mac must still run the two-worker correctness/resource demonstration; a green workflow on another host does not establish the 8 GB envelope.
