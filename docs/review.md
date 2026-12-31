@@ -859,3 +859,29 @@ D0 gate passes design review. No S0 or code authorization inferred. H1–H7, tar
 - `docs/storage.md`: `e9f567b5c55ba9da4db0bae3849346058421fd63`
 - `docs/testing.md`: `7f7e24fc022ec937d5e73801a178836586152923`
 - `docs/toolchain.md`: `bc35370f1c320ef9d30e33834deac9022d5a7db1`
+
+## Revision 0.21 private adapter design amendment
+
+**Disposition: D0 PASSED, amended design only.** Parent main 2b2d613ac4090854ce37b6dec45bf18c7ff07212. The user requested an explicit independently maintained private/proprietary integration path and outward-facing advertising. Same-maintainer focused adversarial review; no independent review, native execution, S0, code, installation, automation or CI. Reopen only the affected interface/composition/package/test/public documentation requirements; preserve r0.20 semantic, schema, original source/deadline and resource profile baseline, native hypotheses and other accepted design choices.
+
+| Focused objection | Repair and literal scenario recheck |
+| --- | --- |
+| Source separation exists on paper, but internal Go packages cannot be imported by a separate private module. | Architecture A/H and interface review place only needed consumer-owned domain/interface/capability and entry/factory surface in importable adapterapi/app, reusable qualification in development-only adaptertest. Private module composes its binary without internal imports, core fork/patch, private dependency in public code or new plugin framework. PA-01 compiles a real external module before connection; S4/S6 exact pinned published module. |
+| Parent may choose private factory but default worker executable or unqualified capability silently replaces it. | Same composed binary re-exec into existing internal mode, explicit registered factory/build/capability identity and role. Unknown, mismatched, stale, unsupported/cancelled path refuses; no arbitrary tool invocation or silent budget/worker/engine downgrade. PA-02 actual distinct two-worker overlap and controlled failure. Trusted in-process Go extensions are not sandboxed; actual qualified guarantees remain mandatory. |
+| External integration only looks successful by building, using diagnostic mocks, aliasing default search, or copying/weaking contract tests. | PA-03 shared suite and independent caller fixtures at same version with factory-only binding changes and actual L2; PA-04 separate module using existing selected open tool through its own search factory/invocation/normalized proposal (not default alias) and real independent replay on T2/T3, required two-worker and persistence checks. S4 mandatory seam demonstration independent of optional search experiments; S6 clean public clone/revision path. No claim of full proprietary or arbitrary adapter support. |
+| Private tool code, vendor credentials, licenses and private provenance leak or are assumed covered by Apache. | README and contribution policy advertise private/commercial extensions subject to Apache and tool/dependency-specific terms; no forced upstream publication; private operator owns rights/seat count and local records/qualification, default public module/build/CI open-only. PA-05 synthetic privacy and admission fault; no secrets/data/private module URLs in public records; PA-06 release check. No external software authorization inferred from process boundary or project license. |
+| Public marketing becomes a runtime claim before implementation. | Prominent README "Bring your own verification tools", private design and public docs links; explicitly designed/planned, not implemented/qualified vendor. S4/S6 public example and instructions tested before advertised operational claim; missing evidence withholds claim, not a green stub. No mandatory proprietary dependency. |
+
+Reviewed affected D0-E1/E3/E6/E7/E9 requirements: actual R61 requirement/design mechanism and scoped privacy/license, composition/API version/qualification and exact receiving tests/public documentation. Existing D0-E2/E4/E5/E8 conclusions and native unknowns unchanged; v1 comparison semantics, JSON schema/example blobs and source/claim scope unchanged. The 53 original numbered exit lines and their ordered slices retained; explicit added mandatory PA acceptance gates in S1–S4/S6. 60 prior trace IDs retained plus R61, 93 inherited named rows unchanged plus PA-01–06 (99 total). No code or test execution; authoring-only byte/trace/case/exit preservation checks. Design review satisfied, all actual new and previous runtime checks NOT_RUN. Source basis: [Go module layout](https://go.dev/doc/modules/layout) and [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0.html); no advice to redistribute uninspected licensed tools.
+
+**Bound reviewed amended files** (Git SHA-1 blob identities; prior unchanged files retain r0.20 acceptance; review receipt itself and final commit bound by Git):
+- `AGENTS.md`: `fbc662fbe4947aae66e7cc18b2a7eee28d4d1e0d`
+- `CONTRIBUTING.md`: `aa2bff3f4686806093532f30ba3a34fa0f36fa7a`
+- `README.md`: `f87c3c2c976e59f382238fdcd4e599e17a29a691`
+- `docs/README.md`: `796ead8c6e1eeaf490f3832f7eccab10795b137b`
+- `docs/architecture.md`: `126e6a655a14c98335f3e65d1225bf63e66a8f1a`
+- `docs/go-packages.md`: `475533d5babab08d0f5a786ee53f8c964510421f`
+- `docs/interfaces.md`: `b360a0e4a99fd177b50f507a348b1b1e7ed6aa38`
+- `docs/plan.md`: `409b2cdc75190924c70d8cbcba6cd0515b2bf728`
+- `docs/spec.md`: `399c32d2a1e2b6c4660b3be991f59c65a528c161`
+- `docs/testing.md`: `3276d3aff9fb39bc37db03a8d9022a5fd27077d6`

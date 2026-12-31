@@ -44,6 +44,11 @@ These are stable requirement groups for the retained detailed obligations; all d
 | R3 persisted evidence, exact deadline, recovery and reuse | Architecture SQLite/artifact/cache; DB-01–13, RC-01–13, WB-01–04, DL-01–07; S1/S2/S3/S5 |
 | R4 accessible independently usable demo; comparative usefulness and accounting | FP-01–04, EV-01–08, AR/WB, clean installation/repo-only restart/S2 early demo/S6 reproduction; S0–S6 |
 | R5 portable boundaries, dependency selection, source ownership, four levels and staged CI | Architecture and plan; GP-01–10, AD-01–12, retargetability/Make/hosted/ownership/style/readiness tests in testing.md; S1 portable matrix, actual Mac S5, S6 clean runner |
+| R6 independently maintained private adapters | Architecture H, PA-01–06, R61; S1 separate module, S2/S3 native API checks, S4 native search replacement, S6 fresh documented build |
+
+### R6. Independently maintained private adapters
+
+A downstream user can compose a private executable that substitutes one or more existing adapters from a separate private Go module without editing the shared core or making proprietary source public. The supported public adapter contract and composition/factory entry point and reusable unchanged contract/caller fixtures are documented, version-bound and accessible without imports of internal Go packages. Core rejection, replay, identity, admission, cleanup, deadline, persistence and qualification policy remains the same. This capability includes search/preparation, replay, store, runner and artifact roles; an alternative that lacks a required capability is unsupported, not entitled to a weaker guarantee. The public executable stays independently buildable and usable with its open-source defaults; no proprietary dependency or third-party service is needed for CI, normal execution or public demo. Separate licenses, authorized access, concurrent seats and confidential records remain the user's responsibility. Advertise design commitment now and only demonstrated, scoped replacement capability after actual PA-* checks. See [interfaces](interfaces.md#independently-maintained-private-adapters), architecture H and [test designs](testing.md#private-adapter-qualification-designs).
 
 ## Documentation
 
@@ -78,11 +83,11 @@ Wire/identity definitions in [JSON formats](json-formats.md#frozen-v1-wire-and-i
 
 ## Stable requirement-by-requirement trace
 
-The identifiers below bind each existing plan requirement to the controlling design and receiving acceptance case. R01–R60 are stable trace IDs (R1–R5 above are product sections). This is a trace, not a claim that runtime checks were executed. The literal requirement and original construction/check remain in the plan.
+The identifiers below bind each existing plan requirement to the controlling design and receiving acceptance case. R01–R61 are stable trace IDs (R1–R6 above are product sections). This is a trace, not a claim that runtime checks were executed. The literal requirement and original construction/check remain in the plan.
 
 | ID | Accepted plan requirement | Normative mechanism and check |
 | --- | --- | --- |
-| R01 | Reviewed product spec before implementation | R1–R5 / actual spec, contract, schema, reviewed acceptance; D0-E1/E9 |
+| R01 | Reviewed product spec before implementation | R1–R6 / actual spec, contract, schema, reviewed acceptance; D0-E1/E9 |
 | R02 | Reviewed architecture before implementation | Architecture A–G / D0-E1/E3/E9 |
 | R03 | Deadline covers reportable confirmation; timing includes delivery/cleanup costs | Architecture B,D,G / DL-01–07 |
 | R04 | Witness-bank state cannot contaminate evaluation | JSON bank identity, architecture D / WB-01–04 |
@@ -142,3 +147,4 @@ The identifiers below bind each existing plan requirement to the controlling des
 | R58 | Useful search choices | Architecture C,F, H3/H5 / S0/S4 EV-05/08 |
 | R59 | Shareable public project | R4, README/LICENSE / S2 demo, S6 clean clone/provenance |
 | R60 | Continuity | Plan current block, architecture D,G / DB-05/10, S6 repo-only restart |
+| R61 | Independently maintained private adapters with reusable qualification and public documentation | R6, architecture H, PA-01–06 / S1–S4 and S6 |
