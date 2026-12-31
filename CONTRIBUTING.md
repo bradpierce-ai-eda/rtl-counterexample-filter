@@ -25,6 +25,32 @@ Please keep these invariants:
 - Record the host, exact source/tool versions, configuration and limits with measurements. Separate planned checks from tests actually run.
 - Use original or clearly redistributable RTL. Do not include employer code, private conversation exports, credentials, machine-specific paths or confidential logs.
 
+## Adversarial code style review
+
+Every substantive code change requires a distinct adversarial review of style, readability and maintainability alongside correctness review and testing. Ask how a future maintainer could misunderstand or struggle to change code that currently passes its tests. Formatting/lint success and a correctness verdict do not answer that question.
+
+D0 records the initial Go style/review baseline and any justified exceptions in the architecture, referencing this policy, [Go Code Review Comments](https://go.dev/wiki/CodeReviewComments) and [Effective Go formatting](https://go.dev/doc/effective_go#formatting). Use `gofmt` for mechanical formatting and the selected current Go documentation for language/library details. Keep additional lint tooling proportionate and explicitly selected; no new tool, panel or numeric style score is required.
+
+| Review area | Adversarial question and inspectable evidence |
+| --- | --- |
+| Names and terminology | Can a reader tell what a value, operation and package mean without decoding abbreviations or generic names? Inspect call sites and agreement with spec/domain terms; names should distinguish proposals, observations and committed results. |
+| Control flow and decomposition | Can a maintainer follow the normal and failure paths without navigating unnecessary layers, deep nesting or hidden work? Walk representative paths in the actual code; prefer cohesive functions and straightforward flow over arbitrary size limits. |
+| Interfaces and abstraction | Does each interface, wrapper, option and exported symbol serve a real consumer? Challenge broad interfaces, speculative factories/frameworks, unnecessary indirection and implementation details exposed through a supposedly thin boundary. |
+| Idiomatic Go and visible ownership | Are receiver/error/context conventions consistent and state, lifetimes and side effects clear from code and comments? Inspect representative uses and cleanup paths for readability as well as testing their behavior. |
+| Reuse and dependencies | Can duplicated conversions or ad hoc plumbing be replaced by an existing suitable facility without obscuring policy? Conversely, does a dependency or generic helper add more complexity than it removes? Require a concrete fit/maintenance rationale. |
+| Comments, tests and generated surfaces | Do comments explain intent, invariants and units, and do test names/fixtures make the scenario and expected outcome apparent? Inspect schema/SQL/generator sources and meaningful generated API output; regenerate rather than hand-edit generated code for style. |
+
+Review components before their next application connection and review new integration glue before slice acceptance/merge. A small change may receive a focused pass; scope it to the actual diff plus the surrounding code/callers needed to understand it. Do not turn a local change into an unrelated repository-wide style rewrite or rewrite third-party code for conformity.
+
+1. Bind the candidate commit/diff, applicable reviewed style/design baseline, scope and reviewer identity/perspective. A separate pass by the same maintainer is permissible; record that relationship and do not claim independent review. This policy authorizes no agents or outside messages.
+2. Preserve first findings before author responses: location, concrete readability/maintenance problem, suggested minimal remedy and blocking versus optional disposition. An explicit no-actionable-findings result is valid after the relevant questions were actually examined; there is no nit quota.
+3. Repair or justify dispositions against the reviewed baseline. A material violation or unnecessary complexity that obstructs understanding blocks affected readiness/acceptance until resolved. Personal preference alone is optional polish; declined or deferred nonblocking suggestions have a reason. The maintainer owns the disposition without a new ceremonial human approval gate.
+4. Recheck the literal repaired commit and affected uses, with relevant tests and document updates. Retain same-contract normative schemas/domain fixtures/expectations/applicability/callers unchanged. A proposed API/behavior/boundary change first follows the existing design/compatibility review; a style label cannot bypass it. Reopen affected review after material later edits, without repeating unrelated reviews.
+
+Keep a compact receipt in the ordinary PR or slice/review record: candidate and repaired commits, reviewer/perspective and scope, attempted style questions, first findings and dispositions, recheck evidence and limits. Component readiness cites this receipt; new integration glue is covered before merge/handoff. Style acceptance and correctness/runtime evidence remain separate. Actual code-review status belongs in the plan and bound slice receipts.
+
+## Bug reports
+
 A useful bug report includes the filter commit, comparison manifest, minimal redistributable RTL, tool versions, exact command, expected versus observed result, and a small sanitized log or witness. Include macOS/architecture and worker count for lifecycle/resource issues.
 
 Before changing semantics, identify the affected contract fields, downstream caches/witnesses and tests, and follow the plan's design re-review and invalidation rules. Prefer a small reviewable change over adding several engines or unsupported language features at once. Apache-2.0 covers original contributions; preserve third-party notices and provenance.
