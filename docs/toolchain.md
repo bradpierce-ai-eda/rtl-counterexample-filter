@@ -1,8 +1,10 @@
 # Tool choices and source evidence
 
-Source inspection informs this plan; it does not establish native performance or successful installation. Pin exact selected versions during S0 in [plan.md](plan.md).
+Source inspection informs this plan; it does not establish native performance or successful installation. D0 may run its narrowly bounded upstream-tool feasibility preflight before final design acceptance; record exact evidence versus reviewed hypotheses. S0 binds/rechecks the actual selected native versions/build facts in tools/versions.lock and reuses still-applicable preflight evidence instead of repeating it automatically.
 
 ## Proposed pieces
+
+The plan cards own the ordered workflow and complete exit checklists. This brief supplies tool-selection detail. Upstream preflight does not authorize project code/harness/Make/Task automation, and a changed feasibility premise reopens affected design before implementation. Reportable-confirmation timing includes required publication/commit; evaluation binds witness-bank state separately from prepared-reference caches under the testing controls.
 
 The user-selected [developer workflow](go-packages.md#make-entry-point-and-task-recipes) is `make <target>` → thin bootstrap/forwarding Makefile → pinned Task running `Taskfile.yml` recipes. D0 reviews exact versions, Make/shell/Go prerequisites, paths/forwarding/error/concurrency and tests. S0 probes actual upstream/native prerequisites; S1 adds project automation after D0. Tool installation is a development concern, not a filter runtime dependency or an alternative two-worker supervisor.
 

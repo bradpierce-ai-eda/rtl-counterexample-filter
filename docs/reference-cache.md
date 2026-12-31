@@ -72,6 +72,10 @@ Use tiny combinational truth sets and independently enumerated reachable sequent
 
 ## Budget and measured benefit
 
+[Reportable-confirmation timing](contract.md#budgets-and-isolation) includes required file finalization and acknowledged result commit; full measured batch time also includes bounded terminal handoff/cleanup. A cached search speedup cannot omit these costs or turn a late result into an on-time success.
+
+[Witness-bank evaluation state](testing.md#witness-bank-evaluation-controls) is separate from cold/warm/fresh prepared-reference state. Fixed comparisons bind an identified frozen bank and reset policy; chronological learning has a separately declared exposure/update protocol. A different bank snapshot does not change the reference-preparation key unless it actually changes baked-in preparation, and neither bank contents nor cache readiness reuse replay validation.
+
 Preparation, validation/hashing, load/copy I/O, shared-build waiting, miter processing, search, export, replay and cleanup all consume the existing budgets. No third unaccounted heavy build may run outside the two-worker admission policy. Account for a physical shared build once in run totals; each waiting job's elapsed latency still includes its own wait. Do not add overlapping waits and report them as physical preparation cost.
 
 S5 compares explicit cold-miss, warm-hit and fresh-bypass runs on the actual 8 GB Mac, with source/tool invalidation cases and cross-run reuse. Record the preparation key/artifact identity, hit/miss/rebuild reason, build/load/validation/wait costs, candidate count, both-worker overlap, disk growth and aggregate memory/pressure. Report any prewarming cost and the cache state at measurement entry. Warm runs cannot hide the work required to create the cache. Sharing a disk model does not promise lower resident memory, higher bug yield or a speedup.

@@ -2,6 +2,8 @@
 
 Start with [the current plan and scope](docs/plan.md). The project is initially a plan and is intended to grow in small end-to-end slices with code, meaningful tests, relevant documentation and measured evidence together.
 
+D0 may first use the bounded upstream-tool feasibility preflight defined in [the plan](docs/plan.md#d0-are-the-product-spec-and-architecture-reviewed-before-implementation), under execution authorization. Direct upstream commands and tiny original fixtures establish limited facts; they do not authorize project code, executable project harnesses or build automation. Review exact remaining design hypotheses and their failure/reopening checks.
+
 Before implementation, D0 requires a complete initial-scope `docs/spec.md` and `docs/architecture.md`, reviewed against the comparison contract and acceptance-test designs. The receipt identifies exact versions, findings, repairs and any remaining limits. A document's existence or a green CI run does not replace this review. The current gate state lives in the plan; this planning update does not create or accept those future documents.
 
 The same D0 review must include actual initial versioned JSON Schemas and non-executable accepted/rejected examples under [the JSON format brief](docs/json-formats.md). Bind immutable schema/dependency identities, strict lexical/schema/domain validation, exact RTL bit strings/mappings, compatible reader/writer rules and canonical semantic identity. Schema authoring is design work; executable codecs/harnesses and IO-* qualification occur later. Keep schemas/examples and any generated inputs/outputs synchronized with spec/contract/architecture/code/tests; published schema versions cannot be silently rewritten.
@@ -24,6 +26,14 @@ Please keep these invariants:
 - Keep native engine crashes outside the coordinator; test actual child/descendant cleanup.
 - Record the host, exact source/tool versions, configuration and limits with measurements. Separate planned checks from tests actually run.
 - Use original or clearly redistributable RTL. Do not include employer code, private conversation exports, credentials, machine-specific paths or confidential logs.
+
+## Slice exits, deadlines and controlled evaluation
+
+Use each plan card's single ordered workflow and authoritative exit checklist together with the shared synchronization gate. Detailed briefs define policy; they are not competing workflow or acceptance summaries. Bind every required exit to actual versions/evidence, retaining scoped non-applicability only where responsibilities justify it.
+
+Apply [the timing contract](docs/contract.md#budgets-and-isolation): reportable confirmation includes required files and acknowledged commit. Test delayed finalization, late/uncertain commit and bounded handoff; preserve durable facts and stable identities without changing a finalized public outcome. Report full batch wall time through terminal handoff/cleanup, separately from replay/readiness.
+
+Follow [witness-bank controls](docs/testing.md#witness-bank-evaluation-controls): identified frozen starting banks and declared arm/reset/update policy for fixed comparisons, separately declared chronological learning experiments, recorded provenance/order/cost and no evaluation-witness leakage into fixed trials. Keep reference-cache state independent and use existing SQLite/benchmark records.
 
 ## Developer commands through Make and Task
 

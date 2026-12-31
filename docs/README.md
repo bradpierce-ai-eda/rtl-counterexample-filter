@@ -16,6 +16,8 @@ Its [documentation ownership and synchronization gate](plan.md#documentation-own
 - [Make entry point and Task-owned recipes](go-packages.md#make-entry-point-and-task-recipes)
 - [Prepared-reference reuse: D0 design brief](reference-cache.md)
 - [JSON formats, RTL values and compatibility: D0 design brief](json-formats.md)
+- [Deadline and reporting qualification](testing.md#deadline-and-reporting-qualification-designs)
+- [Witness-bank evaluation controls](testing.md#witness-bank-evaluation-controls)
 - [Plan review and repairs](review.md)
 - [Adversarial code style review policy](../CONTRIBUTING.md#adversarial-code-style-review)
 - [Our code, read-only dependencies and regeneration policy](../CONTRIBUTING.md#owned-code-dependencies-and-generated-output)

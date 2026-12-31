@@ -10,6 +10,8 @@ The initial qualification target is native macOS on Apple silicon with 8 GB of m
 
 The planned developer entry point is [Make with Task underneath](docs/go-packages.md#make-entry-point-and-task-recipes): `make <target>` ensures the pinned Task tool is available, then forwards to `Taskfile.yml`, which owns the recipes. D0 reviews this workflow; executable automation arrives in S1 after the design gate. Normal released-binary users do not need these developer tools.
 
+The plan now makes reportable-confirmation timing include required artifact publication and SQL commit, separates witness-bank state from reference-cache state in benchmarks, and gives every slice one ordered workflow and exit checklist. D0 may use narrowly bounded upstream-tool feasibility probes before final design acceptance; project implementation still follows the reviewed gate. See [the current plan](docs/plan.md) for authority and scope.
+
 ## Start here
 
 - [Woven implementation and testing plan](docs/plan.md) (authoritative current state and next action)
