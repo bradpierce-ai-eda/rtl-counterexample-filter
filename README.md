@@ -17,6 +17,8 @@ The initial target is native macOS on Apple silicon with 8 GB of memory. The fir
 
 The initial repository contains the plan and project conventions. Runnable code, install commands, and benchmark results will be added as their milestones are completed. Consult the plan's current-state block for progress.
 
+Before implementation, the plan requires substantive `docs/spec.md` and `docs/architecture.md` documents, reviewed together with the comparison contract and acceptance-test designs. D0 records the exact reviewed versions, findings and resolved blockers. These are required future deliverables; the current plan does not claim that their review has happened. Subsequent behavior/design changes require affected document review before coding, and every implementation change keeps documentation, code and meaningful tests synchronized.
+
 ## Intended operation
 
 The coordinator dispatches reference/candidate comparisons to two Go worker processes. Each worker runs existing verification tools as child processes. A candidate counterexample is replayed using the original RTL in a separate simulator invocation before it can become a confirmed mismatch. Timeouts, crashes, unsupported constructs, and unsuccessful replay produce no conclusion, with a reason.

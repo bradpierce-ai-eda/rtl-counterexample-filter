@@ -2,6 +2,8 @@
 
 Read `docs/plan.md` for current authority, active slice, supported scope and next action. Read `docs/contract.md` before changing comparison or result behavior.
 
+- Before S0 or any prototype implementation (including executable harnesses/build automation), D0 must have a PASSED receipt bound to the actual reviewed `docs/spec.md`, `docs/contract.md`, `docs/architecture.md` and acceptance-test designs. Missing files, empty templates, this plan's review, and unreviewed drafts do not pass the gate. Current gate state is authoritative only in `docs/plan.md`.
+- Bind affected requirement IDs and reviewed design versions before coding. Review behavioral or architectural amendments before implementing them. Deliver code, meaningful tests, affected spec/contract/architecture and user documentation in one coherent change set; explain justified non-impact rather than making meaningless edits. Keep the spec's requirement-to-design/code/test traceability current. Block affected acceptance on drift or stale review evidence.
 - Keep integration in Go. Invoke verification engines as external processes; no engine library belongs in the coordinator initially.
 - The first runnable slice starts two real worker processes and tests their overlap, isolation and cleanup. Do not silently reduce normal execution to one worker.
 - Only validated legal original-RTL replay may emit `MISMATCH_CONFIRMED`. Every other search outcome is `NO_CONCLUSION` with a reason.

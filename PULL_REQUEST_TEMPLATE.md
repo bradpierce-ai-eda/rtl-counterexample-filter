@@ -1,9 +1,17 @@
 What behavior or planning question does this change resolve?
 
-What contract fields, supported cases, witness/cache identities, or downstream claims change?
+Scope: documentation/planning only, bug fix, behavior change, architecture change, or refactor?
+
+Affected requirement IDs and reviewed spec/contract/architecture versions (for implementation, link the PASSED D0 receipt; for a design amendment, link its review before coding):
+
+What contract fields, supported cases, interfaces, witness/cache identities, or downstream claims change? What evidence becomes stale?
+
+Documentation/code/test synchronization: list affected spec, contract, architecture, user/developer docs, code and named tests; explain any justified non-impact. Update the spec's traceability section when it exists.
 
 Checks actually run (include host, two-worker behavior when relevant, and limits):
 
 Evidence or documentation updated:
 
 Known unsupported or untested behavior:
+
+Completion check: no unresolved design-review blocker, no documentation/code/test drift, and no planned check represented as an executed pass. Planning-only updates must not mark D0 passed without actual document reviews.
