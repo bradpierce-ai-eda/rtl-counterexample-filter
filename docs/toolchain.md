@@ -1,6 +1,6 @@
 # Tool choices and source evidence
 
-Source inspection informs this plan; it does not establish native performance or successful installation. D0 may run its narrowly bounded upstream-tool feasibility preflight before final design acceptance; record exact evidence versus reviewed hypotheses. S0 binds/rechecks the actual selected native versions/build facts in tools/versions.lock and reuses still-applicable preflight evidence instead of repeating it automatically.
+Source inspection informs this plan; it does not establish native performance or successful installation. D0 may run its narrowly bounded upstream-tool feasibility preflight before final design acceptance; record exact evidence versus reviewed hypotheses. S0 binds/rechecks the actual selected native versions/build facts in tools/versions.lock and reuses still-applicable preflight evidence instead of repeating it automatically. Include FP-04 scoped direct-command stage timings on a few inspected tuning cases and corresponding testbench, separately from actual S2 cost and held-out S5 evaluation. Review headroom before further investment; no automatic speedup claim.
 
 ## Proposed pieces
 
@@ -19,7 +19,7 @@ The user-selected [developer workflow](go-packages.md#make-entry-point-and-task-
 | Yosys | C++; RTL lowering/miter preparation | Baseline frontend; supported synthesizable subset must be explicit |
 | SBY | Python; existing external verification runner | Convenient initial ABC bounded-search/witness path; external dependency, not our integration language |
 | ABC | C/C++; simulation and bounded counterexample search | `bmc3`/`sim3` baseline via SBY; optional experimental `&sim4` source build |
-| Icarus Verilog | C/C++; compile and replay original RTL | Initial independent replay path; no full SystemVerilog-support claim |
+| Icarus Verilog | C/C++; compile and replay original RTL | Initial independent replay path; qualify operational two-state/initialization semantics under RP-05; no full SystemVerilog-support claim |
 | EBMC | C++; bounded search with a different frontend | Optional later comparison when baseline rejection gate works |
 | Verilator | C++; possible compiled differential simulation | Later candidate if measured replay/batch benefits justify per-candidate compilation cost |
 
