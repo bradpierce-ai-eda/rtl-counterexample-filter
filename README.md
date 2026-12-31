@@ -18,11 +18,14 @@ The initial target is native macOS on Apple silicon with 8 GB of memory. The fir
 - [Thin interfaces and capability contracts for D0](docs/interfaces.md)
 - [Go package selection and qualification for D0](docs/go-packages.md)
 - [Prepared-reference reuse and qualification for D0](docs/reference-cache.md)
+- [JSON formats, exact RTL values and compatibility for D0](docs/json-formats.md)
 - [Plan review and repair record](docs/review.md)
 
 The initial repository contains the plan and project conventions. Runnable code, install commands, and benchmark results will be added as their milestones are completed. Consult the plan's current-state block for progress.
 
 Before implementation, the plan requires substantive `docs/spec.md` and `docs/architecture.md` documents, reviewed together with the comparison contract and acceptance-test designs. D0 records the exact reviewed versions, findings and resolved blockers. These are required future deliverables; the current plan does not claim that their review has happened. Subsequent behavior/design changes require affected document review before coding, and every implementation change keeps documentation, code and meaningful tests synchronized.
+
+D0 also authors and reviews actual initial versioned JSON Schemas and accepted/rejected examples. Structured requests, results and portable witnesses use JSON; worker streams use bounded JSON Lines. RTL sources stay Verilog/SystemVerilog, prepared models stay backend-specific and operational state stays SQLite. Initial RTL values use exact-width MSB-first binary strings with leading zeros preserved. D0 fixes strict parsing, field/type/index/cycle meanings, supported reader/writer versions, offline validation and canonical identity rules. IO-01–IO-12 qualifies actual implementations before later integration; a schema-valid object cannot replace original-RTL replay.
 
 SQLite is the preferred store for persistent operational records. D0 must review schema/identity, consistency, recovery, migrations, backup/restore and storage fault tests before implementation. The coordinator owns short database writes while two workers search concurrently; large artifacts stay in files and public exports remain portable. Prefer mature suitable components over ad hoc replacements unless their total added cost or constraints are disproportionate. The storage brief and principles are planning inputs, not an implemented or reviewed database design.
 
