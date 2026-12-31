@@ -171,3 +171,49 @@ Accepted instruction: enhance the woven plan/repository with thin interfaces, ex
 | Update repository coherently | Thirteen affected public files including this review; local artifact checks and remote exact-content readback required at publication | Delivery evidence recorded separately; content review alone cannot claim publication |
 
 This review clears the planning amendment's stated instruction coverage only. D0 remains CLOSED; no spec/architecture document, final API, SQLite implementation, native tool qualification or executable contract test is represented as completed. The next substantive stage, when execution is requested, is actual D0 authoring/review using these inputs.
+
+## Revision 0.5: Go package selection and later qualification
+
+Accepted instruction: enhance the woven plan/repository with Go package selection in D0 and qualification tests in later slices, preserving thin interfaces and shared-core correctness policy. Baseline: `26c8e68dd55f8f843fe1926b20b259e333abcb2a`. Reviewed candidate: actual revision 0.5 plan, new Go-package brief, GP-* designs and affected repository/architecture/storage/tool/Mac guidance. Earlier receipts retain their as-of meaning. This is the same maintainer's instruction-level coverage and adversarial disruption review, not independent review of a completed product spec/architecture or executed qualification.
+
+### Findings, repairs and focused rechecks
+
+| Finding / challenge | Actual treatment and focused inspection | Disposition and limit |
+| --- | --- | --- |
+| A useful-package shortlist could be mistaken for an approved dependency stack | Go brief distinguishes provisional candidates from D0's selected/deferred/unnecessary decisions; D0 requires intended versions, role, build/license/fit rationale and bound GP-* designs | PASS for selection instructions; actual choices/review NOT_RUN |
+| S0's package-pin reference could precede the module files S1 must create | S0 now explicitly consumes D0's intended pins and upstream observations; S1 binds actual module files and project runtime/build facts | PASS for corrected sequencing; native evidence NOT_RUN |
+| A query generator could move SQL types or transaction choreography into core | Go/storage/interface briefs retain generated queries/types inside the store adapter and coherent domain operations; GP-02/03 reuse AD-01/09 and real DB tests | PASS for boundary/policy preservation; code/generation NOT_RUN |
+| Package convenience could be overclaimed as containment, durability or complete monitoring | Source-bound go-cmd/renameio/gopsutil limits are explicit; GP-04/05/09 require actual runner/telemetry/filesystem evidence and preserve approximate/missing-data qualifications | PASS for honest guarantees; real package qualification NOT_RUN |
+| Generic error-group cancellation could kill useful sibling search after no conclusion | Shared controls/brief distinguish domain results from fatal errors; GP-07 binds this exact two-worker scenario | PASS for required behavior/test design; runtime NOT_RUN |
+| Test parallelism or package probes could bypass the two-process/8 GB requirement | S0 forbids a single-worker project smoke shortcut; S1/GP-07 and Mac guide bound test concurrency while retaining real PID/barrier and native fault tests | PASS for scope and process invariants; host fit unmeasured |
+| Generated code could compile while its schema/generator/SQLite feature basis is stale | GP-02/03/10 bind reviewed inputs, generator/module/runtime versions, independent query results and upgrade invalidation; S6 checks separate user and regeneration paths | PASS for reproducibility obligations; actual regeneration NOT_RUN |
+| Adding package versions to another catalog could create conflicting authority | Brief assigns future go.mod/go.sum, generation inputs and observed tool lock distinct roles; architecture uses its existing decision table | PASS for ownership; no empty module files or registry created |
+| Conditional helpers could turn into mandatory engines or another waveform database | VCD/file helpers remain conditional, alternatives need no automatic implementation, and actual package applicability is required | PASS for bounded reuse; no optional capability claim |
+
+### Disruption walkthroughs
+
+| Stimulus | Detection, decision and affected successor |
+| --- | --- |
+| Selected driver needs an unavailable compiler or newer Go | D0 build decision plus GP-01/S0 detects mismatch; withhold that path, repair prerequisites or review an alternative before code. No unannounced runtime driver fallback. |
+| Schema changes but generated queries are stale, or a generated field crosses the core boundary | GP-02 and AD-01 fail independent query/build/dependency checks; update reviewed inputs/generation/adapter and synchronized docs/tests before affected acceptance. |
+| Fresh pooled connection loses required SQLite settings; migration aborts midway | GP-03 reuses real DB-01/07–10 tests and expected state; repair driver/goose configuration or recovery before store publication qualifies. |
+| Tool ignores SIGTERM or floods stdout without newline | GP-04 and AD-08 test real bounded capture/escalation/waits and sibling survival; wrapper API success cannot clear containment. |
+| Mac process enumeration fails or a metric changes units | GP-05/S5 retain unknown data and versioned metric meaning; no zero sample, hard-memory or complete-descendant inference. Requalify affected telemetry/claims. |
+| One worker returns ordinary no conclusion while the other can find a witness | GP-07/AD policy test keeps useful search within the shared budget; change error/result handling without weakening central classification. |
+| Parallel test cases multiply default two-worker invocations | GP-07 and Mac setup require bounded integration-test scheduling; retain two workers per normal run and measure the actual aggregate budget. |
+| Codec callback reuses bytes after normalization saved a slice | GP-08's multi-event/borrowed-buffer fixture exposes mutation; fix adapter ownership, invalidate affected traces and rerun original-RTL controls. |
+| Atomic rename succeeds but a required file is absent after interruption | GP-09 reuses file/DB/delivery walks; core withholds affected confirmation, reconciles identities and never infers cross-boundary atomicity or power-loss durability. |
+| Package update changes API/defaults or generator output | GP-10 reopens affected design/qualification and generation; exact pins/provenance and dependent measurements change together, with unrelated evidence retained. |
+
+### Accepted-requirement coverage and handoff
+
+| Accepted requirement | Actual destination and direct inspection | Disposition |
+| --- | --- | --- |
+| Go package selection in D0 | New brief's candidate/boundary table and decision obligations; plan D0 entry/work/output/acceptance/unknowns and existing architecture decision ownership | PASS for planned treatment; package selection and actual D0 review NOT_RUN |
+| Qualification in later slices | Ten GP-* designs with expected outcomes/applicability; explicit S0–S6 receiving clauses and brief's slice map, linked to AD/DB/lifecycle rather than duplicate policy | PASS for woven test obligations; executable/native qualification NOT_RUN |
+| Preserve thin interfaces | Interface/Go/storage briefs isolate generated/library/CLI/telemetry/OS types and mechanisms; contributor/agent/PR rules and GP-01/02/10 carry enforcement | PASS for instruction preservation; implementation NOT_RUN |
+| Preserve shared-core correctness policy | Go brief and plan keep identity, legality/reachability, output/sampling, classification and publication ordering in core; GP-03/07–09 reuse common gate tests | PASS for policy ownership; runtime NOT_RUN |
+| Preserve previous accepted requirements | D0 remains CLOSED before S0/code; Go/two-worker/8 GB/replay/no-conclusion, preferred SQLite/mature reuse and doc/code/test synchronization remain; comparison contract/license unchanged | PASS for planning preservation; stronger claims withheld |
+| Update the repository coherently | Fourteen changed public files; actual local artifact checks and remote exact-content readback required at delivery | Content review alone cannot establish publication |
+
+This review clears the planning amendment only. Final package/API/driver/version selection, spec/architecture authoring/review, native builds, generation, package tests and benchmarks remain NOT_RUN. The next substantive stage, when execution is requested, is D0 authoring/review using this revision and its briefs. Publication/readback evidence is separate from this content disposition.
