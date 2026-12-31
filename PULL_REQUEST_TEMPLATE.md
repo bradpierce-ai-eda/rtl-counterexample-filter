@@ -10,6 +10,8 @@ Documentation/code/test synchronization: list affected spec, contract, architect
 
 Component reuse: identify consequential established-component choices or custom replacements and their fit/total-cost rationale under the architectural principles.
 
+Make/Task workflow impact: preserve `make <target>` as the front door, a bootstrap/forwarding-only Makefile and recipe ownership in `Taskfile.yml`. Identify exact Task/tool pins, paths/version/bootstrap, goals/arguments/defaults/collisions, failure/cancellation and combined Make/Task concurrency changes, with qualification evidence or justified non-impact. No duplicate CI/Make recipes, latest install, weakened tests, imported-source formatting or manual generated fixes. Developer automation stays outside runtime correctness policy.
+
 Go package impact: identify module/tool pins, minimum Go/cgo/compiler/platform/license/role changes, generated SQL/query inputs and outputs, and applicable GP-* real-package checks, or justify non-impact. Confirm generated/library types stay below the thin interfaces, core correctness policy is preserved, and required generation is reproducible without making normal binary users install development tools.
 
 Boundary impact: identify affected consumer-defined interfaces, capability/version/configuration contracts and applicable AD-* tests (including real dependencies), or justify non-impact. Confirm correctness/publication policy stays in the shared core, engine/driver/OS details stay below their boundaries, and required semantics are never silently weakened.

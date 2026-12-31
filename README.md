@@ -8,6 +8,8 @@ The initial qualification target is native macOS on Apple silicon with 8 GB of m
 
 [Retargetability is a D0 design requirement](docs/interfaces.md#retargetability-and-initial-platform-scope): an OS-neutral Go core, platform mechanisms behind thin adapters and unchanged supported contract/caller tests for new targets. The initial prototype qualifies the user's A18 Pro MacBook Neo; Linux and other OS/CPU targets require their own implementation and native qualification before support is claimed. No additional platform is required for the initial release.
 
+The planned developer entry point is [Make with Task underneath](docs/go-packages.md#make-entry-point-and-task-recipes): `make <target>` ensures the pinned Task tool is available, then forwards to `Taskfile.yml`, which owns the recipes. D0 reviews this workflow; executable automation arrives in S1 after the design gate. Normal released-binary users do not need these developer tools.
+
 ## Start here
 
 - [Woven implementation and testing plan](docs/plan.md) (authoritative current state and next action)
