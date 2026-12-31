@@ -45,6 +45,6 @@ The first backend will use bounded search through Yosys/SBY and ABC. ABC's newer
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Substantive code changes require an [adversarial style and maintainability review](CONTRIBUTING.md#adversarial-code-style-review) alongside correctness tests, with findings, dispositions and repaired-code rechecks. Small reproducible counterexample cases and macOS resource measurements will be particularly useful once the executable exists. Do not submit proprietary RTL.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Substantive changes to our own code and inputs require an [adversarial style and maintainability review](CONTRIBUTING.md#adversarial-code-style-review) alongside correctness tests. [Imported dependencies remain read-only and version-pinned](CONTRIBUTING.md#owned-code-dependencies-and-generated-output); generated project output is regenerated from reviewed inputs with pinned tools, then checked through our boundaries. Findings, dispositions and repaired-code rechecks stay scoped to material we own. Small reproducible counterexample cases and macOS resource measurements will be particularly useful once the executable exists. Do not submit proprietary RTL.
 
 Original repository code and documentation are licensed under [Apache-2.0](LICENSE). External tools retain their own licenses; invoking them does not relicense them.
