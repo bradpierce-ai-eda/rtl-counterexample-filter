@@ -6,7 +6,8 @@ Source inspection informs this plan; it does not establish native performance or
 
 | Piece | Implementation language / role | Selection and limit |
 | --- | --- | --- |
-| Go | Coordinator, worker processes, protocol, adapters, resource accounting, witness/corpus metadata | Chosen integration language; initially standard-library-first, no embedded engine/cgo in coordinator |
+| Go | Coordinator, worker processes, protocol, adapters, resource accounting, witness/corpus metadata | Chosen integration language; prefer standard/proven components; no embedded verification engine via cgo in coordinator |
+| SQLite and selected Go driver | SQLite C library or maintained Go port/driver as selected; persistent operational records | Preferred embedded store; D0 selects/pins a maintained driver/library and migration mechanism for native ARM64, supported transactions/backups, licenses and measured cost |
 | Yosys | C++; RTL lowering/miter preparation | Baseline frontend; supported synthesizable subset must be explicit |
 | SBY | Python; existing external verification runner | Convenient initial ABC bounded-search/witness path; external dependency, not our integration language |
 | ABC | C/C++; simulation and bounded counterexample search | `bmc3`/`sim3` baseline via SBY; optional experimental `&sim4` source build |
@@ -14,7 +15,7 @@ Source inspection informs this plan; it does not establish native performance or
 | EBMC | C++; bounded search with a different frontend | Optional later comparison when baseline rejection gate works |
 | Verilator | C++; possible compiled differential simulation | Later candidate if measured replay/batch benefits justify per-candidate compilation cost |
 
-We are building process orchestration, semantic/witness checks, and evidence handling, not a new SAT solver. Native engine APIs or large in-process netlist processing are unnecessary for the first version. Persistent workers can later reuse safe preparation while keeping native engine crashes outside the coordinator.
+We are building process orchestration, semantic/witness checks, and evidence handling, not a new SAT solver. Native engine APIs or large in-process netlist processing are unnecessary for the first version. Persistent workers can later reuse safe preparation while keeping native engine crashes outside the coordinator. Apply [the architectural principles](design-principles.md) to consequential choices: reuse suitable mature components unless total added cost/constraints are disproportionate. Standard-library-first does not exclude a justified SQLite driver or established migration tooling. Database integration does not move verification engines into the coordinator or replace independent replay.
 
 ## Primary sources and consequences
 
@@ -28,11 +29,14 @@ We are building process orchestration, semantic/witness checks, and evidence han
 
 No novelty or patent-clearance claim is needed for this engineering prototype. A larger prior-art or licensing investigation is a separate scope; the plan reuses established mechanisms and records their authors/sources.
 
+SQLite/Go persistence sources and the exact questions to resolve in D0 are collected in [storage.md](storage.md). These include per-connection foreign-key verification, journal/durability and bounded transaction policy, supported backup snapshots and application-owned schema versioning. Pin the actual SQLite runtime version/build and driver/migration dependencies, not merely the Go API name. No driver, final schema or migration library is selected by this planning update.
+
 ## Open-source and licensing boundary
 
 | Component | Upstream license to verify at the selected commit |
 | --- | --- |
 | Go | BSD-3-Clause |
+| SQLite engine; selected Go driver/migration dependencies | Verify the SQLite distribution and each separately selected dependency's notices at the pinned versions; do not infer a driver's license from the engine or Go |
 | Yosys | ISC |
 | SBY | ISC |
 | ABC | Permissive UC Berkeley terms in `copyright.txt`; retain exact notice rather than relabeling it MIT |

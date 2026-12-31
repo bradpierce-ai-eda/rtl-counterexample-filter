@@ -1,0 +1,33 @@
+# Architectural principles
+
+These are accepted design-selection rules for [the woven plan](plan.md). D0 must apply them in the actual spec and architecture review; this document does not pass that gate or claim an implementation exists.
+
+## Reuse the strongest suitable foundations
+
+When a maintained, well-tested component solves a required problem well, prefer reusing it over an ad hoc replacement unless its total added cost or constraints are disproportionate. Evaluate the best fit available for our task rather than choosing custom code merely because its first version is short. SQLite is the preferred foundation for persistent operational records; existing verification engines supply search and simulation. Our own code should concentrate on comparison semantics, trustworthy witness validation, bounded orchestration, and thin integration.
+
+Architectural beauty means clear responsibilities, explicit invariants, a small number of coherent mechanisms, and behavior that can be explained and tested. Favor one authoritative operational store, one rejection gate, and explicit interfaces. Avoid duplicated state, competing encodings, generic frameworks for hypothetical needs, or several storage backends maintained just to postpone a decision. Small, purpose-built adapters remain appropriate where established components do not implement our semantics.
+
+## Make the cost exception inspectable
+
+For each consequential foundation choice, D0 records one concise decision in `docs/architecture.md`, alongside the mechanism it supports:
+
+| Question | Required basis |
+| --- | --- |
+| Does the component fit the actual requirement? | Required guarantees and interfaces, supported semantics, failure behavior, and relevant upstream evidence |
+| Can the project depend on it? | Maintenance and test quality, stable API, license/redistribution terms, version provenance and replacement risk |
+| Does it fit the target? | Native Darwin/ARM64 support, installation/build complexity, memory/disk/runtime costs, and the two-worker design |
+| Is reuse proportionate? | Implementation effort saved, integration/debugging effort, dependency/build costs, and long-term maintenance; distinguish measured facts from estimates |
+| If custom work is chosen, why? | The candidate's unmet requirement or disproportionate cost, the smallest sufficient alternative, consequences, and a trigger to reconsider |
+
+No arbitrary numerical score or investigation quota is required. A routine standard-library choice may need only a brief rationale. A costly new framework or custom persistence/recovery mechanism needs stronger evidence. Unknown empirical costs get a named test in S0/S1/S5; they must not be invented or used as a vague reason to abandon reuse. Routine choices within the authorized scope do not require another human approval ceremony.
+
+## Keep the system simple through its boundaries
+
+- Use SQLite transactions, constraints, indexes, and supported backup facilities for database responsibilities. Prefer a maintained Go driver and established migration tooling over inventing a database, journal, or rollback framework.
+- Keep two independent worker processes and external verification tools. Serial metadata transactions must not serialize search work or hold locks while engines execute.
+- Keep large immutable artifacts in files, process interchange in a defined protocol, and authored specifications/code/tests in Git. Those roles do not require competing mutable catalogs.
+- Reuse does not transfer responsibility for our correctness claim. The filter must still validate input legality, reconstruct a reachable trace, and independently replay original RTL before committing a confirmed mismatch.
+- Carry changes through the reviewed spec, architecture, code, meaningful tests, and user documentation together. Prefer a precise scoped repair over accumulating alternate mechanisms.
+
+The review question is whether the resulting system is easier to understand, trust, operate, and extend within its resource envelope. Familiarity, popularity, novelty, or an attractive abstraction alone does not answer that question.
