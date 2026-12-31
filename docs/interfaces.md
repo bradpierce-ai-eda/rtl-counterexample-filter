@@ -1,5 +1,8 @@
 # Thin interfaces and capability contracts: D0 design brief
 
+
+D0 resolution: the exact supported initial choices, mechanisms, test designs and empirical prerequisites are in [architecture](architecture.md), [specification](spec.md), [v1 identity/schema profile](json-formats.md#frozen-v1-wire-and-identity-profile) and [D0 evidence](d0-evidence.md). This brief retains the design obligations and alternatives; do not mistake an unselected option for an initial dependency or a design choice for qualification. The [plan](plan.md) owns authority.
+
 This is an accepted planning input to [D0](plan.md#d0-are-the-product-spec-and-architecture-reviewed-before-implementation), alongside the [contract](contract.md), [storage brief](storage.md) and [architectural principles](design-principles.md). It requires actual interface and capability definitions in the future spec/architecture; it is not a finalized Go API, implementation, or passed D0 review.
 
 ## Five boundaries, one shared correctness policy

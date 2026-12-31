@@ -1,5 +1,8 @@
 # Architectural principles
 
+
+D0 resolution: the exact supported initial choices, mechanisms, test designs and empirical prerequisites are in [architecture](architecture.md), [specification](spec.md), [v1 identity/schema profile](json-formats.md#frozen-v1-wire-and-identity-profile) and [D0 evidence](d0-evidence.md). This brief retains the design obligations and alternatives; do not mistake an unselected option for an initial dependency or a design choice for qualification. The [plan](plan.md) owns authority.
+
 These are accepted design-selection rules for [the woven plan](plan.md). D0 must apply them in the actual spec and architecture review; this document does not pass that gate or claim an implementation exists.
 
 For deadline recovery, context isolation and evaluation, reuse the existing SQLite/core/runner/artifact/replay and benchmark boundaries. Distinguish persistent facts from live eligibility and trusted observations from candidate data; do not add a parallel catalog or a general sandbox/plugin framework. Choose an explicit supported trusted-input scope and qualified mechanisms. Evaluate workflow-level value as well as internal throughput, with common arrival and complete population accounting. Reuse caller-side lifecycle and the existing experimental driver for coordinator failures, keep authorized decision distinct from handoff, and prefer narrow qualified binary semantics over a bespoke X-analysis engine. FP-04 places small cost checks before further investment, without displacing any required design/readiness gate. RP-06 and DL-07 add deterministic eligibility and launch/registration ownership inside those seams; EV-05 and EV-06 make comparative value and screening applicability explicit using the same driver/records.

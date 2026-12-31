@@ -1,5 +1,8 @@
 # Go package selection and qualification: D0 design brief
 
+
+D0 resolution: the exact supported initial choices, mechanisms, test designs and empirical prerequisites are in [architecture](architecture.md), [specification](spec.md), [v1 identity/schema profile](json-formats.md#frozen-v1-wire-and-identity-profile) and [D0 evidence](d0-evidence.md). This brief retains the design obligations and alternatives; do not mistake an unselected option for an initial dependency or a design choice for qualification. The [plan](plan.md) owns authority.
+
 This is an accepted input to [D0](plan.md#d0-are-the-product-spec-and-architecture-reviewed-before-implementation), alongside the [interface brief](interfaces.md), [storage brief](storage.md) and [architectural principles](design-principles.md). It records the package investigation and the decisions/tests D0 must resolve. It does not select final dependency versions, install packages, implement a harness, or pass D0. Current authority and progress live in [plan.md](plan.md).
 
 ## Reuse candidates and their boundaries
