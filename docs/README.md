@@ -6,6 +6,7 @@ Its [documentation ownership and synchronization gate](plan.md#documentation-own
 
 - [Comparison and witness contract](contract.md)
 - [Testing and benchmark design](testing.md)
+- [Hosted CI and native qualification](testing.md#hosted-ci-and-native-qualification)
 - [Native 8 GB Mac setup and resource plan](macos.md)
 - [Tool choices and source evidence](toolchain.md)
 - [Architectural principles](design-principles.md)
