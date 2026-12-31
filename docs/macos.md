@@ -4,6 +4,8 @@ This is a setup plan, not an installation claim. The current project state is in
 
 The target is a MacBook Neo with Apple A18 Pro and 8 GB unified memory. Use native Darwin/ARM64 tools. No GPU workload or VM rental is required for the initial counterexample-filter prototype. Docker/Linux guests are optional future compatibility work and add overhead; they are not the starting dependency.
 
+The steps below are S0 work, entered only after the plan's D0 spec/architecture review gate passes and execution is authorized. During D0, upstream instructions may be read and installation/performance hypotheses documented without claiming they were tested. If native probes later require a behavioral or architectural change, review that amendment before implementing it and synchronize this recipe, code and relevant tests.
+
 ## First native gate
 
 1. Check actual macOS version, ARM64 architecture, available memory and developer tools. Record Go and C/C++ compiler versions and binary paths.

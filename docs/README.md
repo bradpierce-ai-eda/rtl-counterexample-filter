@@ -2,6 +2,8 @@
 
 Start with [the woven plan](plan.md), which owns current project state, scope and next action.
 
+Its [documentation ownership and synchronization gate](plan.md#documentation-ownership-and-synchronization-gate) defines what each document owns and how documents, code and tests stay aligned. D0 requires future `docs/spec.md` and `docs/architecture.md` to be authored and reviewed before implementation; links to them will be added when the actual documents exist. A future `docs/usage.md` will grow with the implemented CLI and tested examples. Existing documents below do not substitute for the complete spec/architecture review.
+
 - [Comparison and witness contract](contract.md)
 - [Testing and benchmark design](testing.md)
 - [Native 8 GB Mac setup and resource plan](macos.md)

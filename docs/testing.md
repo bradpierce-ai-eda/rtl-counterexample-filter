@@ -2,6 +2,23 @@
 
 These tests are planned. Record execution evidence through the current slice in [plan.md](plan.md); do not treat this checklist as results.
 
+## Design review before executable tests and implementation
+
+D0 reviews the initial-scope spec, comparison contract, architecture and acceptance-test designs before S0 or prototype code. The required future `docs/spec.md` assigns stable IDs to material requirements and maps each to its normative text, architecture mechanism, planned component, named acceptance/fault check, expected observation and current test status. Planned locations and NOT_RUN are valid at this stage; they do not establish runtime behavior. Review the actual documents and walk their scenarios, rather than passing the gate because filenames exist. Keep version-bound findings and resolved blockers in `docs/review.md`.
+
+## Synchronization checks for each implementation change
+
+| Question | Direct check and disposition |
+| --- | --- |
+| Was the corresponding behavior/design reviewed before coding? | Bind exact spec/contract/architecture identities and D0 or affected amendment receipt; missing/stale review blocks the affected change. |
+| Does the test express the intended requirement? | Read the normative requirement and independent expected outcome, including relevant negative/fault/two-worker cases; do not accept a test merely because it follows the new implementation. |
+| Are documents, code and tests delivered together? | Inspect the actual coherent change set and affected user/developer examples, diagnostics and schemas. Record justified unchanged treatment; do not defer necessary documentation to a later milestone. |
+| Can each implemented requirement be traced? | Resolve the spec's traceability entries to actual architecture sections, code and named tests/results. Unimplemented requirements stay explicit; planned tests remain NOT_RUN. |
+| Does a changed CLI/schema/example remain consistent? | Run relevant help/schema/example checks when executable support exists; review semantics and compatibility directly. S6 repeats the documented user path from a clean clone. |
+| Do checks actually support the claim? | Record host, versions, executed commands and limits. CI can check structure and tests but cannot alone certify semantic alignment or Mac resource fit. |
+
+The maintainer applies these checks at each milestone handoff as well as code review. S1 adds feasible automated documentation/interface checks alongside the first executable checks. A failure reopens only the affected design review and dependent tests. Editorial-only changes use relevant text/link checks; this policy does not require meaningless test or document edits.
+
 ## Correctness and failure matrix
 
 | Test family | Example stimulus | Required observation |
