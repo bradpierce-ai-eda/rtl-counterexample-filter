@@ -128,3 +128,46 @@ Reviewed object: revision 0.3 plan, new `design-principles.md`/`storage.md`, and
 | Keep documentation/code/tests synchronized and gate implementation | Existing synchronization gate preserved; new storage/principle inputs and migration effects included; D0 remains CLOSED | PASS for instruction preservation |
 
 Content review clears this planning amendment only. Link/anchor, file-identity and publication readback checks are recorded separately at delivery. The next substantive authorized execution stage remains D0 authoring/review when requested; this amendment does not execute it.
+
+## Revision 0.4: thin interfaces, capabilities and shared-core policy
+
+Accepted instruction: enhance the woven plan/repository with thin interfaces, explicit capability contracts and adapter contract tests in D0, keeping correctness policy in the shared core. Reviewed baseline: `cd158c16a366e3185f12810b0b40bf2cafed95e7`. Earlier records retain their as-of meaning. Reviewed candidate: revision 0.4 plan, new interface brief, AD-* designs and corresponding core/storage/tool/contributor guidance. Perspective: the same maintainer's instruction-level content and adversarial disruption review; no independent reviewer or completed D0 product-design review is claimed.
+
+### Findings, repairs and focused rechecks
+
+| Finding / challenge | Actual treatment in this candidate | Disposition and scope |
+| --- | --- | --- |
+| A generic backend interface could force EBMC through Yosys and destroy the intended frontend independence | Interface brief gives search its full preparation/frontend/search/normalization pipeline; D0, S4 and AD-03 permit independent pipelines sharing domain meanings | PASS for planning coverage; tool behavior NOT_RUN |
+| An adapter returning a verdict could duplicate or weaken correctness policy | Contract rejection gate and interface brief distinguish proposals, observations and shared-core decisions; D0 resolves types/transitions; AD-05/06 exercise bypass attempts | PASS for policy ownership requirements; implementation NOT_RUN |
+| Hiding limitations behind the same method signatures could silently lose reset/constraint/mask semantics | Capability tables, preflight and qualification bind exact versions/configuration/platform; AD-02/12 reject missing, unknown or stale required support | PASS for explicit contract/qualification design; actual support unestablished |
+| A store wrapper exposing generic CRUD could leak transaction ordering into application logic | Storage brief and D0 require coherent outcome/witness/provenance operations, with SQL/driver/transaction mechanics below the boundary and application policy in core | PASS for planning coverage; actual schema/API still D0 work |
+| Five boundaries might be mistaken for five direct core dependencies or a large common interface | Interface brief names the narrowest real consumer, allows search/replay to consume the runner and keeps concrete construction in composition; D0 fixes the dependency graph | PASS for dependency direction; no package/API implementation claimed |
+| Fault-adapter success could be reported as native conformance, or engine diversity judged by equal yield | Testing and interface briefs require applicable real-tool/driver/platform evidence, reuse DB/lifecycle suites and separate conformance from S5 yield/timing | PASS for evidence obligations; all AD tests remain NOT_RUN |
+| Replaceability could become a mandatory plugin framework or second production database | Brief/principles explicitly require small interfaces and fault substitution, not a public SDK or redundant production implementations | PASS for scope/cost control |
+| Planning requirements could appear complete while D0 slips past missing capability/test details | D0 output/acceptance/unknowns explicitly require reviewed contracts, concrete expected outcomes/applicability and receipt; current gate remains CLOSED | PASS for sequencing and scope preservation |
+
+### Disruption walks against revision 0.4
+
+| Stimulus | Detection, decision and affected successor |
+| --- | --- |
+| Search backend cannot express a required input restriction | Capability preflight/AD-02 blocks that dispatch; use qualified alternative or no conclusion, never remove the restriction. A new semantic mechanism returns to affected D0 review. |
+| EBMC's frontend differs from the baseline and emits a different trace | Its adapter owns preparation/conversion; AD-03/04 check supported domain meaning and exact mapping. Shared-core rejection policy remains unchanged. |
+| Tool version or configuration changes after qualification | Bound identity/AD-12 invalidates affected capability evidence; rerun relevant native probes/contracts before relying on it. Unrelated verified adapters remain usable. |
+| Engine reports PASS or SAT, but original replay has no required concrete mismatch | AD-05/06 and the shared gate produce no confirmed mismatch; a log line or simulator exit cannot override the observations/policy. |
+| Store operation fails after witness replay succeeds | Coherent store contract, AD-09/11 and DB-* boundaries withhold confirmed publication and diagnose failure; no partial result or alternate mutable catalog appears. |
+| Canceling an engine leaves a grandchild or blocked pipe | AD-08 uses actual processes and declared OS guarantees; fix/qualify that runner/tool path before real use. A fake runner pass does not clear it. |
+| Two conforming engines find different witnesses or only one finds the bug | Contracts do not require equal yield or discovery order. Validate any proposal through common policy and measure benefit/cost separately in S5. |
+| Contributor swaps a driver and modifies core to handle SQL rows | AD-01/09 and architecture review expose leakage; repair the domain operation boundary and run actual driver/recovery tests, not only interface mocks. |
+
+### Accepted-requirement coverage and handoff
+
+| Accepted requirement | Actual destination and direct inspection | Disposition |
+| --- | --- | --- |
+| Thin interfaces in D0 | Interface brief's five-boundary table, consumer/dependency/composition rule; plan D0 deliverables/acceptance and S1–S4 checks | PASS for planned treatment; final APIs/review NOT_RUN |
+| Explicit capability contracts in D0 | Brief's capability/preflight rules; D0 definitions/qualification obligations; S0 probes, AD-02/12 and version-bound handoffs | PASS for planned treatment; qualifications NOT_RUN |
+| Adapter contract tests in D0 | Twelve distinct AD-* designs, independent expected outcomes/fault/applicability requirements, actual-adapter evidence and slice assignments | PASS for test-design obligations; concrete D0 binding and executable tests NOT_RUN |
+| Correctness policy in the shared core | Contract rejection-gate ownership; interface/core responsibility split; D0 acceptance and AD-05/06/09/11 | PASS for policy design instructions; runtime enforcement NOT_RUN |
+| Preserve prior accepted requirements | Existing reviewed-design gate/synchronization, SQLite/DB suite, mature reuse, Go, two workers, full-prefix original-RTL replay and measured 8 GB limits retained | PASS for instruction preservation; empirical claims remain withheld |
+| Update repository coherently | Thirteen affected public files including this review; local artifact checks and remote exact-content readback required at publication | Delivery evidence recorded separately; content review alone cannot claim publication |
+
+This review clears the planning amendment's stated instruction coverage only. D0 remains CLOSED; no spec/architecture document, final API, SQLite implementation, native tool qualification or executable contract test is represented as completed. The next substantive stage, when execution is requested, is actual D0 authoring/review using these inputs.
