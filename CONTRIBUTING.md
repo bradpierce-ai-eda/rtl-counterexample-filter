@@ -25,6 +25,12 @@ Please keep these invariants:
 - Record the host, exact source/tool versions, configuration and limits with measurements. Separate planned checks from tests actually run.
 - Use original or clearly redistributable RTL. Do not include employer code, private conversation exports, credentials, machine-specific paths or confidential logs.
 
+## Developer commands through Make and Task
+
+Use [the Make-to-Task workflow](docs/go-packages.md#make-entry-point-and-task-recipes): the developer invokes `make <target>`; the thin Makefile handles `install-task` and forwarding; `Taskfile.yml` owns workflow recipes/dependencies. D0 reviews the exact pin/bootstrap/path/target/argument/failure/concurrency contract and concrete checks before executable automation is authored in S1. Do not copy recipes into Make or CI, add a Task-to-Make cycle, accept an arbitrary PATH executable or silently install latest. Released filter binaries do not require these tools.
+
+Changes to either layer carry affected workflow docs, tool pins and meaningful bootstrap/forwarding/native checks together. Qualify missing/wrong Task, install failure, default/help/unknown/file-collision goals, spaces/arguments, nonzero failure and bounded parallel goals. Preserve component-before-connection and unchanged same-contract tests/callers; wrapper skips cannot waive readiness. Scope style/generation tasks to owned material and reviewed inputs. Bind native Make/shell/Task behavior on the initial Mac and separately on future claimed targets.
+
 ## Retargetability and platform changes
 
 Follow [the retargetability requirement](docs/interfaces.md#retargetability-and-initial-platform-scope). D0 reviews an OS-neutral core, platform adapter/composition responsibilities, the intended/deferred target matrix and direct qualification designs. Keep Darwin/Unix/other OS types, native tool/path details and measurement conversions below those boundaries; keep host resource values configurable. The initial qualification target remains the A18 Pro 8 GB Darwin/ARM64 Mac with two workers. Future targets need their own real evidence and do not expand initial release scope automatically.
