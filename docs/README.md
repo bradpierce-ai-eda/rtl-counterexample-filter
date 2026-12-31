@@ -15,6 +15,7 @@ Its [documentation ownership and synchronization gate](plan.md#documentation-own
 - [Prepared-reference reuse: D0 design brief](reference-cache.md)
 - [JSON formats, RTL values and compatibility: D0 design brief](json-formats.md)
 - [Plan review and repairs](review.md)
+- [Adversarial code style review policy](../CONTRIBUTING.md#adversarial-code-style-review)
 
 These documents specify work to build and test. They do not claim that the prototype or native Mac measurements already exist.
 
