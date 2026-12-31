@@ -4,6 +4,8 @@ Source inspection informs this plan; it does not establish native performance or
 
 ## Proposed pieces
 
+[Retargetability](interfaces.md#retargetability-and-initial-platform-scope) must be reviewed in D0. Keep native commands/builds, discovery/paths, process/telemetry and file/driver mechanisms below platform adapters/composition. Native Darwin/ARM64 on the A18 Pro 8 GB Mac remains the initial qualification target; other OS/CPU targets require selected pinned toolchains and real contract/lifecycle/replay/storage checks before support claims. A successful cross-build or portable witness format does not qualify native tools or cached models. No Linux/Windows implementation is required for initial acceptance.
+
 [go-packages.md](go-packages.md) records the open-source Go shortlist, source-level limits and D0 selection decisions; [GP-* designs](testing.md#go-package-qualification-test-designs-required-in-d0) assign later qualification. No candidate becomes a selected dependency merely by appearing there. D0 separates module/runtime and development/generator roles, pins intended versions and build requirements, and keeps concrete library/generated types behind the thin interfaces. Future `go.mod`/`go.sum` own module requirements; the tool lock records observed effective toolchain/SQLite/build facts without becoming a competing package catalog.
 
 | Piece | Implementation language / role | Selection and limit |

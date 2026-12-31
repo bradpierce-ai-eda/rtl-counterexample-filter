@@ -25,6 +25,12 @@ Please keep these invariants:
 - Record the host, exact source/tool versions, configuration and limits with measurements. Separate planned checks from tests actually run.
 - Use original or clearly redistributable RTL. Do not include employer code, private conversation exports, credentials, machine-specific paths or confidential logs.
 
+## Retargetability and platform changes
+
+Follow [the retargetability requirement](docs/interfaces.md#retargetability-and-initial-platform-scope). D0 reviews an OS-neutral core, platform adapter/composition responsibilities, the intended/deferred target matrix and direct qualification designs. Keep Darwin/Unix/other OS types, native tool/path details and measurement conversions below those boundaries; keep host resource values configurable. The initial qualification target remains the A18 Pro 8 GB Darwin/ARM64 Mac with two workers. Future targets need their own real evidence and do not expand initial release scope automatically.
+
+For a same-contract port, preserve shared contract bodies/domain fixtures/expectations/applicability and representative callers unchanged, plus retained core cases. Only mechanical platform setup/paths/factories and platform-specific unit/native fixtures vary. Qualify real lifecycle/cleanup, measurement, tool/replay, SQLite/filesystem and affected cache behavior before connection and support claims. Cross-compilation or a fake adapter is insufficient. Missing required capabilities block the affected path; review a deliberate contract change before implementation instead of adding target skips or weakening assertions. Keep imported source read-only/pinned and generated code tied to reviewed inputs throughout the port.
+
 ## Owned code, dependencies and generated output
 
 Classify material by provenance and editing authority, including files copied into this repository. A file's location does not make imported code our own.

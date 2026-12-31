@@ -4,6 +4,8 @@ This is a setup plan, not an installation claim. The current project state is in
 
 The target is a MacBook Neo with Apple A18 Pro and 8 GB unified memory. Use native Darwin/ARM64 tools. No GPU workload or VM rental is required for the initial counterexample-filter prototype. Docker/Linux guests are optional future compatibility work and add overhead; they are not the starting dependency.
 
+[Retargetability is required in D0](interfaces.md#retargetability-and-initial-platform-scope): keep core policy/contracts OS-neutral and Mac mechanisms behind adapters. This document supplies the initial host recipe and configurable resource profile; it is not a universal hardware assumption. Linux and other OS/CPU targets remain deferred until their own native qualification. Same-contract ports preserve common tests/callers unchanged and add platform-specific setup/native checks; the initial prototype does not need a second OS implementation.
+
 Native prerequisite checks below enter S0 only after D0 passes and execution is authorized. Component qualification and application assembly belong to S1/S2 in the plan's required order. During D0, read upstream instructions and document hypotheses without claiming execution. Native discoveries that require behavior/boundary changes return to affected design review before coding; synchronize this recipe, code and tests.
 
 The SQLite driver/library, migration mechanism and journal/durability policy are selected in D0 and checked on the native target in S0/S1. Keep working databases and sidecars in a local ignored data directory (for example `.local/`); share consistent backups/exports with required artifacts. Bound connection/cache/batch resources and account for database, journal/checkpoint and disk costs within the existing two-worker envelope. No database server, VM, ORM or second mutable catalog is a starting requirement.
@@ -29,6 +31,8 @@ Resolve [Go package/build choices](go-packages.md) in D0 before this gate. S0 re
 ABC `&sim4` may need a pinned source build. It is an optional search backend until its exact witness path passes. EBMC is a later optional independent frontend; upstream provides a Mac Homebrew formula, but A18/native installation and export still require a local smoke test.
 
 ## Starting execution profile
+
+These are initial Mac profile values, not constants in shared-core correctness or universal settings. Another host needs explicit configuration and qualified units/measurement/limit behavior, while normal execution retains at least two workers.
 
 | Knob | Proposed starting point | Evidence needed to retain it |
 | --- | --- | --- |
