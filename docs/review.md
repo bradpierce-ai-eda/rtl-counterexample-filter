@@ -80,3 +80,51 @@ Reviewed object: the actual revision 0.2 plan and corresponding README, reposito
 | Update the public repository | Publish the coherent changed-file set and verify remote bytes/links before claiming delivery | Publication/readback required separately from this content review |
 
 Planning completion does not pass D0. The next substantive stage, once execution is requested, is to author and review the actual spec and architecture under D0. Subsequent implementation remains gated by that result and the actual execution authorization.
+
+## Revision 0.3: SQLite and architectural reuse
+
+Accepted instruction: make SQLite the preferred persistent operational store; cover consistency, recovery, migrations and testing in D0; prefer strong suitable existing components over ad hoc alternatives unless their added cost is disproportionate. The prior state is commit `58b014a056c4adab8e337f7e25765bf6c4b47f48`. Earlier records retain their as-of meaning.
+
+Reviewed object: revision 0.3 plan, new `design-principles.md`/`storage.md`, and affected repository/contract/test/Mac/tool guidance. Perspective: maintainer's instruction-level requirement coverage and disruption review, not an independent product-design review. D0 remains CLOSED; no final schema/driver, database implementation, migration execution, native test or benchmark is claimed.
+
+### First findings and dispositions
+
+| Finding / challenge | Repair and actual plan location | Disposition and scope |
+| --- | --- | --- |
+| Replacing scattered records with a database could leave a second mutable JSON catalog | Plan's one-store control and storage ownership table make SQLite preferred/authoritative; files/interchange/exports have separate roles | PASS for planning coverage; runtime untested |
+| Single-writer SQLite could be mistaken for single-worker search | Coordinator owns short commits, workers never write the DB, and transactions never span engines/replay; S1/DB-02 require real two-worker overlap | PASS for instruction coherence; throughput unmeasured |
+| A database transaction cannot atomically commit external files or deliver stdout | Storage boundary walkthroughs and DB-03/04/05 separate artifact finalization, database commit and idempotent delivery/recovery | PASS for planning coverage; no exactly-once-delivery or power-loss claim |
+| A stored validation flag could become a substitute for actual witness correctness | Contract retains independent legality/replay and requires committed provenance before confirmation; DB-11 replays cache hits against current sources | PASS for semantic guard preservation |
+| Foreign keys or connection/durability behavior might be assumed from defaults | D0 requires per-connection enforcement/readback, pinned driver/library, bounded resources and reviewed journal/durability policy | PASS for explicit design obligations; settings not selected/tested |
+| Migration, newer-schema or backup handling could be postponed until data already exists | Storage brief makes policy part of D0 acceptance; DB-08/09/10 cover initialization, supported upgrades, interruption, refusal and consistent restore with artifacts | PASS for planning coverage; migration source/tests remain future |
+| Reuse rhetoric could justify a large framework or hide unexamined custom plumbing | Design-principles decision criteria require fit/maturity/target/total-cost rationale and narrow custom exceptions, with decisions in the architecture | PASS for user principle coverage; no component superiority claim |
+| Existing Go wording could prohibit a native SQLite driver accidentally | Toolchain now excludes embedded verification engines via cgo, while requiring an explicit maintained SQLite driver/library choice in D0 | PASS for scoped wording repair; no driver selected |
+| Preferred-store exception could contradict a SQLite-specific rejection contract | Storage brief requires an accepted alternative to reconcile contract/architecture/tests in D0 before implementation; it is never a runtime fallback | PASS for exception consistency |
+
+### Disruption walkthroughs
+
+| Stimulus | Required detection, decision and affected successor |
+| --- | --- |
+| Two workers complete while a report reader holds a snapshot | D0 bounded connection/transaction/journal policy; DB-02/13 check overlap, bounded wait/checkpoint growth and correct per-attempt records before S1/S5 acceptance. |
+| Crash after artifact rename but before result commit | Unreferenced file is not a result; DB-04 recovery reconciles actual state, preserves referenced evidence and performs only reviewed safe cleanup. |
+| Commit succeeds but response is lost | DB-05 returns/re-delivers the same committed identity; no duplicate attempt or cross-channel exactly-once assumption. |
+| Stale worker response or saved PID appears after restart | DB-06 binds current run/attempt/ownership and refuses stale transitions; no unrelated process is killed from a database row. |
+| Disk fills or a store cannot be opened | DB-07 gives explicit bounded failure and `storage_failure`; no mismatch, uncontrolled retry or silent JSON fallback. |
+| A migration fails after updating some rows or a newer schema is opened | DB-08/09 require supported transaction/backup recovery or a safe stop, with history/data invariants; no destructive downgrade or falsely advanced version. |
+| A backup omits required external artifacts or WAL state | DB-10 supported snapshot/restore verifies schema, relationships and essential artifact identity before reuse. |
+| A benchmark query drops timeouts or treats unknown as zero | DB-12 compares complete independently expected populations/NULL semantics and reproducible exports; S5's result stays unaccepted until repaired. |
+| A familiar home-grown store is proposed instead of SQLite | D0 requires concrete fit/disproportionate-cost evidence, a reviewed bounded alternative and reconciled contract/tests; initial implementation convenience alone does not clear the exception. |
+| A dependency is attractive but expensive on the 8 GB Mac | Record total-cost estimates/limits and assigned native measurements; choose within scope using evidence, reopen affected design if findings change it, and retain two-worker/no-rental requirements. |
+
+### Requirement-to-product check
+
+| Accepted requirement | Direct treatment in the saved candidate | Disposition |
+| --- | --- | --- |
+| SQLite preferred for persistent operational records | Plan requirements/one-store control, storage role table, S1/S4/S5 integration and repository guidance | PASS for planned requirement |
+| Consistency and recovery in D0 | Explicit schema/connection/transaction/identity/file/delivery/ownership obligations, walkthroughs and DB-01–07/10 designs | PASS for design instructions; actual D0 review NOT_RUN |
+| Migrations in D0 | Selected established mechanism, versioned history/SQL, supported upgrades/refusal, backups/interruption policy and DB-08/09 | PASS for design instructions; implementation/tests NOT_RUN |
+| Testing woven through construction and acceptance | D0 design binding; S1 minimal store/fault checks; S2 real witness boundaries; S4 lookup/replay; S5 queries/growth; S6 clean restore/upgrade/user path | PASS for planned coverage; no runtime pass implied |
+| Architectural beauty through best suitable reuse unless disproportionately costly | Dedicated principles, concrete decision basis and exception path, reflected in D0 and contributor/agent/PR guidance | PASS for selection policy; no extra approval/delegation authority created |
+| Keep documentation/code/tests synchronized and gate implementation | Existing synchronization gate preserved; new storage/principle inputs and migration effects included; D0 remains CLOSED | PASS for instruction preservation |
+
+Content review clears this planning amendment only. Link/anchor, file-identity and publication readback checks are recorded separately at delivery. The next substantive authorized execution stage remains D0 authoring/review when requested; this amendment does not execute it.

@@ -4,6 +4,11 @@ dist/
 .cache/
 .local/
 runs/
+# Root-level working databases and SQLite sidecars; normal data lives in .local/ or runs/.
+/*.sqlite
+/*.sqlite-*
+/*.db
+/*.db-*
 coverage.out
 *.test
 *.vvp

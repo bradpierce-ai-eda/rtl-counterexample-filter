@@ -9,9 +9,9 @@ The required future `docs/spec.md` incorporates this document as its normative c
 | Status | Meaning | Consumer action |
 | --- | --- | --- |
 | `MISMATCH_CONFIRMED` | A concrete legal input trace makes a required output differ between the original reference and candidate under the declared comparison contract, and independent simulation replay observed that difference. | The consumer may reject this candidate under this contract. |
-| `NO_CONCLUSION` | No qualifying confirmed witness was obtained in this run. | Continue the existing workflow, for example a testbench or another checker. Do not infer equivalence. |
+| `NO_CONCLUSION` | No reportable confirmed mismatch completed in this run. The reason distinguishes an unsuccessful search from failure to validate or publish its result. | Continue the existing workflow, for example a testbench or another checker. Do not infer equivalence. |
 
-Reasons distinguish `budget_exhausted`, `bounded_no_bug`, `unsupported`, `tool_failure`, `invalid_witness`, `replay_failure`, and `cancelled`. A frontend syntax error can be reported as a diagnostic, but this filter does not turn it into a witnessed functional mismatch. A caller may separately apply its own compile policy.
+Reasons distinguish `budget_exhausted`, `bounded_no_bug`, `unsupported`, `tool_failure`, `invalid_witness`, `replay_failure`, `storage_failure`, and `cancelled`. A frontend syntax error can be reported as a diagnostic, but this filter does not turn it into a witnessed functional mismatch. A caller may separately apply its own compile policy.
 
 For combinational designs a witness may be one input vector. For sequential designs it includes the complete legal reset/initialization and input prefix. One witness is enough. A stopped or unsuccessful search says nothing about unsearched inputs or later cycles.
 
@@ -51,11 +51,13 @@ The decoder must handle bit order, widths, renamed/hierarchical signals, vector 
 2. Reconstruct the legal full primary-input prefix. Check restrictions and required-bit validity.
 3. Replay original RTL in a fresh simulator process under the prescribed schedule. Do not replay only the optimized AIG or use internal register forces to skip reachability.
 4. Check the expected required concrete output mismatch and successful completion of replay. Partial output, engine log text or a simulator crash is insufficient.
-5. Atomically store the validated result and witness. Only then report `MISMATCH_CONFIRMED` and cancel redundant searches for that candidate.
+5. Publish required immutable artifacts under the reviewed file/durability policy, then commit the current attempt's final outcome, validated-witness association and validation provenance in one SQLite transaction through the coordinator. Only after successful commit report `MISMATCH_CONFIRMED` and cancel redundant searches for that candidate. Required persistence failure yields `NO_CONCLUSION` with `storage_failure` through an available diagnostic channel.
 
 For simultaneous proposals, validation may produce several valid witnesses; retain one deterministically by a declared ordering if practical. Do not promise identical first-witness discovery under parallel scheduling. A no-conclusion result from one search must not cancel another useful search before the shared budget ends.
 
 Original-RTL replay checks witnesses using a different tool path; it is not mathematical protection against all frontend, simulator or harness bugs. Small exhaustive fixtures and negative controls test this trusted boundary. The project must describe this engineering guarantee at the strength its model and validation support.
+
+The [storage brief](storage.md) supplies D0's consistency/recovery/migration obligations. SQLite protects record transactions; ordinary artifact files and result-delivery channels need explicit publication/reconciliation. A stored validation flag cannot replace replay evidence. Recoverable result identities and deduplication must handle commit-before-delivery crashes without an exactly-once-delivery claim. This revision adds design requirements; no database implementation or D0 acceptance is implied.
 
 ## Budgets and isolation
 

@@ -6,6 +6,8 @@ Before implementation, D0 requires a complete initial-scope `docs/spec.md` and `
 
 Before coding a change, identify its requirement IDs and reviewed spec/architecture baseline. Review changed behavior or design first. Include code, tests, affected spec/contract/architecture and user/developer documentation in the same PR or coherent linked commit series. Keep the spec's traceability section aligned with actual components and named checks; record expected outcomes and actual test status. When a document/test is unaffected, explain why the existing treatment remains sufficient. A fix restoring already reviewed behavior need not invent a new requirement, but must include the relevant regression evidence. Missing documentation/tests or unresolved drift blocks completion of the affected change.
 
+Follow [the architectural principles](docs/design-principles.md): reuse strong maintained foundations when they fit, unless their total added cost or constraints are disproportionate. Explain consequential custom replacements and dependency tradeoffs in the architecture. SQLite is the preferred durable operational store; D0 must review [the storage brief](docs/storage.md) and its named failure tests. Storage/migration changes need compatibility, transaction/recovery and backup/restore evidence appropriate to the change, alongside schema/driver versions and affected requirement IDs. Keep live databases/journals local; publish portable sanitized exports and versioned migration source.
+
 Please keep these invariants:
 
 - The normal first-version execution profile uses at least two separate worker processes.

@@ -8,6 +8,8 @@ Its [documentation ownership and synchronization gate](plan.md#documentation-own
 - [Testing and benchmark design](testing.md)
 - [Native 8 GB Mac setup and resource plan](macos.md)
 - [Tool choices and source evidence](toolchain.md)
+- [Architectural principles](design-principles.md)
+- [Persistent operational records: D0 design brief](storage.md)
 - [Plan review and repairs](review.md)
 
 These documents specify work to build and test. They do not claim that the prototype or native Mac measurements already exist.

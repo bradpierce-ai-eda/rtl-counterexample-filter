@@ -6,6 +6,8 @@ The target is a MacBook Neo with Apple A18 Pro and 8 GB unified memory. Use nati
 
 The steps below are S0 work, entered only after the plan's D0 spec/architecture review gate passes and execution is authorized. During D0, upstream instructions may be read and installation/performance hypotheses documented without claiming they were tested. If native probes later require a behavioral or architectural change, review that amendment before implementing it and synchronize this recipe, code and relevant tests.
 
+The SQLite driver/library, migration mechanism and journal/durability policy are selected in D0 and checked on the native target in S0/S1. Keep working databases and sidecars in a local ignored data directory (for example `.local/`); share consistent backups/exports with required artifacts. Bound connection/cache/batch resources and account for database, journal/checkpoint and disk costs within the existing two-worker envelope. No database server, VM, ORM or second mutable catalog is a starting requirement.
+
 ## First native gate
 
 1. Check actual macOS version, ARM64 architecture, available memory and developer tools. Record Go and C/C++ compiler versions and binary paths.
@@ -27,6 +29,7 @@ ABC `&sim4` may need a pinned source build. It is an optional search backend unt
 | Active-job memory allowance | About 1 GiB each, with reserve for coordinator/frontends | Observed aggregate fit; engine-specific caps where available |
 | Comparison time budget | 30 seconds including preparation/export/replay | End-to-end measurements; reserve roughly 5 seconds for validation/cleanup |
 | Initial designs | Tiny combinational and short bounded single-clock fixtures | Sound lowering, quick replay, controllable memory |
+| SQLite resources | Small schema; bounded connections/cache/witness and measurement batches, resolved in D0 | Native driver/version/settings, commit/query/checkpoint overhead and aggregate host pressure measured in S1/S5 |
 | Builds during tests | No concurrent heavyweight builds | Reproducible measurements and useful headroom |
 
 RSS thresholds are monitored stop policies, not an OS-enforced aggregate hard limit. macOS may compress memory and sampling may miss spikes. `GOMEMLIMIT`, if used, affects Go's managed memory behavior and does not cap external solver/frontend processes. Avoid calling a configured budget a guarantee that the host cannot run out of memory.
