@@ -13,6 +13,7 @@ Its [documentation ownership and synchronization gate](plan.md#documentation-own
 - [Thin interfaces and capability contracts: D0 design brief](interfaces.md)
 - [Retargetability and initial platform scope](interfaces.md#retargetability-and-initial-platform-scope)
 - [Go package selection and qualification: D0 design brief](go-packages.md)
+- [Make entry point and Task-owned recipes](go-packages.md#make-entry-point-and-task-recipes)
 - [Prepared-reference reuse: D0 design brief](reference-cache.md)
 - [JSON formats, RTL values and compatibility: D0 design brief](json-formats.md)
 - [Plan review and repairs](review.md)

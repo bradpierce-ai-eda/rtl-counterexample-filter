@@ -477,3 +477,42 @@ These are actual-text design-path walks, not executed process/RTL experiments. M
 | Preserve prior correctness and ownership constraints | Original contract/storage/cache/JSON baselines, four testing levels/readiness, shared-core replay/publication, owned-only style review, read-only pinned imports and reviewed generation remain. No code, dependency, schema or generated output was added/changed. PASS for preservation. |
 
 Local document checks passed for relative links/anchors, whitespace/fences, private markers, current D0/scope/slice clauses, preserved receipt history and unchanged baseline files/test rows. Thirteen changed public files form the amendment, nineteen total. Exact remote readback is required to finish publication. D0 stays CLOSED; actual design acceptance, native Mac/other-target support, adapters, code/style, cross-build, L1–L4, integrity/regeneration and performance remain NOT_RUN. The next substantive action after an execution request is actual D0 authoring/review, now including these retargetability decisions.
+
+## Revision 0.12: Make front door with Task-owned recipes
+
+Review date: 2026-12-30 Pacific. Baseline: `e967f4173ea195930d022e088b2e2b43282e9b20`, verified as current main and matched against the prior exact 19-file readback and local files. The same maintainer inspected the assembled amendment and literal repairs, without agents or an independence claim. The accepted direction is `make <target>`: Make bootstraps/verifies Task and forwards; Taskfile.yml owns recipes. This is planning review, not D0 execution, installation, executable automation or native validation.
+
+### First findings, dispositions and rechecks
+
+| Finding or challenge | Actual treatment and direct disposition |
+| --- | --- |
+| A thin-shim description alone did not establish which command is the developer front door | README, contributor/rules/PR, package/tool/Mac guidance and plan consistently make Make the entry point and Task the recipe owner. `install-task` works without Task and no Task-to-Make recursion or duplicated Make/CI recipes is permitted. PASS for direction/ownership. |
+| A presence-only lookup and incomplete install example could select an unrelated version or install into an unreachable path | D0 binds exact release/minimum Go, existing tool pin ownership, explicit install/invocation path and real upstream package name. Wrong/shadowed Task and missing Go/network/install failure have direct tests; no latest or assumed PATH. PASS for design obligations, not installed-tool evidence. |
+| Generic forwarding could interact with default goals, same-named files, internal Makefiles, arguments or failure codes | D0 must define these meanings and expected observations; later actual Make/Task fixtures verify dispatch, arguments, collisions and nonzero failure without promising identical numeric exit codes. PASS for required contract/test coverage; no literal sketch is treated as tested code. |
+| Two automation layers could create nested unbounded parallelism or skip required checks | The combined Make/Task/test/build budget preserves the Mac envelope and component-before-connection order. Missing readiness stays missing despite cached/stub success; actual lifecycle tests still establish cleanup. PASS for preserved order and evidence. |
+| Adding Task to a provisional package shortlist could make the user's selection look undecided | The package introduction now explicitly identifies Task/Make as selected, with only exact release/bootstrap details left to D0; other package recommendations retain their provisional status. Literal wording rechecked. PASS for decision consistency. |
+| A planning choice could prematurely create executable build automation or add runtime coupling | Actual Makefile/Taskfile and harnesses arrive in S1 after D0/S0. Developer tools remain outside the OS-neutral core and released-binary requirements. D0 stays CLOSED; no executable files/tools are added here. PASS for scope. |
+
+### Concrete disruption walks
+
+1. Task is absent and Go's bin directory is not on PATH: the reviewed bootstrap installs/verifies the pinned tool at an explicit location and forwarding invokes it. S1/S6 tests this actual path; a printed install command is not success.
+2. A different executable named task is available: version/identity/path qualification refuses that shortcut. Use the selected pinned tool or stop the workflow with a diagnostic before requested recipes run.
+3. Installation fails or is interrupted while another Make process starts: the bootstrap contract withholds dispatch and partial executable publication; inspect/repair actual state and requalify repeated/concurrent behavior rather than blindly retry a possibly landed write.
+4. A forwarded goal matches a directory or Makefile/include: concrete default/collision tests require the intended task to run, with internal file handling excluded from task dispatch. Repair the owned shim and recheck the literal supported mapping.
+5. An argument contains spaces or a task exits unsuccessfully: preserve the reviewed argument boundaries and diagnostic/nonzero failure mapping through both layers. Do not treat successful bootstrap as success of the requested work.
+6. Make parallel goals and Task dependencies both launch expensive checks: the combined concurrency design/test must bound the whole developer workflow and preserve ordered readiness, without changing the filter's two actual workers into one.
+7. A Task recipe skips a required test, formats dependencies or repairs generated output by hand: existing readiness/ownership/regeneration policy blocks affected acceptance. Repair owned recipes/inputs and run the actual retained checks; wrapper success cannot clear the gap.
+8. A cross-platform Task executable builds or CI passes elsewhere: this supports only its actual scope. Qualify our Make/shell/commands on the initial Mac and separately on future claimed targets, retaining supported contracts/callers unchanged.
+
+These are design-path checks of the actual text, not executed Make/Task, process or RTL experiments. Monetary arithmetic, blind reader exposure and avatar settings are inapplicable; relevant changed-host/unit, missing-prerequisite, stale-evidence and interrupted-write cases are covered above. Official Task sources informed the mechanism choices; selected native Make/shim behavior remains unqualified.
+
+### Accepted-requirement coverage and handoff
+
+| Accepted requirement | Actual destination, direct check and disposition |
+| --- | --- |
+| Make is the developer entry point | Plan current authority, requirements, shared controls, D0 acceptance and S0–S6; README and developer guidance explicitly start with make. PASS for required direction. |
+| Thin Make bootstrap/forwarding with Taskfile.yml recipes | Package workflow section owns the design input; future root files have assigned creation/qualification homes. D0 defines pin/install/dispatch/default/argument/failure/concurrency and single recipe ownership. PASS for construction path, not implementation. |
+| Ensure Task is available before forwarding | `install-task`, real package path, exact pin/identity/explicit path and failure/retry/concurrency designs precede use. S0 probes prerequisites; S1 actual fixture/native checks and S6 clean clone bind evidence. PASS for planned mechanism/tests. |
+| Preserve existing project constraints | Retargetability/core/platform and comparison/storage/cache/JSON baselines, all 59 normative AD/GP/DB/RC/IO rows, L1–L4/readiness, initial Mac/two-worker profile and read-only/imported/generated style scope remain. PASS for preservation. |
+
+Local document checks passed for relative links/anchors, whitespace/fences, private markers, current D0/slice/workflow/target clauses, preserved history and unchanged baseline files/test rows. Eleven changed public files form the amendment, nineteen total; exact remote readback is required to finish publication. No Makefile/Taskfile, tool installation, dependency pin selection/change, executable test or implementation is claimed. D0 remains CLOSED and all installation/automation/native/runtime qualification remains NOT_RUN. The next substantive action after an execution request is D0 authoring/review with the Make-to-Task contract included.
