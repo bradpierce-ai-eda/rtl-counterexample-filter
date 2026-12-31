@@ -2,6 +2,8 @@
 
 These are accepted design-selection rules for [the woven plan](plan.md). D0 must apply them in the actual spec and architecture review; this document does not pass that gate or claim an implementation exists.
 
+For deadline recovery, context isolation and evaluation, reuse the existing SQLite/core/runner/artifact/replay and benchmark boundaries. Distinguish persistent facts from live eligibility and trusted observations from candidate data; do not add a parallel catalog or a general sandbox/plugin framework. Choose an explicit supported trusted-input scope and qualified mechanisms. Evaluate workflow-level value as well as internal throughput, with common arrival and complete population accounting.
+
 ## Reuse the strongest suitable foundations
 
 When a maintained, well-tested component solves a required problem well, prefer reusing it over an ad hoc replacement unless its total added cost or constraints are disproportionate. Evaluate the best fit available for our task rather than choosing custom code merely because its first version is short. SQLite is the preferred foundation for persistent operational records; existing verification engines supply search and simulation. Our own code should concentrate on comparison semantics, trustworthy witness validation, bounded orchestration, and thin integration.
