@@ -58,3 +58,7 @@ If two admitted jobs exceed the measured envelope, reduce their size/depth/engin
 ## Proposed user workflow once implemented
 
 `doctor` reports host/tool availability and capability gaps. `run` accepts a comparison manifest and uses two workers by default. `replay` checks a saved witness against its exact original sources. `bench` records reproducible correctness/resource measurements. Exact command lines belong here after the corresponding implementation and clean-clone test; none of these commands exists in the initial plan-only repository.
+
+## Test the installation early
+
+S0 records native prerequisites; S1 tests documented setup from a clean checkout/environment on the initial Mac, including missing/wrong versions, isolated configuration and cold local work/cache state. Repair unclear commands and actionable diagnostics, recheck changed dependency paths, and repeat at S6. See [early qualification](testing.md#early-installation-and-user-facing-qualification). No extra Mac, VM, reinstall or AI subscription is required; report actual prerequisites and untested independent-user status.
