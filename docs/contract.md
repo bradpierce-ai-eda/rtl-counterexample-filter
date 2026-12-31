@@ -47,6 +47,8 @@ The decoder must handle bit order, widths, renamed/hierarchical signals, vector 
 
 ## Rejection gate
 
+The shared core owns this policy and its public result/reason interpretation. [Search adapters](interfaces.md) return proposals and structured search outcomes; replay adapters return observations and completion evidence. Their capability contracts must satisfy the comparison's requirements before dispatch. The core checks normalized identities, legality, full prefix, required bits/sampling and replay observations, then coordinates the artifact/store/delivery sequence below. An adapter cannot bypass this gate with its own verdict or silently weaken a constraint. Faithful frontend lowering, trace conversion and replay scheduling remain adapter obligations, checked by their contract tests.
+
 1. Check exact comparison/source identity and parse the complete bounded witness.
 2. Reconstruct the legal full primary-input prefix. Check restrictions and required-bit validity.
 3. Replay original RTL in a fresh simulator process under the prescribed schedule. Do not replay only the optimized AIG or use internal register forces to skip reachability.

@@ -24,6 +24,7 @@ No arbitrary numerical score or investigation quota is required. A routine stand
 
 ## Keep the system simple through its boundaries
 
+- Apply [interfaces.md](interfaces.md): small consumer-defined contracts isolate search, replay, storage, tool lifecycle and artifacts. Bind explicit capabilities to effective versions/configuration, keep concrete wiring at startup, and keep correctness/publication policy in the shared core. Hide implementation details without hiding semantic limitations. No extra production adapter or plugin framework is required just to demonstrate replaceability.
 - Use SQLite transactions, constraints, indexes, and supported backup facilities for database responsibilities. Prefer a maintained Go driver and established migration tooling over inventing a database, journal, or rollback framework.
 - Keep two independent worker processes and external verification tools. Serial metadata transactions must not serialize search work or hold locks while engines execute.
 - Keep large immutable artifacts in files, process interchange in a defined protocol, and authored specifications/code/tests in Git. Those roles do not require competing mutable catalogs.

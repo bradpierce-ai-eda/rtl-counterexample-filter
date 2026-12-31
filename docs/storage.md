@@ -17,8 +17,11 @@ The coordinator owns the database write path and serializes short transactions. 
 
 ## What D0 must specify and review
 
+Use the [operational-store boundary](interfaces.md) to expose coherent domain operations, not SQL objects or table-by-table CRUD. For example, committing a validated attempt outcome must include its witness association and provenance in one operation/transaction; compatible-witness lookup returns candidates for current-source validation. The shared core owns correctness, allowed application transitions and publication ordering; the adapter implements transactional enforcement, constraints and recovery mechanics. D0 defines both sides together. Contract tests use the real selected SQLite driver as well as fault adapters; no second production store is required.
+
 | Concern | Required design decision and invariant |
 | --- | --- |
+| Store contract and capabilities | Domain inputs/results, identity/idempotency and transaction guarantees, failure/compatibility/durability semantics, and capability qualification; keep driver/SQL types and transaction choreography below the boundary while preserving core-owned correctness policy. |
 | Schema and identity | Define comparison/run/attempt/result/witness/validation/artifact relationships, stable IDs, semantic hashes, field types/units, NULL meanings, uniqueness and required foreign keys. Retries have separate attempt identities. A saved row is not evidence of a valid witness. |
 | Driver and library | Select and pin a maintained Go SQLite driver and actual SQLite library version/build, with native ARM64, license, build footprint, cancellation, transaction and backup support considered. Use a small explicit persistence boundary; an ORM or general service is not a prerequisite. |
 | Connection policy | Bound pool/cache/statement resources and busy waits. Enable and verify foreign-key enforcement on every relevant connection. Choose and read back journal mode, synchronous/durability settings and, if applicable, WAL checkpoint policy. Record the actual runtime library and effective settings. |
