@@ -4,7 +4,7 @@ A proposed Go tool for finding concrete differences between reference and candid
 
 It is an opportunistic bug filter. One legal input sequence that produces a required-output mismatch is enough. When the budget expires without a confirmed witness, the result is **no conclusion**.
 
-The initial target is native macOS on Apple silicon with 8 GB of memory. The first runnable version must start **at least two separate worker processes** and demonstrate overlapping work. More workers remain configurable; a rented VM is not a prerequisite.
+The initial target is native macOS on Apple silicon with 8 GB of memory. The first runnable application version must start **at least two separate worker processes** and demonstrate overlapping work. More workers remain configurable; a rented VM is not a prerequisite.
 
 ## Start here
 
@@ -26,6 +26,8 @@ Before implementation, the plan requires substantive `docs/spec.md` and `docs/ar
 SQLite is the preferred store for persistent operational records. D0 must review schema/identity, consistency, recovery, migrations, backup/restore and storage fault tests before implementation. The coordinator owns short database writes while two workers search concurrently; large artifacts stay in files and public exports remain portable. Prefer mature suitable components over ad hoc replacements unless their total added cost or constraints are disproportionate. The storage brief and principles are planning inputs, not an implemented or reviewed database design.
 
 ## Intended operation
+
+Testing has four required levels: core unit tests, adapter unit tests, shared contract tests and consumer compatibility tests. D0 reviews the compatibility baseline; same-contract implementation changes retain its contract/caller/domain-fixture checks unchanged. Components must pass their standalone qualification before application integration. Integration can reveal a needed boundary change, which follows scoped design review and requalification before retry. The first normal application assembly still uses two workers. See [the testing and readiness policy](docs/testing.md#four-required-testing-levels).
 
 D0 also selects the Go runtime and development packages, with versions, build assumptions, licenses and qualification designs. The shortlist includes SQLite drivers, goose/sqlc for persistence, Cobra for the CLI, gopsutil for monitoring and testscript/go-cmp/goleak for tests. These are candidates; the plan assigns actual build, native fault, generation and resource checks to later slices. Dependencies stay behind the thin interfaces, and correctness policy stays in the shared core.
 

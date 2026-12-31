@@ -36,10 +36,12 @@ Review a source-level usage path for each selected initial package and concrete 
 
 ## Qualification woven into construction
 
+Apply [L1–L4, the D0 compatibility baseline and component readiness](testing.md#four-required-testing-levels) to these package choices. Upstream/native package probes are inputs, not acceptance of our wrapper. Independently qualify core policy and consuming adapters before application wiring; shared contract/caller/domain fixtures stay unchanged for same-contract replacements. Integration findings can reopen an affected boundary through review and requalification, while concrete dependency details remain below the interfaces. Existing AD/GP/DB cases are reused rather than replaced by package-specific expectations.
+
 | Slice | Package evidence required before its handoff |
 | --- | --- |
 | S0 | Exact target/compiler/Go/tool/package basis, D0's intended pins, selected-release/platform/API/build prerequisites and bounded upstream build/probe evidence. S1 binds actual module files and project runtime/build facts. No project smoke executable may bypass the first two-worker S1 slice. |
-| S1 | Actual selected driver/goose settings and recovery tests, thin dependency wiring, native runner/telemetry faults, CLI/testing integration, two workers, bounded tests and suite-level leak evidence. |
+| S1 | First qualify core and initial leaf/diagnostic components with applicable L1–L4, actual driver/goose recovery and native runner/telemetry evidence; then connect the two-worker assembly and run bounded integration/leak/fault checks. |
 | S2–S3 | Real queries/transactions and original-RTL result path; generated-code/schema agreement; any selected codec's mapping, lifetime/bounds and sequential semantics; required-file helper tests. |
 | S4 | Qualify any newly enabled package/adapter/version against its applicable contracts; preserve unaffected evidence and shared-core policy. |
 | S5 | Actual Mac coordinator/worker/descendant memory, package initialization/sampling/store costs and build costs reported separately; test/development-only tools are not charged as runtime services. No inferred performance winner. |

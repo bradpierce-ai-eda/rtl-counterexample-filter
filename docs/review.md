@@ -217,3 +217,51 @@ Accepted instruction: enhance the woven plan/repository with Go package selectio
 | Update the repository coherently | Fourteen changed public files; actual local artifact checks and remote exact-content readback required at delivery | Content review alone cannot establish publication |
 
 This review clears the planning amendment only. Final package/API/driver/version selection, spec/architecture authoring/review, native builds, generation, package tests and benchmarks remain NOT_RUN. The next substantive stage, when execution is requested, is D0 authoring/review using this revision and its briefs. Publication/readback evidence is separate from this content disposition.
+
+## Revision 0.6: four testing levels, stable contracts and component readiness
+
+Accepted instruction: require core-unit, adapter-unit, shared-contract and consumer-compatibility testing; establish the compatibility baseline in D0; retain contract tests unchanged for same-contract implementations; and make components work before application integration while allowing integration to reveal a reviewed need to iterate boundaries. Baseline: `1b0ef6e32bde7adec3a356b2bcacb0c2c18c1f1d`. Reviewed object: actual revision 0.6 plan/testing/interface/package/storage/Mac/tool guidance and corresponding repository conventions. This is the same maintainer's instruction-level coverage and disruption review, not independent product-design acceptance or executed L1–L4 evidence. Historical records remain unchanged.
+
+### Findings, repairs and focused rechecks
+
+| Finding / challenge | Actual treatment and focused inspection | Disposition and limit |
+| --- | --- | --- |
+| Adapter/native suites left fast unit and caller compatibility obligations implicit | Testing now defines L1 core units, L2 meaningful adapter units, L3 reusable real contract checks and L4 preserved caller cases; D0 and slice entries require concrete mappings and independent outcomes | PASS for all four planned levels; executable tests NOT_RUN |
+| A baseline defined only after the first implementation could bless its accidental behavior | D0 freezes substantive contract/domain/capability meanings, caller examples/fixtures/expectations and exact design identities; later executable realization must match before integration | PASS for pre-implementation baseline requirements; actual D0 baseline/review NOT_RUN |
+| Changing assertions or capability applicability could make an incompatible replacement look conforming | Same-contract rule retains normative contract bodies/domain fixtures/expectations/applicability/callers unchanged; mechanical factories are distinct; genuine test defects need a reviewed independent correction | PASS for baseline-retention instructions; no existing executable suite is claimed |
+| Freezing native trace fixtures would prevent legitimate independent frontends | Retained fixtures are consumer/domain fixtures; engine-specific raw L2 fixtures may differ while expected normalized meanings remain independently checked | PASS for stable meanings without forcing a common frontend |
+| Earlier S2 wording connected real adapters before executing qualification | Rewrote it to qualify separately before coordinator connection; S1/S2 now have ordered qualification, readiness, assembly and integrated-check substeps | PASS for repaired actual dependency order; integration NOT_RUN |
+| Earlier Mac wording labeled the two-worker assembly as S0 work | Mac entry now distinguishes S0 native prerequisites, S1 component qualification/assembly and S2 real-tool integration | PASS for repaired slice order; actual host work NOT_RUN |
+| A global two-process reading could make isolated component tests impossible | Explicitly distinguish isolated post-D0 helper harnesses from the first normal application assembly, which retains two real workers/PID/barrier/fault evidence | PASS for both component-first and two-worker requirements |
+| Passing units or upstream package probes could be mistaken for working real components | Readiness requires exact implementation/contract/tool/host, qualified prerequisites and applicable real L3/L4 plus meaningful units before the consuming connection | PASS for evidence and blocking rules; no readiness receipt fabricated |
+| Strict stability could prevent necessary learning from integration | Triage implementation defect versus boundary/test defect; review changed design/version/baseline before code, requalify components before retry, then rerun affected system checks | PASS for bounded iteration with shared-core policy intact |
+| More policy could create duplicate test registries or ceremonial approvals | Reuse existing traceability/slice/review records and AD/GP/DB/lifecycle suites; scoped non-applicability never waives required evidence; no coverage quota or extra human gate | PASS for bounded administration and meaningful tests |
+
+### Disruption walkthroughs
+
+| Stimulus | Detection, decision and affected successor |
+| --- | --- |
+| An adapter builds but fails a required consumer-facing case | Component readiness fails and blocks that application edge; repair and rerun its unit/contract/caller checks before wiring. A later system pass cannot replace prior qualification. |
+| A new backend passes after changing a baseline error expectation or skipping a required capability | Baseline/diff and L4 review reject the same-contract claim; restore unchanged checks or review an explicit contract/compatibility amendment before changed implementation. |
+| Backend uses a different frontend and native trace encoding | Raw L2 fixtures may change; retained L3 domain inputs/meanings and L4 caller checks remain unchanged for the supported contract. Engine yield remains a separate measurement. |
+| Core tests use a fake store that returns an error after valid replay | L1 checks withheld confirmation; this cannot certify SQLite. The real store must separately pass L2/L3/L4 and DB transaction/recovery cases before integration. |
+| The isolated runner harness needs one child before a coordinator exists | Allowed after D0 as component qualification; no normal application profile is reduced. S1 later assembles two workers and proves real overlap/isolation. |
+| Tool or host changes after a component passed | Exact identity/applicability check makes affected readiness stale; requalify before the next connection and dependent claims, preserving unrelated evidence. |
+| Two independently qualified components expose incompatible ownership during integration | Preserve the failing scenario, stop that edge, review the affected boundary/lifetime/compatibility baseline, then requalify components/callers before retry and system checks. No silent moved policy or weakened assertion. |
+| A test is demonstrably wrong under the unchanged normative contract | Preserve the failure and independent evidence; review/version the test-baseline correction and recheck affected uses. Do not claim the original retained baseline passed. |
+| A future optional backend has no implementation or readiness | It stays unqualified/disabled with a reason; it does not block the first supported slice, and its fake cannot authorize enabling it. |
+| Readiness exists but the integrated two-worker/original-RTL case fails | Component evidence remains bounded; repair the affected implementation or reviewed boundary and requalify before retry. Integration/resource acceptance and dependent measurements remain blocked. |
+
+### Accepted-requirement coverage and handoff
+
+| Accepted requirement | Direct treatment in the actual candidate | Disposition |
+| --- | --- | --- |
+| Require all four testing levels | Testing L1–L4 definitions and applicability; D0 concrete designs/baseline acceptance; ordered S1/S2 and later S3–S6 cases; agent/contribution/PR rules | PASS for planned requirement; implementation NOT_RUN |
+| Compatibility baseline in D0 | Substantive definitions/callers/domain fixtures/independent expectations/identity/evolution before code, bound to the exact actual D0 documents and receipt | PASS for design obligations; actual baseline review NOT_RUN |
+| Unchanged contract tests for same-contract implementations | Retained normative bodies/fixtures/expectations/applicability/callers; narrowly mechanical setup distinction; explicit test-correction and new-contract paths | PASS for preservation rule; no runtime pass implied |
+| Components work before application integration | Version-bound readiness before the exact consumed connection; qualified lower dependencies, separate real component harnesses, explicit S1/S2 order and failed/stale-evidence blocks | PASS for dependency/test order; actual component qualification NOT_RUN |
+| Integration may require iteration on boundaries | Failure triage, affected D0/baseline/compatibility review, component requalification before retry and affected system rechecks | PASS for repair loop; no new execution authority |
+| Preserve prior accepted requirements | Shared-core correctness and thin interfaces, unchanged comparison contract, package/storage/AD/GP/DB obligations, Go/two-worker/8 GB, original-RTL replay/no-conclusion and synchronized docs/code/tests retained | PASS for instruction preservation; empirical claims withheld |
+| Coherent repository update | Fourteen changed public files; local artifact/row/history checks and remote exact-content readback required at delivery | Publication is separate from this content disposition |
+
+Content review clears this planning amendment only. D0 remains CLOSED; no spec/architecture/baseline acceptance, implementation, executable unit/contract/caller suite, component readiness, native integration or benchmark is represented as completed. Once execution is requested, enter D0 using this revision and establish/review the actual baseline and ordered designs before code.
