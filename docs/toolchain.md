@@ -4,6 +4,8 @@ Source inspection informs this plan; it does not establish native performance or
 
 ## Proposed pieces
 
+[go-packages.md](go-packages.md) records the open-source Go shortlist, source-level limits and D0 selection decisions; [GP-* designs](testing.md#go-package-qualification-test-designs-required-in-d0) assign later qualification. No candidate becomes a selected dependency merely by appearing there. D0 separates module/runtime and development/generator roles, pins intended versions and build requirements, and keeps concrete library/generated types behind the thin interfaces. Future `go.mod`/`go.sum` own module requirements; the tool lock records observed effective toolchain/SQLite/build facts without becoming a competing package catalog.
+
 | Piece | Implementation language / role | Selection and limit |
 | --- | --- | --- |
 | Go | Coordinator, worker processes, protocol, adapters, resource accounting, witness/corpus metadata | Chosen integration language; prefer standard/proven components; no embedded verification engine via cgo in coordinator |

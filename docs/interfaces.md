@@ -40,6 +40,8 @@ Keep meaningful differences visible. A two-state search backend and a four-state
 
 ## D0 deliverables and adapter tests
 
+Resolve the [Go package brief](go-packages.md) alongside these contracts. SQLc-generated types/queries, driver objects, Cobra commands, telemetry structs, waveform codecs and OS primitives stay inside their consuming adapters/composition. Normalize owned domain values across the boundary, including copying borrowed codec buffers when needed. Package callbacks, generic errors, generated rows or helper success cannot decide rejection or reorder required publication. Applicable GP-* tests qualify the selected real dependencies without adding a second correctness policy.
+
 D0 must put the initial-scope domain values, capability requirements, status/error meanings and version compatibility rules in the spec/contract, and the small Go interface shapes, dependency direction, ownership, lifetimes, cancellation and composition in the architecture. Define who owns buffers/files and when calls complete. Resolve how worker messages carry these meanings without duplicating competing schemas. Exact package and method names are design decisions, not requirements to invent an extensible framework.
 
 Review concrete substitution walks: an independent-frontend search adapter; an unsupported reset/constraint; a malformed or stale proposal; replay that completes with no required difference; cancellation while a tool has descendants; and storage/artifact failure after valid replay. Follow each through the shared policy, external result and recovery path. Preserve first findings and bind the actual reviewed versions in the D0 receipt.

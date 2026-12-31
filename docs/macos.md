@@ -10,6 +10,8 @@ The SQLite driver/library, migration mechanism and journal/durability policy are
 
 ## First native gate
 
+Resolve [Go package/build choices](go-packages.md) in D0 before this gate. S0 records the actual minimum Go/compiler/cgo and selected-release prerequisites; S1–S3 run project package integration through the two-worker path. Source builds must document any selected driver's C-compiler requirement separately from running a prepared binary. Pin development/generator tools and keep their regeneration/build costs separate from runtime costs. The telemetry adapter must expose missing samples and metric units; gopsutil snapshots do not prove complete child discovery, and native SQLite allocations are not capped by Go heap settings. Bound integration-test concurrency so testscript/parallel tests do not multiply active two-worker runs beyond the host budget. See the GP-* designs in [testing.md](testing.md#go-package-qualification-test-designs-required-in-d0).
+
 1. Check actual macOS version, ARM64 architecture, available memory and developer tools. Record Go and C/C++ compiler versions and binary paths.
 2. Verify current upstream installation/build instructions for Icarus Verilog, Yosys, SBY and ABC. Check which ABC executable Yosys/SBY actually selects; bundled and standalone versions can differ.
 3. Install/build one component at a time with a conservative build-job count. Record versions/commits in `tools/versions.lock`. Do not publish an untried combined Homebrew command as the tested recipe.

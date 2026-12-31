@@ -17,6 +17,8 @@ The coordinator owns the database write path and serializes short transactions. 
 
 ## What D0 must specify and review
 
+The [Go package brief](go-packages.md) supplies driver alternatives and goose/sqlc candidates. D0 chooses one initial production driver and a proportionate migration/query mechanism, with exact intended versions, runtime/compiler/build requirements and pinned generation when used. Generated query code and SQL/driver types stay inside the store adapter; coherent domain transactions and shared-core correctness/publication policy remain intact. GP-02/03 reuse the real DB-* suite for schema/query agreement, per-connection settings, cancellation, migrations, backup and recovery. A code generator or mock cannot establish runtime SQLite behavior.
+
 Use the [operational-store boundary](interfaces.md) to expose coherent domain operations, not SQL objects or table-by-table CRUD. For example, committing a validated attempt outcome must include its witness association and provenance in one operation/transaction; compatible-witness lookup returns candidates for current-source validation. The shared core owns correctness, allowed application transitions and publication ordering; the adapter implements transactional enforcement, constraints and recovery mechanics. D0 defines both sides together. Contract tests use the real selected SQLite driver as well as fault adapters; no second production store is required.
 
 | Concern | Required design decision and invariant |
