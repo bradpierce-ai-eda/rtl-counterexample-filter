@@ -399,3 +399,41 @@ Concrete disruption walks: (1) tests and formatting pass but generic helpers obs
 Accepted requirement → actual location → direct disposition: adversarial style coverage is explicit in CONTRIBUTING's six review areas and required pass (PASS for plan coverage); usable execution/repair evidence is specified in exact-commit PR/component/slice receipts and S0–S6 timing (PASS for process coverage); style is distinct from correctness, formatting and tests without replacing them (PASS for scope); prior D0/contract/shared-core/two-worker/schema/cache/storage/testing obligations remain intact (PASS for preservation). Actual Go style-baseline review, code findings and runtime quality remain NOT_RUN. No fresh or external expert review is claimed.
 
 Local link/anchor, whitespace/fence, private-marker, D0 order/closed-state, unchanged history/contract/license and all 59 prior AD/GP/DB/RC/IO row checks passed. Nine public files form the amendment, nineteen total; publication completes only after exact remote readback. The next substantive action after an execution request remains actual D0 authoring/review, now including the style baseline/process. No code implementation, style cleanup, native run, new test level/tool or extra approval ceremony is authorized by this amendment.
+
+## Revision 0.10: our style scope, read-only imports and reviewed generation
+
+Review date: 2026-12-30 Pacific. Baseline: `0eacbca733f618abe3b9d3de92666f657f3c85c5`; all 19 public files matched the local starting contents. The same maintainer inspected the assembled 0.10 amendment against the accepted requirements and walked the disruption cases below. This is a documentation/design review, without agents or an independence claim. It neither executes D0 nor reviews nonexistent implementation. Historical receipts retain their as-of scope; the current ownership policy governs subsequent work.
+
+### First findings, repairs and literal rechecks
+
+| Finding or challenge | Treatment in the assembled candidate and recheck |
+| --- | --- |
+| The earlier substantive-code/style language could encompass dependency internals | CONTRIBUTING now owns an explicit authored/imported/generated matrix; plan D0/S0–S6, working rules, testing and PR guidance consume it. Style repairs target our authored code/inputs and API use. PASS for scope. |
+| A directory-based exclusion could misclassify copied, vendored or upstream-generated source | Provenance determines ownership even inside the repository. Such code stays imported/read-only and qualified, rather than becoming our style or regeneration target. PASS for classification. |
+| Read-only imports could be mistaken for permission to skip qualification or an OS enforcement guarantee | Behavior, capabilities, licenses, build and compatibility checks remain required. D0 defines source-integrity methods and separate writable build products; hard sandbox enforcement is not claimed. PASS for preserved obligations. |
+| A pin/checksum slogan could miss the actual Go build list, altered vendor source or native build | The Go brief distinguishes minimum requirements, minimal version selection, selected build facts and go.sum integrity. It names the scope of go mod verify and requires appropriate vendor/native checks. No parallel version catalog or mutable replacement shortcut is introduced. PASS for precise pin/integrity coverage; actual verification NOT_RUN. |
+| Awkward or defective generated output could invite a manual fix | Review owned inputs/configuration, use pinned generation in a disposable tree, compare outputs and qualify actual APIs/callers. Deterministic formatting may be part of the recipe; hidden semantic normalization or output hand edits cannot clear drift. PASS for repair path; actual regeneration NOT_RUN. |
+| A tempting upstream fix or negative test could alter a real installed/shared dependency | Select/requalify a pinned release/alternative or record the affected blocker; source patch/fork work is outside scope. Negative integrity tests use isolated fixture copies. PASS for bounded recovery. |
+| New ownership machinery could weaken stable contracts or create another test framework | Existing component decisions/receipts, GP-02/10 and applicable AD/IO/DB checks carry the policy. Four additional scenario designs preserve all 59 normative rows and L1–L4/shared-core rules. Unselected roles may be explicitly inapplicable; consumed dependencies still need qualification. PASS for proportionality and preservation. |
+
+### Concrete disruption walks
+
+1. A formatter selects a copied dependency and generated Go: reject the selection before writes, correct its provenance-based scope and keep those sources unchanged.
+2. An upstream bug blocks an adapter: do not patch its source under a style or integration label; qualify a pinned release/alternative or stop the affected path with its limitation recorded. Core correctness does not weaken.
+3. Someone hand-edits generated query code: clean generation exposes the diff; repair/review owned SQL/configuration or tool selection, regenerate and run real query/caller checks before acceptance.
+4. A generator or dependency upgrade changes an exposed type: review compatibility/design first, bind the new effective pins and qualify affected retained contract/caller tests before connection. Earlier readiness is not inherited.
+5. Module-cache verification passes but a vendor/native fixture is altered: use the appropriate source/build comparison; the cache check cannot clear that evidence gap. Run corruption cases only in isolated fixtures.
+6. A native build needs writable generated files: D0's supported build/output layout supplies them while preserving imported source. Build success cannot authorize a source patch or imply hard OS containment.
+7. A generator emits awkward names: inspect our reviewed inputs and caller ergonomics; change a supported API only through the existing compatibility process, then regenerate rather than restyle the output body.
+8. No generator/vendor role is selected, or only these documents exist: mark only the unused role inapplicable. Do not invent tooling, execute D0 or report dependency integrity, regeneration, code style or host tests as passed.
+
+### Accepted-requirement coverage and handoff
+
+| Accepted requirement | Actual destination and direct disposition |
+| --- | --- |
+| Style review is limited to our code | CONTRIBUTING ownership/style policies; README/index, working rules and PR template; D0 baseline, slice review scopes and testing synchronization. PASS for required scope and repair timing. |
+| Imported dependencies stay read-only and version-pinned | Ownership policy and Go/tool/Mac guidance; D0 provenance/effective-pin/integrity/build decisions; later scope/source/upgrade qualification designs. PASS for planning coverage, not actual source verification. |
+| Generated code comes from reviewed inputs | Ownership/generation policy; D0 exact input/tool/recipe/output decisions; GP-02/10 and new stale/manual-output/API scenarios before connection, S6 clean-clone check. PASS for planning coverage, not reproducibility evidence. |
+| Existing design, tests and correctness remain synchronized | D0 stays CLOSED; original contract/interface/cache/JSON/storage documents and all 59 normative rows remain byte-exact. Four testing levels, two normal OS workers and shared-core rejection/publication policy are retained. PASS for preservation. |
+
+Local document checks passed for links/anchors, whitespace/fences, private markers, current ownership/slice/gate clauses, preserved receipt history and unchanged baseline files/test rows. Twelve public files form the amendment, nineteen total; exact remote readback is required to finish publication. No dependency is installed, upgraded, patched or regenerated by this amendment. Actual code/style, integrity, generation, native and L1–L4 results remain NOT_RUN. The next substantive action after an execution request is D0 authoring/review with the ownership, pin and generation decisions included.
