@@ -1,0 +1,1533 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bradpierce-ai-eda/rtl-counterexample-filter/schema/v1",
+  "title": "RTL counterexample filter v1 bundled wire schema (D0 candidate)",
+  "description": "Structural validation only. Strict lexical/profile and cross-field semantics in docs/spec.md and contract.md.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/result"
+    },
+    {
+      "$ref": "#/$defs/witness"
+    },
+    {
+      "$ref": "#/$defs/worker"
+    },
+    {
+      "$ref": "#/$defs/export"
+    },
+    {
+      "$ref": "#/$defs/batch"
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z_][A-Za-z0-9_$]*$"
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[A-Za-z0-9_./-]+$"
+    },
+    "bit_value": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "bits": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "pattern": "^[01]+$"
+        }
+      },
+      "required": [
+        "width",
+        "bits"
+      ],
+      "additionalProperties": false
+    },
+    "artifact": {
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16777216
+        },
+        "kind": {
+          "enum": [
+            "witness",
+            "replay",
+            "model",
+            "mapping",
+            "result",
+            "source",
+            "diagnostic",
+            "export"
+          ]
+        }
+      },
+      "required": [
+        "sha256",
+        "bytes",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2097152
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "bytes"
+      ],
+      "additionalProperties": false
+    },
+    "range": {
+      "type": "object",
+      "properties": {
+        "left": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4095
+        },
+        "right": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4095
+        },
+        "signed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "left",
+        "right",
+        "signed"
+      ],
+      "additionalProperties": false
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "signed": {
+          "type": "boolean"
+        },
+        "value": {
+          "$ref": "#/$defs/bit_value"
+        }
+      },
+      "required": [
+        "name",
+        "signed",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "define": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "value": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "name",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "context": {
+      "type": "object",
+      "properties": {
+        "top": {
+          "$ref": "#/$defs/name"
+        },
+        "language": {
+          "const": "systemverilog-2012-subset"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/path"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        },
+        "include_dirs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/path"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "defines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/define"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/parameter"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "top",
+        "language",
+        "files",
+        "units",
+        "include_dirs",
+        "defines",
+        "parameters"
+      ],
+      "additionalProperties": false
+    },
+    "port": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "direction": {
+          "enum": [
+            "input",
+            "output"
+          ]
+        },
+        "ref_name": {
+          "$ref": "#/$defs/name"
+        },
+        "candidate_name": {
+          "$ref": "#/$defs/name"
+        },
+        "ref_range": {
+          "$ref": "#/$defs/range"
+        },
+        "candidate_range": {
+          "$ref": "#/$defs/range"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "required_mask": {
+          "$ref": "#/$defs/bit_value"
+        }
+      },
+      "required": [
+        "name",
+        "direction",
+        "ref_name",
+        "candidate_name",
+        "ref_range",
+        "candidate_range",
+        "width"
+      ],
+      "additionalProperties": false
+    },
+    "predicate": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "const": "exogenous_input"
+        },
+        "sample": {
+          "const": "current"
+        },
+        "port": {
+          "$ref": "#/$defs/name"
+        },
+        "equals": {
+          "$ref": "#/$defs/bit_value"
+        }
+      },
+      "required": [
+        "source",
+        "sample",
+        "port",
+        "equals"
+      ],
+      "additionalProperties": false
+    },
+    "compare": {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "const": "rtlfilter.compare/1"
+        },
+        "authority": {
+          "enum": [
+            "exact_reference",
+            "reference_only"
+          ]
+        },
+        "reference": {
+          "$ref": "#/$defs/context"
+        },
+        "candidate": {
+          "$ref": "#/$defs/context"
+        },
+        "ports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/port"
+          },
+          "minItems": 1,
+          "maxItems": 128
+        },
+        "mode": {
+          "enum": [
+            "comb",
+            "seq"
+          ]
+        },
+        "clock": {
+          "$ref": "#/$defs/name"
+        },
+        "reset": {
+          "$ref": "#/$defs/name"
+        },
+        "reset_cycles": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 255
+        },
+        "first_check": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "latency": {
+          "const": 0
+        },
+        "legal": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/predicate"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "valid": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/predicate"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "trust": {
+          "const": "inspected_authorized"
+        }
+      },
+      "required": [
+        "contract",
+        "authority",
+        "reference",
+        "candidate",
+        "ports",
+        "mode",
+        "latency",
+        "legal",
+        "valid",
+        "trust"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "seq"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "clock",
+              "reset",
+              "reset_cycles",
+              "first_check"
+            ]
+          },
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "clock"
+                  ]
+                },
+                {
+                  "required": [
+                    "reset"
+                  ]
+                },
+                {
+                  "required": [
+                    "reset_cycles"
+                  ]
+                },
+                {
+                  "required": [
+                    "first_check"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "budget": {
+      "type": "object",
+      "properties": {
+        "deadline_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30000
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      },
+      "required": [
+        "deadline_ms",
+        "depth",
+        "seed"
+      ],
+      "additionalProperties": false
+    },
+    "request": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "request"
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "request_id": {
+          "$ref": "#/$defs/id"
+        },
+        "candidate_id": {
+          "$ref": "#/$defs/id"
+        },
+        "comparison": {
+          "$ref": "#/$defs/compare"
+        },
+        "budget": {
+          "$ref": "#/$defs/budget"
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "request_id",
+        "candidate_id",
+        "comparison",
+        "budget"
+      ],
+      "additionalProperties": false
+    },
+    "binding": {
+      "type": "object",
+      "properties": {
+        "port": {
+          "$ref": "#/$defs/name"
+        },
+        "value": {
+          "$ref": "#/$defs/bit_value"
+        }
+      },
+      "required": [
+        "port",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "step": {
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/binding"
+          },
+          "minItems": 1,
+          "maxItems": 128
+        }
+      },
+      "required": [
+        "index",
+        "inputs"
+      ],
+      "additionalProperties": false
+    },
+    "check": {
+      "type": "object",
+      "properties": {
+        "step": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "event": {
+          "enum": [
+            "comb_settled",
+            "post_rising_settled"
+          ]
+        },
+        "output": {
+          "$ref": "#/$defs/name"
+        },
+        "bit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4095
+        },
+        "reference": {
+          "enum": [
+            "0",
+            "1"
+          ]
+        },
+        "candidate": {
+          "enum": [
+            "0",
+            "1"
+          ]
+        }
+      },
+      "required": [
+        "step",
+        "event",
+        "output",
+        "bit",
+        "reference",
+        "candidate"
+      ],
+      "additionalProperties": false,
+      "not": {
+        "anyOf": [
+          {
+            "properties": {
+              "reference": {
+                "const": "0"
+              },
+              "candidate": {
+                "const": "0"
+              }
+            }
+          },
+          {
+            "properties": {
+              "reference": {
+                "const": "1"
+              },
+              "candidate": {
+                "const": "1"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "replay": {
+      "type": "object",
+      "properties": {
+        "simulator_build": {
+          "$ref": "#/$defs/sha256"
+        },
+        "reference_context": {
+          "$ref": "#/$defs/sha256"
+        },
+        "candidate_context": {
+          "$ref": "#/$defs/sha256"
+        },
+        "replay_artifact": {
+          "$ref": "#/$defs/artifact"
+        },
+        "complete": {
+          "const": true
+        },
+        "binary_eligible": {
+          "const": true
+        },
+        "deterministic_eligible": {
+          "const": true
+        },
+        "legal_prefix": {
+          "const": true
+        },
+        "eligibility_basis": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "required": [
+        "simulator_build",
+        "reference_context",
+        "candidate_context",
+        "replay_artifact",
+        "complete",
+        "binary_eligible",
+        "deterministic_eligible",
+        "legal_prefix",
+        "eligibility_basis"
+      ],
+      "additionalProperties": false
+    },
+    "witness": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "witness"
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "request_id": {
+          "$ref": "#/$defs/id"
+        },
+        "attempt_id": {
+          "$ref": "#/$defs/id"
+        },
+        "comparison_hash": {
+          "$ref": "#/$defs/sha256"
+        },
+        "reference_hash": {
+          "$ref": "#/$defs/sha256"
+        },
+        "candidate_hash": {
+          "$ref": "#/$defs/sha256"
+        },
+        "tool_run_id": {
+          "$ref": "#/$defs/id"
+        },
+        "search_build": {
+          "$ref": "#/$defs/sha256"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step"
+          },
+          "minItems": 1,
+          "maxItems": 256
+        },
+        "check": {
+          "$ref": "#/$defs/check"
+        },
+        "replay": {
+          "$ref": "#/$defs/replay"
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "request_id",
+        "attempt_id",
+        "comparison_hash",
+        "reference_hash",
+        "candidate_hash",
+        "tool_run_id",
+        "search_build",
+        "steps",
+        "check",
+        "replay"
+      ],
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "result"
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "request_id": {
+          "$ref": "#/$defs/id"
+        },
+        "candidate_id": {
+          "$ref": "#/$defs/id"
+        },
+        "attempt_id": {
+          "$ref": "#/$defs/id"
+        },
+        "result_id": {
+          "$ref": "#/$defs/sha256"
+        },
+        "comparison_hash": {
+          "$ref": "#/$defs/sha256"
+        },
+        "authority": {
+          "enum": [
+            "exact_reference",
+            "reference_only"
+          ]
+        },
+        "status": {
+          "enum": [
+            "MISMATCH_CONFIRMED",
+            "NO_CONCLUSION"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "budget_exhausted",
+            "bounded_no_bug",
+            "unsupported",
+            "tool_failure",
+            "invalid_witness",
+            "replay_failure",
+            "storage_failure",
+            "cancelled"
+          ]
+        },
+        "witness": {
+          "$ref": "#/$defs/artifact"
+        },
+        "evidence_id": {
+          "$ref": "#/$defs/id"
+        },
+        "ready_us": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30000000
+        },
+        "deadline_us": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30000000
+        },
+        "replay_us": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30000000
+        },
+        "diagnostic": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "request_id",
+        "candidate_id",
+        "attempt_id",
+        "result_id",
+        "comparison_hash",
+        "authority",
+        "status",
+        "deadline_us"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "MISMATCH_CONFIRMED"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "witness",
+              "evidence_id",
+              "ready_us",
+              "replay_us"
+            ],
+            "not": {
+              "required": [
+                "reason"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "reason"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "witness"
+                  ]
+                },
+                {
+                  "required": [
+                    "evidence_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "ready_us"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "capability": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": "rtlfilter.worker/1"
+        },
+        "semantic": {
+          "const": "rtlfilter.compare/1"
+        },
+        "adapter_build": {
+          "$ref": "#/$defs/sha256"
+        },
+        "tool_builds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sha256"
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "host_profile": {
+          "$ref": "#/$defs/id"
+        },
+        "scope": {
+          "enum": [
+            "comb",
+            "comb_seq"
+          ]
+        },
+        "prep_format": {
+          "const": "yosys-rtlil/1"
+        },
+        "max_depth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "max_width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        }
+      },
+      "required": [
+        "protocol",
+        "semantic",
+        "adapter_build",
+        "tool_builds",
+        "host_profile",
+        "scope",
+        "prep_format",
+        "max_depth",
+        "max_width"
+      ],
+      "additionalProperties": false
+    },
+    "proposal": {
+      "type": "object",
+      "properties": {
+        "comparison_hash": {
+          "$ref": "#/$defs/sha256"
+        },
+        "search_build": {
+          "$ref": "#/$defs/sha256"
+        },
+        "tool_run_id": {
+          "$ref": "#/$defs/id"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step"
+          },
+          "minItems": 1,
+          "maxItems": 256
+        },
+        "raw_trace": {
+          "$ref": "#/$defs/artifact"
+        }
+      },
+      "required": [
+        "comparison_hash",
+        "search_build",
+        "tool_run_id",
+        "steps",
+        "raw_trace"
+      ],
+      "additionalProperties": false
+    },
+    "worker": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "worker"
+            },
+            "schema_version": {
+              "const": 1
+            },
+            "protocol": {
+              "const": "rtlfilter.worker/1"
+            },
+            "worker_id": {
+              "$ref": "#/$defs/id"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "message": {
+              "const": "hello"
+            },
+            "capability": {
+              "$ref": "#/$defs/capability"
+            }
+          },
+          "required": [
+            "kind",
+            "schema_version",
+            "protocol",
+            "worker_id",
+            "seq",
+            "message",
+            "capability"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "worker"
+            },
+            "schema_version": {
+              "const": 1
+            },
+            "protocol": {
+              "const": "rtlfilter.worker/1"
+            },
+            "worker_id": {
+              "$ref": "#/$defs/id"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "message": {
+              "const": "job"
+            },
+            "attempt_id": {
+              "$ref": "#/$defs/id"
+            },
+            "comparison_hash": {
+              "$ref": "#/$defs/sha256"
+            },
+            "request": {
+              "$ref": "#/$defs/request"
+            },
+            "remaining_us": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30000000
+            },
+            "action": {
+              "enum": [
+                "prepare",
+                "search",
+                "replay"
+              ]
+            },
+            "prepared": {
+              "$ref": "#/$defs/artifact"
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/step"
+              },
+              "minItems": 1,
+              "maxItems": 256
+            }
+          },
+          "required": [
+            "kind",
+            "schema_version",
+            "protocol",
+            "worker_id",
+            "seq",
+            "message",
+            "attempt_id",
+            "comparison_hash",
+            "request",
+            "remaining_us",
+            "action"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "worker"
+            },
+            "schema_version": {
+              "const": 1
+            },
+            "protocol": {
+              "const": "rtlfilter.worker/1"
+            },
+            "worker_id": {
+              "$ref": "#/$defs/id"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "message": {
+              "const": "propose"
+            },
+            "attempt_id": {
+              "$ref": "#/$defs/id"
+            },
+            "proposal": {
+              "$ref": "#/$defs/proposal"
+            }
+          },
+          "required": [
+            "kind",
+            "schema_version",
+            "protocol",
+            "worker_id",
+            "seq",
+            "message",
+            "attempt_id",
+            "proposal"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "worker"
+            },
+            "schema_version": {
+              "const": 1
+            },
+            "protocol": {
+              "const": "rtlfilter.worker/1"
+            },
+            "worker_id": {
+              "$ref": "#/$defs/id"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "message": {
+              "const": "observe"
+            },
+            "attempt_id": {
+              "$ref": "#/$defs/id"
+            },
+            "comparison_hash": {
+              "$ref": "#/$defs/sha256"
+            },
+            "observations": {
+              "$ref": "#/$defs/artifact"
+            },
+            "complete": {
+              "type": "boolean"
+            },
+            "diagnostic": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 512
+            }
+          },
+          "required": [
+            "kind",
+            "schema_version",
+            "protocol",
+            "worker_id",
+            "seq",
+            "message",
+            "attempt_id",
+            "comparison_hash",
+            "observations",
+            "complete"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "worker"
+            },
+            "schema_version": {
+              "const": 1
+            },
+            "protocol": {
+              "const": "rtlfilter.worker/1"
+            },
+            "worker_id": {
+              "$ref": "#/$defs/id"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "message": {
+              "const": "done"
+            },
+            "attempt_id": {
+              "$ref": "#/$defs/id"
+            },
+            "comparison_hash": {
+              "$ref": "#/$defs/sha256"
+            },
+            "outcome": {
+              "enum": [
+                "prepared",
+                "proposal_sent",
+                "observed",
+                "bounded_no_bug",
+                "unsupported",
+                "tool_failure",
+                "invalid_witness",
+                "replay_failure",
+                "budget_exhausted",
+                "cancelled"
+              ]
+            },
+            "prepared": {
+              "$ref": "#/$defs/artifact"
+            },
+            "mapping": {
+              "$ref": "#/$defs/artifact"
+            },
+            "diagnostic": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 512
+            }
+          },
+          "required": [
+            "kind",
+            "schema_version",
+            "protocol",
+            "worker_id",
+            "seq",
+            "message",
+            "attempt_id",
+            "comparison_hash",
+            "outcome"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "worker"
+            },
+            "schema_version": {
+              "const": 1
+            },
+            "protocol": {
+              "const": "rtlfilter.worker/1"
+            },
+            "worker_id": {
+              "$ref": "#/$defs/id"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "message": {
+              "const": "cancel"
+            },
+            "attempt_id": {
+              "$ref": "#/$defs/id"
+            },
+            "reason": {
+              "enum": [
+                "deadline",
+                "cancelled",
+                "sibling_won"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "schema_version",
+            "protocol",
+            "worker_id",
+            "seq",
+            "message",
+            "attempt_id",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "phase": {
+      "type": "object",
+      "properties": {
+        "arm": {
+          "enum": [
+            "testbench_only",
+            "filter_first",
+            "testbench_first",
+            "direct_simulation",
+            "bounded_lec",
+            "witness_profile"
+          ]
+        },
+        "stage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "profile": {
+          "$ref": "#/$defs/id"
+        },
+        "start_us": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "end_us": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "outcome": {
+          "enum": [
+            "raw_witness",
+            "confirmed",
+            "no_conclusion",
+            "accepted",
+            "failed",
+            "censored",
+            "unsupported"
+          ]
+        },
+        "peak_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "arm",
+        "stage",
+        "profile",
+        "outcome"
+      ],
+      "additionalProperties": false
+    },
+    "export_row": {
+      "type": "object",
+      "properties": {
+        "candidate_id": {
+          "$ref": "#/$defs/id"
+        },
+        "screen": {
+          "enum": [
+            "eligible",
+            "unsupported",
+            "unknown",
+            "rights_missing",
+            "unreviewed"
+          ]
+        },
+        "inspection_us": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "offered": {
+          "enum": [
+            "not_offered",
+            "offered",
+            "ingress_invalid",
+            "not_admitted",
+            "not_started",
+            "terminal",
+            "unresolved"
+          ]
+        },
+        "release_us": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "admitted_us": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "ready_us": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "handoff_us": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "caller": {
+          "enum": [
+            "accepted_authorized",
+            "not_accepted",
+            "unknown",
+            "not_applicable"
+          ]
+        },
+        "fallback": {
+          "enum": [
+            "ran",
+            "not_run",
+            "unsafe",
+            "not_applicable"
+          ]
+        },
+        "cleanup": {
+          "enum": [
+            "complete",
+            "unresolved",
+            "not_applicable"
+          ]
+        },
+        "phases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/phase"
+          },
+          "minItems": 0,
+          "maxItems": 128
+        }
+      },
+      "required": [
+        "candidate_id",
+        "screen",
+        "inspection_us",
+        "offered",
+        "caller",
+        "fallback",
+        "cleanup",
+        "phases"
+      ],
+      "additionalProperties": false
+    },
+    "export": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "export"
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "run_id": {
+          "$ref": "#/$defs/id"
+        },
+        "contract": {
+          "const": "rtlfilter.compare/1"
+        },
+        "bank_mode": {
+          "enum": [
+            "disabled",
+            "frozen",
+            "chronological"
+          ]
+        },
+        "bank_snapshot": {
+          "$ref": "#/$defs/sha256"
+        },
+        "cache_mode": {
+          "enum": [
+            "cold",
+            "warm",
+            "bypass"
+          ]
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/export_row"
+          },
+          "minItems": 0,
+          "maxItems": 256
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "run_id",
+        "contract",
+        "bank_mode",
+        "cache_mode",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "batch": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "batch"
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "run_id": {
+          "$ref": "#/$defs/id"
+        },
+        "run_cap_us": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "offers": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 128,
+          "items": {
+            "type": "object",
+            "properties": {
+              "request_id": {
+                "$ref": "#/$defs/id"
+              },
+              "candidate_id": {
+                "$ref": "#/$defs/id"
+              },
+              "request_path": {
+                "$ref": "#/$defs/path"
+              },
+              "request_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "release_us": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "request_id",
+              "candidate_id",
+              "request_path",
+              "request_sha256",
+              "release_us"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "schema_version",
+        "run_id",
+        "run_cap_us",
+        "offers"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

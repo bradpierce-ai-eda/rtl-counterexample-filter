@@ -1,0 +1,796 @@
+{
+  "description": "Non-executable design examples only; synthetic IDs/time/evidence flags are illustrative and NOT observed native results. Structural accept is not semantic validation or confirmation. The actual source bytes and hand-enumerated AND truth table are independent demo oracles.",
+  "sources": {
+    "reference": "module dut(input [3:0] a, output y); assign y = &a; endmodule\n",
+    "candidate": "module dut(input [3:0] a, output y); assign y = 1'b0; endmodule\n"
+  },
+  "expected_demo": {
+    "testbench": [
+      0,
+      1,
+      7,
+      14
+    ],
+    "testbench_agrees": true,
+    "bad_vector": 15,
+    "reference_y": 1,
+    "candidate_y": 0,
+    "golden_control": "NO_CONCLUSION (never equivalence proof)"
+  },
+  "structural_accept": [
+    {
+      "kind": "request",
+      "schema_version": 1,
+      "request_id": "demo",
+      "candidate_id": "constant_zero",
+      "comparison": {
+        "contract": "rtlfilter.compare/1",
+        "authority": "exact_reference",
+        "reference": {
+          "top": "dut",
+          "language": "systemverilog-2012-subset",
+          "files": [
+            {
+              "path": "dut.sv",
+              "sha256": "114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14",
+              "bytes": 62
+            }
+          ],
+          "units": [
+            "dut.sv"
+          ],
+          "include_dirs": [],
+          "defines": [],
+          "parameters": []
+        },
+        "candidate": {
+          "top": "dut",
+          "language": "systemverilog-2012-subset",
+          "files": [
+            {
+              "path": "dut.sv",
+              "sha256": "d7d74aad6b7260552bee8a7e48418d61cc317283ea41ad44986657a602d20f8d",
+              "bytes": 64
+            }
+          ],
+          "units": [
+            "dut.sv"
+          ],
+          "include_dirs": [],
+          "defines": [],
+          "parameters": []
+        },
+        "ports": [
+          {
+            "name": "a",
+            "direction": "input",
+            "ref_name": "a",
+            "candidate_name": "a",
+            "ref_range": {
+              "left": 3,
+              "right": 0,
+              "signed": false
+            },
+            "candidate_range": {
+              "left": 3,
+              "right": 0,
+              "signed": false
+            },
+            "width": 4
+          },
+          {
+            "name": "y",
+            "direction": "output",
+            "ref_name": "y",
+            "candidate_name": "y",
+            "ref_range": {
+              "left": 0,
+              "right": 0,
+              "signed": false
+            },
+            "candidate_range": {
+              "left": 0,
+              "right": 0,
+              "signed": false
+            },
+            "width": 1,
+            "required_mask": {
+              "width": 1,
+              "bits": "1"
+            }
+          }
+        ],
+        "mode": "comb",
+        "latency": 0,
+        "legal": [],
+        "valid": [],
+        "trust": "inspected_authorized"
+      },
+      "budget": {
+        "deadline_ms": 30000,
+        "depth": 1,
+        "seed": 0
+      }
+    },
+    {
+      "kind": "result",
+      "schema_version": 1,
+      "request_id": "demo",
+      "candidate_id": "constant_zero",
+      "attempt_id": "demo_1",
+      "result_id": "53003917cbbc5628a020599a667fb1dd60fdaee154e9e7258b4a984aada4316b",
+      "comparison_hash": "e4fc4f6f840750af4bb8ea43536398f1c8bb9491b8888a785372aa24c8b7493f",
+      "authority": "exact_reference",
+      "status": "MISMATCH_CONFIRMED",
+      "witness": {
+        "sha256": "727f070a048285c1ee7d4336cb73a4823ad1e378916509b5cadd13206d1f496d",
+        "bytes": 123,
+        "kind": "witness"
+      },
+      "evidence_id": "illustrative_evidence",
+      "ready_us": 12000,
+      "deadline_us": 30000000,
+      "replay_us": 10000
+    },
+    {
+      "kind": "result",
+      "schema_version": 1,
+      "request_id": "demo",
+      "candidate_id": "constant_zero",
+      "attempt_id": "demo_2",
+      "result_id": "40fa91d107caeaaf4c9dd27baf9e76785486312a61b8084aa01de33f3759c457",
+      "comparison_hash": "e4fc4f6f840750af4bb8ea43536398f1c8bb9491b8888a785372aa24c8b7493f",
+      "authority": "exact_reference",
+      "status": "NO_CONCLUSION",
+      "reason": "bounded_no_bug",
+      "deadline_us": 30000000
+    },
+    {
+      "kind": "witness",
+      "schema_version": 1,
+      "request_id": "demo",
+      "attempt_id": "demo_1",
+      "comparison_hash": "e4fc4f6f840750af4bb8ea43536398f1c8bb9491b8888a785372aa24c8b7493f",
+      "reference_hash": "114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14",
+      "candidate_hash": "d7d74aad6b7260552bee8a7e48418d61cc317283ea41ad44986657a602d20f8d",
+      "tool_run_id": "illustrative_run",
+      "search_build": "86f82a6963093d10456984bb41cc1758e2ffb6e220286b4a1dc48fe05dae5e90",
+      "steps": [
+        {
+          "index": 0,
+          "inputs": [
+            {
+              "port": "a",
+              "value": {
+                "width": 4,
+                "bits": "1111"
+              }
+            }
+          ]
+        }
+      ],
+      "check": {
+        "step": 0,
+        "event": "comb_settled",
+        "output": "y",
+        "bit": 0,
+        "reference": "1",
+        "candidate": "0"
+      },
+      "replay": {
+        "simulator_build": "5f5f24079c8218342f58c0c4167566f706458b6ed2dbbd5f347ac51594df7ad0",
+        "reference_context": "114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14",
+        "candidate_context": "d7d74aad6b7260552bee8a7e48418d61cc317283ea41ad44986657a602d20f8d",
+        "replay_artifact": {
+          "sha256": "22844737e171cfc8858177b03c083cf9c2342550df3138946ecd30ff7f57e1c5",
+          "bytes": 123,
+          "kind": "replay"
+        },
+        "complete": true,
+        "binary_eligible": true,
+        "deterministic_eligible": true,
+        "legal_prefix": true,
+        "eligibility_basis": "0947aa192a173dc2a90c6a51a988d0d491b864945aaafae64e4318d45aa1e009"
+      }
+    },
+    {
+      "kind": "worker",
+      "schema_version": 1,
+      "protocol": "rtlfilter.worker/1",
+      "worker_id": "w1",
+      "seq": 0,
+      "message": "hello",
+      "capability": {
+        "protocol": "rtlfilter.worker/1",
+        "semantic": "rtlfilter.compare/1",
+        "adapter_build": "afb99f17820870150db98fc3d9fe047237926459073db6f79b43d5f1e7b4ff40",
+        "tool_builds": [
+          "86f82a6963093d10456984bb41cc1758e2ffb6e220286b4a1dc48fe05dae5e90"
+        ],
+        "host_profile": "unqualified_example",
+        "scope": "comb",
+        "prep_format": "yosys-rtlil/1",
+        "max_depth": 8,
+        "max_width": 4096
+      }
+    },
+    {
+      "kind": "export",
+      "schema_version": 1,
+      "run_id": "illustrative_run",
+      "contract": "rtlfilter.compare/1",
+      "bank_mode": "disabled",
+      "cache_mode": "cold",
+      "rows": [
+        {
+          "candidate_id": "constant_zero",
+          "screen": "eligible",
+          "inspection_us": 0,
+          "offered": "terminal",
+          "release_us": 0,
+          "admitted_us": 1,
+          "ready_us": 12000,
+          "handoff_us": 12100,
+          "caller": "accepted_authorized",
+          "fallback": "not_run",
+          "cleanup": "complete",
+          "phases": [
+            {
+              "arm": "filter_first",
+              "stage": "filter",
+              "profile": "comb",
+              "start_us": 0,
+              "end_us": 12200,
+              "outcome": "accepted"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "batch",
+      "schema_version": 1,
+      "run_id": "demo_batch",
+      "run_cap_us": 30000000,
+      "offers": [
+        {
+          "request_id": "demo",
+          "candidate_id": "constant_zero",
+          "request_path": "demo/request.json",
+          "request_sha256": "6e4186bdb8ff13869feac98c4c6009fae540d00acff78fe7903c564818c02f5a",
+          "release_us": 0
+        }
+      ]
+    }
+  ],
+  "structural_reject": [
+    {
+      "case": "version",
+      "value": {
+        "kind": "request",
+        "schema_version": 2,
+        "request_id": "demo",
+        "candidate_id": "constant_zero",
+        "comparison": {
+          "contract": "rtlfilter.compare/1",
+          "authority": "exact_reference",
+          "reference": {
+            "top": "dut",
+            "language": "systemverilog-2012-subset",
+            "files": [
+              {
+                "path": "dut.sv",
+                "sha256": "114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14",
+                "bytes": 62
+              }
+            ],
+            "units": [
+              "dut.sv"
+            ],
+            "include_dirs": [],
+            "defines": [],
+            "parameters": []
+          },
+          "candidate": {
+            "top": "dut",
+            "language": "systemverilog-2012-subset",
+            "files": [
+              {
+                "path": "dut.sv",
+                "sha256": "d7d74aad6b7260552bee8a7e48418d61cc317283ea41ad44986657a602d20f8d",
+                "bytes": 64
+              }
+            ],
+            "units": [
+              "dut.sv"
+            ],
+            "include_dirs": [],
+            "defines": [],
+            "parameters": []
+          },
+          "ports": [
+            {
+              "name": "a",
+              "direction": "input",
+              "ref_name": "a",
+              "candidate_name": "a",
+              "ref_range": {
+                "left": 3,
+                "right": 0,
+                "signed": false
+              },
+              "candidate_range": {
+                "left": 3,
+                "right": 0,
+                "signed": false
+              },
+              "width": 4
+            },
+            {
+              "name": "y",
+              "direction": "output",
+              "ref_name": "y",
+              "candidate_name": "y",
+              "ref_range": {
+                "left": 0,
+                "right": 0,
+                "signed": false
+              },
+              "candidate_range": {
+                "left": 0,
+                "right": 0,
+                "signed": false
+              },
+              "width": 1,
+              "required_mask": {
+                "width": 1,
+                "bits": "1"
+              }
+            }
+          ],
+          "mode": "comb",
+          "latency": 0,
+          "legal": [],
+          "valid": [],
+          "trust": "inspected_authorized"
+        },
+        "budget": {
+          "deadline_ms": 30000,
+          "depth": 1,
+          "seed": 0
+        }
+      }
+    },
+    {
+      "case": "x-mask",
+      "value": {
+        "kind": "request",
+        "schema_version": 1,
+        "request_id": "demo",
+        "candidate_id": "constant_zero",
+        "comparison": {
+          "contract": "rtlfilter.compare/1",
+          "authority": "exact_reference",
+          "reference": {
+            "top": "dut",
+            "language": "systemverilog-2012-subset",
+            "files": [
+              {
+                "path": "dut.sv",
+                "sha256": "114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14",
+                "bytes": 62
+              }
+            ],
+            "units": [
+              "dut.sv"
+            ],
+            "include_dirs": [],
+            "defines": [],
+            "parameters": []
+          },
+          "candidate": {
+            "top": "dut",
+            "language": "systemverilog-2012-subset",
+            "files": [
+              {
+                "path": "dut.sv",
+                "sha256": "d7d74aad6b7260552bee8a7e48418d61cc317283ea41ad44986657a602d20f8d",
+                "bytes": 64
+              }
+            ],
+            "units": [
+              "dut.sv"
+            ],
+            "include_dirs": [],
+            "defines": [],
+            "parameters": []
+          },
+          "ports": [
+            {
+              "name": "a",
+              "direction": "input",
+              "ref_name": "a",
+              "candidate_name": "a",
+              "ref_range": {
+                "left": 3,
+                "right": 0,
+                "signed": false
+              },
+              "candidate_range": {
+                "left": 3,
+                "right": 0,
+                "signed": false
+              },
+              "width": 4
+            },
+            {
+              "name": "y",
+              "direction": "output",
+              "ref_name": "y",
+              "candidate_name": "y",
+              "ref_range": {
+                "left": 0,
+                "right": 0,
+                "signed": false
+              },
+              "candidate_range": {
+                "left": 0,
+                "right": 0,
+                "signed": false
+              },
+              "width": 1,
+              "required_mask": {
+                "width": 1,
+                "bits": "x"
+              }
+            }
+          ],
+          "mode": "comb",
+          "latency": 0,
+          "legal": [],
+          "valid": [],
+          "trust": "inspected_authorized"
+        },
+        "budget": {
+          "deadline_ms": 30000,
+          "depth": 1,
+          "seed": 0
+        }
+      }
+    },
+    {
+      "case": "equal-check",
+      "value": {
+        "kind": "witness",
+        "schema_version": 1,
+        "request_id": "demo",
+        "attempt_id": "demo_1",
+        "comparison_hash": "e4fc4f6f840750af4bb8ea43536398f1c8bb9491b8888a785372aa24c8b7493f",
+        "reference_hash": "114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14",
+        "candidate_hash": "d7d74aad6b7260552bee8a7e48418d61cc317283ea41ad44986657a602d20f8d",
+        "tool_run_id": "illustrative_run",
+        "search_build": "86f82a6963093d10456984bb41cc1758e2ffb6e220286b4a1dc48fe05dae5e90",
+        "steps": [
+          {
+            "index": 0,
+            "inputs": [
+              {
+                "port": "a",
+                "value": {
+                  "width": 4,
+                  "bits": "1111"
+                }
+              }
+            ]
+          }
+        ],
+        "check": {
+          "step": 0,
+          "event": "comb_settled",
+          "output": "y",
+          "bit": 0,
+          "reference": "1",
+          "candidate": "1"
+        },
+        "replay": {
+          "simulator_build": "5f5f24079c8218342f58c0c4167566f706458b6ed2dbbd5f347ac51594df7ad0",
+          "reference_context": "114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14",
+          "candidate_context": "d7d74aad6b7260552bee8a7e48418d61cc317283ea41ad44986657a602d20f8d",
+          "replay_artifact": {
+            "sha256": "22844737e171cfc8858177b03c083cf9c2342550df3138946ecd30ff7f57e1c5",
+            "bytes": 123,
+            "kind": "replay"
+          },
+          "complete": true,
+          "binary_eligible": true,
+          "deterministic_eligible": true,
+          "legal_prefix": true,
+          "eligibility_basis": "0947aa192a173dc2a90c6a51a988d0d491b864945aaafae64e4318d45aa1e009"
+        }
+      }
+    },
+    {
+      "case": "confirmed-with-reason",
+      "value": {
+        "kind": "result",
+        "schema_version": 1,
+        "request_id": "demo",
+        "candidate_id": "constant_zero",
+        "attempt_id": "demo_1",
+        "result_id": "53003917cbbc5628a020599a667fb1dd60fdaee154e9e7258b4a984aada4316b",
+        "comparison_hash": "e4fc4f6f840750af4bb8ea43536398f1c8bb9491b8888a785372aa24c8b7493f",
+        "authority": "exact_reference",
+        "status": "MISMATCH_CONFIRMED",
+        "witness": {
+          "sha256": "727f070a048285c1ee7d4336cb73a4823ad1e378916509b5cadd13206d1f496d",
+          "bytes": 123,
+          "kind": "witness"
+        },
+        "evidence_id": "illustrative_evidence",
+        "ready_us": 12000,
+        "deadline_us": 30000000,
+        "replay_us": 10000,
+        "reason": "bounded_no_bug"
+      }
+    },
+    {
+      "case": "unknown-field",
+      "value": {
+        "kind": "request",
+        "schema_version": 1,
+        "request_id": "demo",
+        "candidate_id": "constant_zero",
+        "comparison": {
+          "contract": "rtlfilter.compare/1",
+          "authority": "exact_reference",
+          "reference": {
+            "top": "dut",
+            "language": "systemverilog-2012-subset",
+            "files": [
+              {
+                "path": "dut.sv",
+                "sha256": "114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14",
+                "bytes": 62
+              }
+            ],
+            "units": [
+              "dut.sv"
+            ],
+            "include_dirs": [],
+            "defines": [],
+            "parameters": []
+          },
+          "candidate": {
+            "top": "dut",
+            "language": "systemverilog-2012-subset",
+            "files": [
+              {
+                "path": "dut.sv",
+                "sha256": "d7d74aad6b7260552bee8a7e48418d61cc317283ea41ad44986657a602d20f8d",
+                "bytes": 64
+              }
+            ],
+            "units": [
+              "dut.sv"
+            ],
+            "include_dirs": [],
+            "defines": [],
+            "parameters": []
+          },
+          "ports": [
+            {
+              "name": "a",
+              "direction": "input",
+              "ref_name": "a",
+              "candidate_name": "a",
+              "ref_range": {
+                "left": 3,
+                "right": 0,
+                "signed": false
+              },
+              "candidate_range": {
+                "left": 3,
+                "right": 0,
+                "signed": false
+              },
+              "width": 4
+            },
+            {
+              "name": "y",
+              "direction": "output",
+              "ref_name": "y",
+              "candidate_name": "y",
+              "ref_range": {
+                "left": 0,
+                "right": 0,
+                "signed": false
+              },
+              "candidate_range": {
+                "left": 0,
+                "right": 0,
+                "signed": false
+              },
+              "width": 1,
+              "required_mask": {
+                "width": 1,
+                "bits": "1"
+              }
+            }
+          ],
+          "mode": "comb",
+          "latency": 0,
+          "legal": [],
+          "valid": [],
+          "trust": "inspected_authorized",
+          "ignore_me": 1
+        },
+        "budget": {
+          "deadline_ms": 30000,
+          "depth": 1,
+          "seed": 0
+        }
+      }
+    }
+  ],
+  "domain_or_caller_reject": [
+    {
+      "case": "width mismatch",
+      "value": {
+        "kind": "witness",
+        "schema_version": 1,
+        "request_id": "demo",
+        "attempt_id": "demo_1",
+        "comparison_hash": "e4fc4f6f840750af4bb8ea43536398f1c8bb9491b8888a785372aa24c8b7493f",
+        "reference_hash": "114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14",
+        "candidate_hash": "d7d74aad6b7260552bee8a7e48418d61cc317283ea41ad44986657a602d20f8d",
+        "tool_run_id": "illustrative_run",
+        "search_build": "86f82a6963093d10456984bb41cc1758e2ffb6e220286b4a1dc48fe05dae5e90",
+        "steps": [
+          {
+            "index": 0,
+            "inputs": [
+              {
+                "port": "a",
+                "value": {
+                  "width": 4,
+                  "bits": "111"
+                }
+              }
+            ]
+          }
+        ],
+        "check": {
+          "step": 0,
+          "event": "comb_settled",
+          "output": "y",
+          "bit": 0,
+          "reference": "1",
+          "candidate": "0"
+        },
+        "replay": {
+          "simulator_build": "5f5f24079c8218342f58c0c4167566f706458b6ed2dbbd5f347ac51594df7ad0",
+          "reference_context": "114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14",
+          "candidate_context": "d7d74aad6b7260552bee8a7e48418d61cc317283ea41ad44986657a602d20f8d",
+          "replay_artifact": {
+            "sha256": "22844737e171cfc8858177b03c083cf9c2342550df3138946ecd30ff7f57e1c5",
+            "bytes": 123,
+            "kind": "replay"
+          },
+          "complete": true,
+          "binary_eligible": true,
+          "deterministic_eligible": true,
+          "legal_prefix": true,
+          "eligibility_basis": "0947aa192a173dc2a90c6a51a988d0d491b864945aaafae64e4318d45aa1e009"
+        }
+      }
+    },
+    {
+      "case": "incomplete prefix",
+      "value": {
+        "kind": "witness",
+        "schema_version": 1,
+        "request_id": "demo",
+        "attempt_id": "demo_1",
+        "comparison_hash": "e4fc4f6f840750af4bb8ea43536398f1c8bb9491b8888a785372aa24c8b7493f",
+        "reference_hash": "114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14",
+        "candidate_hash": "d7d74aad6b7260552bee8a7e48418d61cc317283ea41ad44986657a602d20f8d",
+        "tool_run_id": "illustrative_run",
+        "search_build": "86f82a6963093d10456984bb41cc1758e2ffb6e220286b4a1dc48fe05dae5e90",
+        "steps": [
+          {
+            "index": 1,
+            "inputs": [
+              {
+                "port": "a",
+                "value": {
+                  "width": 4,
+                  "bits": "1111"
+                }
+              }
+            ]
+          }
+        ],
+        "check": {
+          "step": 0,
+          "event": "comb_settled",
+          "output": "y",
+          "bit": 0,
+          "reference": "1",
+          "candidate": "0"
+        },
+        "replay": {
+          "simulator_build": "5f5f24079c8218342f58c0c4167566f706458b6ed2dbbd5f347ac51594df7ad0",
+          "reference_context": "114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14",
+          "candidate_context": "d7d74aad6b7260552bee8a7e48418d61cc317283ea41ad44986657a602d20f8d",
+          "replay_artifact": {
+            "sha256": "22844737e171cfc8858177b03c083cf9c2342550df3138946ecd30ff7f57e1c5",
+            "bytes": 123,
+            "kind": "replay"
+          },
+          "complete": true,
+          "binary_eligible": true,
+          "deterministic_eligible": true,
+          "legal_prefix": true,
+          "eligibility_basis": "0947aa192a173dc2a90c6a51a988d0d491b864945aaafae64e4318d45aa1e009"
+        }
+      }
+    },
+    {
+      "case": "reference_only is not spec-rejection authority",
+      "value": {
+        "kind": "result",
+        "schema_version": 1,
+        "request_id": "demo",
+        "candidate_id": "constant_zero",
+        "attempt_id": "demo_1",
+        "result_id": "53003917cbbc5628a020599a667fb1dd60fdaee154e9e7258b4a984aada4316b",
+        "comparison_hash": "e4fc4f6f840750af4bb8ea43536398f1c8bb9491b8888a785372aa24c8b7493f",
+        "authority": "reference_only",
+        "status": "MISMATCH_CONFIRMED",
+        "witness": {
+          "sha256": "727f070a048285c1ee7d4336cb73a4823ad1e378916509b5cadd13206d1f496d",
+          "bytes": 123,
+          "kind": "witness"
+        },
+        "evidence_id": "illustrative_evidence",
+        "ready_us": 12000,
+        "deadline_us": 30000000,
+        "replay_us": 10000
+      }
+    },
+    {
+      "case": "deadline equality not in-budget",
+      "value": {
+        "kind": "result",
+        "schema_version": 1,
+        "request_id": "demo",
+        "candidate_id": "constant_zero",
+        "attempt_id": "demo_1",
+        "result_id": "53003917cbbc5628a020599a667fb1dd60fdaee154e9e7258b4a984aada4316b",
+        "comparison_hash": "e4fc4f6f840750af4bb8ea43536398f1c8bb9491b8888a785372aa24c8b7493f",
+        "authority": "exact_reference",
+        "status": "MISMATCH_CONFIRMED",
+        "witness": {
+          "sha256": "727f070a048285c1ee7d4336cb73a4823ad1e378916509b5cadd13206d1f496d",
+          "bytes": 123,
+          "kind": "witness"
+        },
+        "evidence_id": "illustrative_evidence",
+        "ready_us": 30000000,
+        "deadline_us": 30000000,
+        "replay_us": 10000
+      }
+    }
+  ],
+  "lexical_reject_raw": [
+    "{\"kind\":\"request\",\"kind\":\"result\"}",
+    "{\"kind\":\"request\",\"\\u006bind\":\"result\"}",
+    "﻿{}",
+    "{}{}",
+    "{\"x\":1.0}",
+    "{\"x\":1e0}",
+    "{\"x\":-0}",
+    "{\"x\":\"\\ud800\"}",
+    "{\"x\":1,}"
+  ]
+}
