@@ -10,6 +10,7 @@ Follow [the architectural principles](docs/design-principles.md): reuse strong m
 
 Please keep these invariants:
 
+- Follow [the interface brief](docs/interfaces.md): consumer-defined contracts, explicit qualified capabilities and shared-core correctness policy. Changes to an adapter must update affected capability/provenance definitions and applicable AD-* contract evidence. Keep vendor formats, SQL objects and platform process mechanics below their boundaries. Fault adapters test core reactions; enabled production adapters also need real-tool/driver tests.
 - The normal first-version execution profile uses at least two separate worker processes.
 - Only a legal original-RTL replayed counterexample can produce `MISMATCH_CONFIRMED`. No witness means no conclusion, not an equivalence pass.
 - Preserve complete sequential reset/input prefixes; do not substitute unreachable states or unproven cutpoints.

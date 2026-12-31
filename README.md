@@ -15,6 +15,7 @@ The initial target is native macOS on Apple silicon with 8 GB of memory. The fir
 - [Tool choices, source evidence, and licenses](docs/toolchain.md)
 - [Architectural principles](docs/design-principles.md)
 - [SQLite storage design brief for D0](docs/storage.md)
+- [Thin interfaces and capability contracts for D0](docs/interfaces.md)
 - [Plan review and repair record](docs/review.md)
 
 The initial repository contains the plan and project conventions. Runnable code, install commands, and benchmark results will be added as their milestones are completed. Consult the plan's current-state block for progress.
@@ -24,6 +25,8 @@ Before implementation, the plan requires substantive `docs/spec.md` and `docs/ar
 SQLite is the preferred store for persistent operational records. D0 must review schema/identity, consistency, recovery, migrations, backup/restore and storage fault tests before implementation. The coordinator owns short database writes while two workers search concurrently; large artifacts stay in files and public exports remain portable. Prefer mature suitable components over ad hoc replacements unless their total added cost or constraints are disproportionate. The storage brief and principles are planning inputs, not an implemented or reviewed database design.
 
 ## Intended operation
+
+Five thin boundaries cover search, replay, operational storage, tool execution and artifact publication. Explicit capability contracts expose supported semantics and guarantees. The shared core owns correctness policy and the rejection gate; adapters handle their implementation details. D0 must review these contracts and adapter contract-test designs before implementation. This does not require a plugin framework or several production implementations of every boundary.
 
 The coordinator dispatches reference/candidate comparisons to two Go worker processes. Each worker runs existing verification tools as child processes. A candidate counterexample is replayed using the original RTL in a separate simulator invocation before it can become a confirmed mismatch. Timeouts, crashes, unsupported constructs, and unsuccessful replay produce no conclusion, with a reason.
 
