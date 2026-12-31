@@ -16,6 +16,8 @@ Boundary impact: identify affected consumer-defined interfaces, capability/versi
 
 Storage impact: identify schema/driver/library/migration changes, transaction/artifact/delivery boundaries, compatibility/recovery/backup implications and relevant DB-* tests, or explain why storage is unaffected. SQLite is preferred; an alternative needs the reviewed cost/fit rationale.
 
+Prepared-reference impact: identify checkpoint/key/dependency/format/mapping or baked-semantic changes, both-worker shared-build/private-load behavior, invalidation/corruption/recovery/retention and applicable RC-* qualification, or justify non-impact. Keep full current comparison/result identity and original-RTL replay intact. Explain cache/fresh fallback versus required persistence failures, and separate physical shared-build cost from each job's waiting latency in any cold/warm/fresh measurements.
+
 Checks actually run (include host, two-worker behavior when relevant, and limits):
 
 Testing/readiness: identify applicable L1 core-unit, L2 adapter-unit, L3 shared-contract and L4 consumer-compatibility cases, exact baseline and component/tool/host evidence preceding the next application connection. Same-contract implementations retain normative contract suites/domain fixtures/expectations/applicability/callers unchanged; explain mechanical setup changes separately. For an integration-discovered boundary change or genuine test defect, link the scoped review/baseline amendment, requalification before retry and affected system rechecks. No later integrated pass substitutes for missing prior readiness.

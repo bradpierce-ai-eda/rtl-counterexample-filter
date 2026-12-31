@@ -63,8 +63,10 @@ The [storage brief](storage.md) supplies D0's consistency/recovery/migration obl
 
 ## Budgets and isolation
 
-A job's elapsed budget covers preparation, search, witness export and replay. Reserve a replay allowance; stop initiating new search when it would consume that allowance. If validation cannot finish, return no conclusion. A run also has an explicit overall deadline and budgets for memory, processes/threads, output and disk.
+A job's elapsed budget covers preparation, cache validation/load/copy/shared-build waiting, search, witness export and replay. Reserve a replay allowance; stop initiating new search when it would consume that allowance. If validation cannot finish, return no conclusion. A run also has an explicit overall deadline and budgets for memory, processes/threads, output and disk. Charge a shared physical preparation once in run totals while retaining each waiting job's actual elapsed latency.
 
 The coordinator, two worker processes and all tools share the total budget. Per-engine limits alone are insufficient. A worker/tool failure must not convert to a success or terminate unrelated work. macOS memory sampling is approximate; the prototype promises tested cleanup behavior within a measured envelope, not a hard VM boundary.
 
 Cached input sequences can be tried early for a compatible spec/contract, but a cache hit is never a rejection without current-source replay. Cache metadata must prevent stale contract/source assumptions and unsafe concurrent writes.
+
+[Prepared-reference caching](reference-cache.md) is a separate search optimization. Its key binds effective reference/preparer dependencies and any baked-in semantics, while each result still binds the current candidate and full comparison/run/attempt identity. Both workers may load one compatible immutable bundle into private working designs. No prepared model, metadata readiness or previous validation can replace original-RTL replay or the rejection/publication gate. Missing/corrupt/incompatible preparation must be diagnosed and rebuilt or bypassed only through a qualified bounded fresh path; required result persistence cannot be bypassed.

@@ -17,6 +17,7 @@ The initial target is native macOS on Apple silicon with 8 GB of memory. The fir
 - [SQLite storage design brief for D0](docs/storage.md)
 - [Thin interfaces and capability contracts for D0](docs/interfaces.md)
 - [Go package selection and qualification for D0](docs/go-packages.md)
+- [Prepared-reference reuse and qualification for D0](docs/reference-cache.md)
 - [Plan review and repair record](docs/review.md)
 
 The initial repository contains the plan and project conventions. Runnable code, install commands, and benchmark results will be added as their milestones are completed. Consult the plan's current-state block for progress.
@@ -34,6 +35,8 @@ D0 also selects the Go runtime and development packages, with versions, build as
 Five thin boundaries cover search, replay, operational storage, tool execution and artifact publication. Explicit capability contracts expose supported semantics and guarantees. The shared core owns correctness policy and the rejection gate; adapters handle their implementation details. D0 must review these contracts and adapter contract-test designs before implementation. This does not require a plugin framework or several production implementations of every boundary.
 
 The coordinator dispatches reference/candidate comparisons to two Go worker processes. Each worker runs existing verification tools as child processes. A candidate counterexample is replayed using the original RTL in a separate simulator invocation before it can become a confirmed mismatch. Timeouts, crashes, unsupported constructs, and unsuccessful replay produce no conclusion, with a reason.
+
+The plan requires preparing a fixed reference once and reusing a qualified immutable model across candidates, both workers and later runs. Its key covers the effective reference/preparer dependencies; every result still binds the current candidate and full comparison contract. Each worker loads a private working design. D0 must resolve the checkpoint, identity, invalidation, shared-build/recovery and retention rules; S2 qualifies real cached versus fresh behavior and two-worker reuse before integration. RC-01–RC-12 cover those obligations, and S5 measures cold/warm/fresh costs on the actual Mac. Reuse cannot replace original-RTL replay or imply a speedup.
 
 The first backend will use bounded search through Yosys/SBY and ABC. ABC's newer `&sim4` search is an experimental follow-on, subject to a source-build and witness-export gate. EBMC is a later comparison backend with a different frontend. These are implementation choices to test, not performance claims.
 
