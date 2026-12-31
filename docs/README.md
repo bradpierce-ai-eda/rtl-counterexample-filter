@@ -11,6 +11,8 @@ Its [documentation ownership and synchronization gate](plan.md#documentation-own
 - [Tool choices and source evidence](toolchain.md)
 - [Architectural principles](design-principles.md)
 - [Persistent operational records: D0 design brief](storage.md)
+- [Bring your own tools: privately maintained adapter design and qualification](interfaces.md#independently-maintained-private-adapters)
+
 - [Thin interfaces and capability contracts: D0 design brief](interfaces.md)
 - [Retargetability and initial platform scope](interfaces.md#retargetability-and-initial-platform-scope)
 - [Go package selection and qualification: D0 design brief](go-packages.md)
