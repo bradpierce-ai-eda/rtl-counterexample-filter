@@ -38,3 +38,45 @@ Monetary denominators, paper pagination, blind avatar exposure and multi-author 
 The requirement-to-product map in [plan.md](plan.md) covers Go, two real workers, 8 GB host constraints, validated rejection, no-proof status, crash isolation, qualified engines, a public repository, and restart continuity. Each row has an actual card and observable test. The saved documents contain these tests and the dependency/repair paths; the tests themselves have not run.
 
 The plan is ready for review and later implementation within its stated scope. A public repository setup claim still requires remote verification. The next substantive step, once implementation is requested, is S0; no broader build or performance acceptance is inferred from this review.
+
+## Revision 0.2: reviewed design documents and continuing synchronization
+
+The records above describe the original 0.1 planning review and retain their historical meaning. Revision 0.2 supersedes its S0-first order with D0, a mandatory pre-implementation spec/architecture review. The accepted instruction for this revision is to require reviewed spec and architecture documents before implementation and keep documentation, code and tests synchronized. The prior repository state is preserved at commit `eb3980e9daec1e54e33dae385f1f0e5930017689`.
+
+Reviewed object: the actual revision 0.2 plan and corresponding README, repository agent/contribution/PR guidance, document index, comparison-contract introduction, Mac entry guidance and test-design additions. Review perspective: maintainer's instruction-level completeness and adversarial scenario review. This is not a review of a completed product spec or architecture; those remain required future D0 outputs. No independent reviewer, human signoff, runtime test, native install or automated branch enforcement is claimed.
+
+### First findings, repairs, and focused rechecks
+
+| Finding | Repair in revision 0.2 | Focused recheck and disposition |
+| --- | --- | --- |
+| Requiring document filenames would permit empty templates or an unreviewed draft to unlock coding | D0 requires substantive initial-scope interfaces/requirements, an architecture mechanism/test mapping, scenario walkthroughs, exact candidate versions, findings, repairs and an explicit PASSED receipt | D0 acceptance and repository agent/contribution rules reject file presence and plan review as substitutes; PASS for plan instruction coverage |
+| Original S1/S2/S3 wording deferred interface and witness decisions until implementation | Moved definition/review of worker messages, CLI/data formats and cycle/reset semantics into D0; changed later entries to implement the reviewed baseline or reopen affected review | Dependency map, S0–S4 entry/work clauses and next-action block now agree; PASS for plan instruction coverage |
+| The old S0-first handoff could bypass the new gate after restart | Updated the current front and dependency map; labeled preserved setup/0.1 review receipts as historical | Current next action is D0, S0 explicitly requires D0 PASSED, and old receipts cannot supply authority; PASS for plan instruction coverage |
+| General encouragement to write documentation would allow code to land while its docs/tests lag | Added a per-change synchronization gate, one spec traceability section, contributor/agent requirements and PR questions, plus milestone and S6 checks of actual artifacts | Changed requirements/design must be reviewed before coding; coherent delivery and no-drift acceptance are explicit; PASS for plan instruction coverage |
+| Re-reviewing every traceability status edit could become a maintenance bottleneck | Limited renewed D0 review to affected behavior/design; focused consistency checks and applicability records cover nonsemantic updates | A test-status/link edit cannot silently change semantics, but does not force a full design review; PASS for plan instruction coverage |
+| Multiple normative documents could drift or a green CI result could conceal disagreement | Spec incorporates the contract by reference; architecture/user docs map to requirements; unresolved conflict blocks affected acceptance; CI is one source of evidence | Single-owner document table, conflict rule and direct semantic review cover the actual meaning; no automation is claimed installed; PASS for plan instruction coverage |
+
+### Disruption walks for this amendment
+
+| Stimulus | Detection and required disposition |
+| --- | --- |
+| A contributor starts S1 with two spec/architecture templates but no review | D0 receipt/content acceptance fails; S0/S1 and all prototype code remain blocked until actual document review is complete. |
+| An architecture change is coded after review of an older worker protocol | Exact reviewed identities and requirement mapping expose staleness; review the changed design before implementing it and rerun affected lifecycle/interface tests. |
+| S0 discovers the selected backend cannot export the specified trace | Return the proposed replacement/interface change to affected D0 review; preserve unrelated design decisions and do not continue with undocumented behavior. |
+| New CLI output changes code and tests but leaves the user guide stale | Synchronization checks and S6 actual user-path reconciliation block affected completion despite green unit tests. |
+| A bug fix restores the unchanged reviewed contract | Bind the existing requirement/design and add relevant regression evidence; justify unchanged documentation where sufficient rather than demand cosmetic edits. |
+| Only traceability test status changes after a run | Focused consistency/evidence check plus unchanged-requirement applicability record; no automatic whole-design restart. |
+| Two documents disagree about no-conclusion behavior | Normative ownership/conflict rule blocks affected acceptance; reconcile spec/contract and their examples/checks before coding or accepting changed behavior. |
+| A repository write lands only part of this revision | Inspect current HEAD/files, reconcile the actual delivered set, and withhold the synchronized-update claim until every affected policy/doc is published and verified. |
+
+### Accepted requirement coverage and remaining work
+
+| Accepted requirement | Actual destination and direct inspection | Disposition |
+| --- | --- | --- |
+| Reviewed spec before implementation | Plan D0 spec content and acceptance, explicit CLOSED front state, S0 entry, agent/contribution/PR rules | PASS for the planned requirement; spec authoring/review NOT_RUN |
+| Reviewed architecture before implementation | D0 architecture content, joint scenario/mechanism review and version-bound receipt before S0/code | PASS for the planned requirement; architecture authoring/review NOT_RUN |
+| Keep documentation, code and tests synchronized | Shared synchronization gate, traceability ownership, S1–S6 handoffs, tests matrix and contributor/PR guidance | PASS for the workflow specification; code/tests/CI enforcement NOT_RUN |
+| Preserve Go, two workers, 8 GB host and rejection semantics | Existing requirements and lifecycle/replay/resource acceptance remain in place; amendment changes sequencing and documentation obligations | PASS for instruction preservation; empirical claims remain untested |
+| Update the public repository | Publish the coherent changed-file set and verify remote bytes/links before claiming delivery | Publication/readback required separately from this content review |
+
+Planning completion does not pass D0. The next substantive stage, once execution is requested, is to author and review the actual spec and architecture under D0. Subsequent implementation remains gated by that result and the actual execution authorization.

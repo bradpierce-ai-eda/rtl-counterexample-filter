@@ -2,6 +2,8 @@
 
 This is the proposed semantic contract. Implementation progress lives in [plan.md](plan.md).
 
+The required future `docs/spec.md` incorporates this document as its normative comparison/witness definition; `docs/architecture.md` explains how the implementation enforces it. The contract is one part of the product spec. D0 reviews these documents and acceptance-test designs together before implementation. Later semantic changes require affected review before coding, synchronized docs/code/tests, and the invalidation checks in the plan.
+
 ## Public results
 
 | Status | Meaning | Consumer action |
