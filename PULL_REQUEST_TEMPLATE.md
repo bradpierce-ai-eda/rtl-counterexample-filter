@@ -18,6 +18,8 @@ Storage impact: identify schema/driver/library/migration changes, transaction/ar
 
 Checks actually run (include host, two-worker behavior when relevant, and limits):
 
+Testing/readiness: identify applicable L1 core-unit, L2 adapter-unit, L3 shared-contract and L4 consumer-compatibility cases, exact baseline and component/tool/host evidence preceding the next application connection. Same-contract implementations retain normative contract suites/domain fixtures/expectations/applicability/callers unchanged; explain mechanical setup changes separately. For an integration-discovered boundary change or genuine test defect, link the scoped review/baseline amendment, requalification before retry and affected system rechecks. No later integrated pass substitutes for missing prior readiness.
+
 Evidence or documentation updated:
 
 Known unsupported or untested behavior:
