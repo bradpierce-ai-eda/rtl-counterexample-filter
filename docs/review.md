@@ -570,3 +570,53 @@ These walks assess the literal plan and independent expected dispositions. No de
 All 59 original normative AD/GP/DB/RC/IO test-design rows remain byte-exact. Eleven additional FP/DL/WB rows specify future cases rather than test results. The historical plan receipt tail and full prior review remain byte-exact prefixes; LICENSE and .gitignore are unchanged. No implementation, dependency release selection, actual D0 spec/architecture/schema product, executable harness, Makefile or Taskfile was added.
 
 Local document checks cover links/anchors, whitespace/fences, private markers, eight unique card workflows/exits and their 53 IDs, D0 ordering/CLOSED state, timing/bank/preflight policy clauses, the retained rows/history and unchanged inventory. Seventeen changed public files form the amendment, nineteen total. Exact remote readback is required to finish publication. D0 remains CLOSED; actual preflight, design acceptance, L1–L4/native/runtime/generation/style implementation evidence, two-worker fit and useful yield remain NOT_RUN. After an execution request, the next substantive action is D0 step 1, followed by its complete baseline and exit review.
+
+## Revision 0.14: Recovery, replay and workflow evaluation
+
+Baseline: verified main commit `a1d5671d61f2edb84e2db89044bc5f59cbdfe890`. The subsequent adversarial review found four substantive gaps in 0.13. The user authorized all four repairs with previous requirements preserved. This is an actual-text planning review by the editing maintainer, not an independent implementation audit or qualification run. The current plan's front block governs scope.
+
+| First finding | Disposition and actual-text recheck |
+| --- | --- |
+| DB-05's committed-result retry could conflict with original deadline eligibility or uncertain prior delivery. | Correct DB-05 explicitly, add DL-05, and distinguish durable evidence, pre-output intent, live eligibility and delivery in [the contract](contract.md#budgets-and-isolation) and [storage](storage.md#publication-and-recovery-walkthroughs-required-in-d0). Commit time is not acknowledgment; all required pre-output acknowledgments are counted. Indistinguishable histories cannot authorize a new verdict. Preserve original identities and exact eligible-payload retry only where established. |
+| Replay could bind the wrong design or accept untrusted source-provided observations; process supervision alone does not make arbitrary RTL safe. | [Replay context and trust](contract.md#independent-original-rtl-replay-and-input-trust) binds complete separate original contexts, common legal stimulus and trusted observation. RP-01–04 qualify namespace/macro/include/dependency, observer and staging/dispatch boundaries. An unsupported configuration is refused; initial native inputs are trusted inspected fixtures, not arbitrary generated code. |
+| Standalone filter yield does not establish the improvement Patrick's testbench-first workflow actually needs. | [Verification-workflow comparison](testing.md#verification-workflow-comparison) and EV-01–03 require paired testbench-only and filter-plus-identical-fallback arms, full costs, independent labels, extra/overlapping/missed detections and explicit fallback budget/exposure. Inspected representative generated cases where available, otherwise restrict claims. Keep standalone experiments and allow a negative result. |
+| Eager input read-ahead, pull scheduling and unadmitted tails could change clock origins and denominators across benchmark arms. | [Arrival/admission controls](testing.md#arrival-and-admission-evaluation-controls) and AR-01–03 freeze finite common offered manifests and releases, count all offered candidates and separate observed ingress from unknowable upstream time. Start before arm-dependent decoding/dequeue; no restarted budget or hidden tail. Bound framing/backpressure and record actual termination/cleanup. |
+
+### Reviewed correction to the stable baseline
+
+The previous DB-05 row at the baseline commit is retained below as historical evidence of the inconsistency, not as another live test instruction.
+
+\| DB-05 \| Database commit succeeds but process dies before response/acknowledgment \| Restart recovers the same committed result ID; repeated delivery is deduplicable; no new attempt/outcome or exactly-once-delivery assumption is invented \| S1–S2 \|
+
+The amended DB-05 in [the live test matrix](testing.md) now checks the same durable evidence identity while separately determining whether an original eligible result exists and whether delivery could have occurred. A commit-only record is insufficient. This is a reviewed correction of an unsound expected outcome, not a permission to weaken contract tests for adapter changes. The remaining 69 previous test rows are byte-for-byte unchanged; DL-05, RP-01–04, AR-01–03 and EV-01–03 add eleven future designs. Preserve the 53 authoritative exit IDs and eight single ordered workflows; these tests and their future D0 baseline remain NOT_RUN.
+
+### Concrete disruption walks
+
+| Disruption | Rechecked policy and receiving evidence |
+| --- | --- |
+| Evidence commits, but its acknowledgment is lost or late. | Evidence cannot confer deadline eligibility. S1/S2 DB-05/DL-01/05 distinguish actual durable records from observed on-time acknowledgment. |
+| Identical durable intent appears after a crash before eligibility or after possible handoff. | Withhold conflicting terminal result and automatic confirmation; nonterminal uncertainty and actual evidence survive. Recovery never creates a new clock or exactly-once promise. |
+| A designer requires one more durable transition before output. | Its acknowledgment is inside readiness, not a hidden second deadline boundary. D0 defines exact finite transitions and S1/S2 fault tests. |
+| Top/module names agree, macros/includes differ, or a stale shared reference slips into replay. | RP-01/02 requires exact context provenance and independent oracle; reject ambiguous binding instead of silently renaming or comparing two copies. |
+| A candidate attempts path escape, configuration alteration or fake completion. | RP-03/04 requires trusted observation and bounded reviewed dispatch, with harmless controlled negative fixtures. No proof of sandbox from process groups/private paths; no unsupported source execution. |
+| Filter rediscovers every easy baseline bug but catches nothing new. | EV-01/02 records overlap, extra and missed counts, skipped fallback and all costs; net utility remains an empirical question. |
+| Filter's time leaves too little fallback time, or the result channel stalls. | Apply the declared shared deadline, count every affected case and separately compare matched fallback budgets. Non-delivered eligible results do not skip fallback. |
+| No representative generated candidates can be inspected or redistributed. | EV-03 and RP scope restrict generalization; no fabricated dataset or unsafe execution. |
+| Different reader speeds or worker counts leave a late offered tail unadmitted. | AR-01/02 preserves common offered origins/deadlines, bounded admission and full reconciled population, counting actual termination even if output or cleanup is incomplete. |
+| Live upstream time or cross-process monotonic timestamp origin is unknown. | AR-03 declares observable ingress and measurement domain, leaves unavailable latency unknown and refuses invalid comparisons. |
+| Bank contamination or changed cache state could explain paired-arm differences. | Retain WB/RC frozen starting-state identities, resets and held-out split. Account for physical shared work, shadow observations and study costs separately. |
+
+### Accepted-requirement preservation
+
+| Requirement group | Actual owner and qualification path |
+| --- | --- |
+| Reviewed spec/architecture/JSON schemas, traceability, synchronized changes, one workflow and exit list per slice, bounded D0 upstream feasibility | Current D0 workflow/E1–E8 and shared gate; S0 reuses narrow evidence, no project implementation before D0 passes. |
+| Legal witnessed rejection only; thin interfaces/capabilities; shared-core policy; exact source/manifest/value semantics | Contract, interfaces and JSON briefs; D0-E3/E7, S1/S2/S3; retained AD/IO plus RP and DL. |
+| Preferred SQLite consistency/recovery/migrations and reusable immutable reference preparation across candidates and workers | Storage/reference-cache briefs; D0/S1/S2/S4/S6; retained DB/RC/GP designs with DB-05 correction and DL-05. No second mutable catalog. |
+| At least two real normal workers on native Darwin/ARM64 A18 Pro 8 GB; OS-neutral core and qualified platform adapters | Mac/interface briefs, S0/S1/S5/S6; unchanged common supported contract/caller cases, native evidence required. AR adds matched offered work for one-worker measurement baseline only. |
+| Four testing levels, compatibility baseline, standalone component readiness before integration and reviewed boundary iteration | Testing/interface briefs, all slice gates, preserved tests, new scoped RP/AR/EV/DL designs. |
+| Prefer suitable mature pinned packages/read-only imported code; generated code from reviewed inputs; owned-code adversarial style; thin Make entry and Task recipes | Package, ownership, contributor and root guidance; D0 selects, S0–S6 qualify and reproduce; no edits to dependencies or automation implementation. |
+| Observable deadline/readiness/delivery/cost; independent frozen witness-bank and reference-cache states; meaningful evaluation | Timing, bank/arrival and workflow designs; S5-E2/E3/E6/E7 and S6-E4; DL/WB retained, AR/EV added. |
+
+Document checks cover exact baseline/history preservation, IDs, links, anchors, table shape, whitespace and scope. They do not certify the proposed state machine, isolation, benchmark result or native toolchain. No actual D0 design acceptance, executable tests, dependency installation, prototype code or performance evidence is claimed. Initial trusted-fixture restriction and nonterminal unresolved recovery are conservative design decisions requiring actual D0 review before implementation.
+

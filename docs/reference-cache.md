@@ -30,7 +30,7 @@ D0 defines canonical encoding, hash algorithm/domain separation, field meanings 
 
 Candidate sources, per-search seeds/bounds/budgets and run IDs normally do **not** belong in this key. Include one only if it actually changes the cached preparation; preferably keep such processing downstream. A candidate-only edit should keep the same prepared-reference key while changing the full comparison identity. Conversely, an included-file edit, changed parameter, baked-in reset rule or changed preparer must miss or invalidate the affected entry.
 
-Bind preparation to an immutable source snapshot or equivalently verified closure. Replay must use the original source identities of the current comparison. A file edited during preparation or between search and replay cannot inherit the old identity. Do not hash one source revision and prepare or replay another.
+Bind preparation to an immutable source snapshot or equivalently verified closure. Replay must use the original source identities of the current comparison. A file edited during preparation or between search and replay cannot inherit the old identity. Do not hash one source revision and prepare or replay another. Replay must preserve each separately bound elaboration namespace/context, even when reference and candidate use identical names or conflicting macros. Apply RP-* together with RC/IO; a valid cache key or source hash cannot establish that the simulator observed the intended pair. Keep the initial trust/staging scope and refuse unsafe dependency resolution.
 
 Independent fresh builds need not have byte-identical netlists or the same generated names. Each published bundle has its own verified content identity; semantic and mapping qualification establishes that a saved/read-back model faithfully represents the intended reference. Do not confuse artifact integrity with proof that the frontend is correct.
 
@@ -72,7 +72,7 @@ Use tiny combinational truth sets and independently enumerated reachable sequent
 
 ## Budget and measured benefit
 
-[Reportable-confirmation timing](contract.md#budgets-and-isolation) includes required file finalization and acknowledged result commit; full measured batch time also includes bounded terminal handoff/cleanup. A cached search speedup cannot omit these costs or turn a late result into an on-time success.
+[Reportable-confirmation timing](contract.md#budgets-and-isolation) includes required file finalization and acknowledged result commit; full measured batch time also includes bounded terminal handoff/cleanup. A cached search speedup cannot omit these costs or turn a late result into an on-time success. All required pre-output intent acknowledgments are included; offered-arrival and wait accounting stays fixed across arms.
 
 [Witness-bank evaluation state](testing.md#witness-bank-evaluation-controls) is separate from cold/warm/fresh prepared-reference state. Fixed comparisons bind an identified frozen bank and reset policy; chronological learning has a separately declared exposure/update protocol. A different bank snapshot does not change the reference-preparation key unless it actually changes baked-in preparation, and neither bank contents nor cache readiness reuse replay validation.
 
