@@ -62,3 +62,5 @@ SQLite/Go persistence sources and the exact questions to resolve in D0 are colle
 | Original code/docs in this repository | Apache-2.0 |
 
 Initially invoke separately installed tools. Do not bundle their binaries or copy upstream implementation code into this repository as though it were original Apache-2.0 work. A later binary distribution needs its own exact dependency/notice review. This project need not copy Patrick Ostler's reward script; cite the public discussion/repository context separately if desired.
+
+For consequential choices, D0/S0 probe feasible existing witness-first modes (EV-08) and separately compiled original-reference replay (RC-13) with the already authorized upstream-only approach; refresh relevant prior art in D0/S4. Do not assume tool options or enable an unqualified profile/artifact. Record unsupported/uneconomic alternatives and reconsider triggers; no new production engine or proof objective required. See [testing design](testing.md#verification-workflow-comparison) and [reference reuse](reference-cache.md#optional-original-reference-replay-compilation-reuse).
