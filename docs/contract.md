@@ -30,6 +30,14 @@ The initial subset uses fully defined, two-state behavior after its prescribed r
 
 A reference implementation supplies comparison behavior; it does not automatically define every allowed behavior of a prose spec. If the comparison contract cannot distinguish required behavior from a reference's incidental choices, exclude that case or explicitly limit the rejection claim to reference mismatch.
 
+## JSON structure, exact values and compatibility
+
+Use versioned JSON objects and published JSON Schemas for structured comparison requests, results and portable witnesses, and bounded JSON Lines for coordinator/worker streams. Original RTL remains in source files; native prepared/search/replay models remain backend-specific artifacts; SQLite remains the operational authority. [json-formats.md](json-formats.md) defines the D0 obligations and later IO-* qualification.
+
+Initial normalized RTL values have an explicit positive width and a binary string of exactly that width, most-significant bit first, preserving leading zeros. No host floating-point value, implicit padding/truncation/sign extension or inferred radix may substitute. D0 fixes literal fields/limits, port/range/lane and supported parameter/type/signedness mappings, metadata integer/units rules, masks and reset/cycle/sampling order. X/Z, omitted bits or unknown observations cannot become binary zeros or don't-cares. Unsupported or incomplete evidence withholds confirmation.
+
+D0 must author/review actual initial schemas and accepted/rejected examples alongside the spec/architecture. Define strict duplicate/Unicode/trailing-data parsing before schema validation, owned typed conversion and explicit cross-field/semantic checks. Bind immutable kind/version schemas and offline dependencies, closed-field/required-feature rules, supported reader/writer/worker versions and compatibility/conversion policy. A schema-valid object is not evidence of legal reachability or a required mismatch. Unsupported versions, ignored correctness fields or a schema/codec success cannot bypass the rejection gate. Keep same-contract normative schema/domain/caller tests unchanged; review genuine test corrections or deliberate version changes before implementation.
+
 ## Normalized witness
 
 Proposed versioned fields:
@@ -63,7 +71,7 @@ The [storage brief](storage.md) supplies D0's consistency/recovery/migration obl
 
 ## Budgets and isolation
 
-A job's elapsed budget covers preparation, cache validation/load/copy/shared-build waiting, search, witness export and replay. Reserve a replay allowance; stop initiating new search when it would consume that allowance. If validation cannot finish, return no conclusion. A run also has an explicit overall deadline and budgets for memory, processes/threads, output and disk. Charge a shared physical preparation once in run totals while retaining each waiting job's actual elapsed latency.
+A job's elapsed budget covers strict decoding/schema/domain validation, preparation, cache validation/load/copy/shared-build waiting, search, witness export/encoding and replay. Reserve a replay allowance; stop initiating new search when it would consume that allowance. If validation cannot finish, return no conclusion. A run also has an explicit overall deadline and budgets for memory, processes/threads, output and disk, including bounded schema reuse, framing/canonicalization and diagnostics. Charge a shared physical preparation once in run totals while retaining each waiting job's actual elapsed latency.
 
 The coordinator, two worker processes and all tools share the total budget. Per-engine limits alone are insufficient. A worker/tool failure must not convert to a success or terminate unrelated work. macOS memory sampling is approximate; the prototype promises tested cleanup behavior within a measured envelope, not a hard VM boundary.
 

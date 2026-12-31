@@ -13,6 +13,7 @@ Its [documentation ownership and synchronization gate](plan.md#documentation-own
 - [Thin interfaces and capability contracts: D0 design brief](interfaces.md)
 - [Go package selection and qualification: D0 design brief](go-packages.md)
 - [Prepared-reference reuse: D0 design brief](reference-cache.md)
+- [JSON formats, RTL values and compatibility: D0 design brief](json-formats.md)
 - [Plan review and repairs](review.md)
 
 These documents specify work to build and test. They do not claim that the prototype or native Mac measurements already exist.
@@ -20,3 +21,5 @@ These documents specify work to build and test. They do not claim that the proto
 [Testing](testing.md#four-required-testing-levels) owns the four required levels, [D0 compatibility baseline](testing.md#compatibility-baseline-required-in-d0), unchanged shared-contract/caller expectations for same-contract replacements, and [component readiness before integration](testing.md#component-qualification-before-application-integration). Boundary changes discovered during integration follow its review/requalification loop; the plan records current authority and acceptance.
 
 The prepared-reference brief owns D0's checkpoint, identity, both-worker reuse, invalidation/recovery and budget obligations; [RC-01–RC-12](testing.md#prepared-reference-cache-qualification-designs-required-in-d0) assigns qualification. The actual spec/architecture will define resulting behavior and mechanisms; cache eligibility never replaces current-source replay.
+
+The JSON brief requires actual initial versioned schema/example files to be authored and reviewed in D0 with exact value/mapping, strict validation, compatibility and canonical-identity rules. [IO-01–IO-12](testing.md#json-and-rtl-encoding-qualification-designs-required-in-d0) assigns later executable qualification before affected application use. Future schema links will be added when those files exist; this amendment does not create or accept them.
