@@ -8,6 +8,10 @@ What contract fields, supported cases, interfaces, witness/cache identities, or 
 
 Documentation/code/test synchronization: list affected spec, contract, architecture, user/developer docs, code and named tests; explain any justified non-impact. Update the spec's traceability section when it exists.
 
+Component reuse: identify consequential established-component choices or custom replacements and their fit/total-cost rationale under the architectural principles.
+
+Storage impact: identify schema/driver/library/migration changes, transaction/artifact/delivery boundaries, compatibility/recovery/backup implications and relevant DB-* tests, or explain why storage is unaffected. SQLite is preferred; an alternative needs the reviewed cost/fit rationale.
+
 Checks actually run (include host, two-worker behavior when relevant, and limits):
 
 Evidence or documentation updated:

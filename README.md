@@ -13,11 +13,15 @@ The initial target is native macOS on Apple silicon with 8 GB of memory. The fir
 - [Test and benchmark design](docs/testing.md)
 - [Mac setup and resource plan](docs/macos.md)
 - [Tool choices, source evidence, and licenses](docs/toolchain.md)
+- [Architectural principles](docs/design-principles.md)
+- [SQLite storage design brief for D0](docs/storage.md)
 - [Plan review and repair record](docs/review.md)
 
 The initial repository contains the plan and project conventions. Runnable code, install commands, and benchmark results will be added as their milestones are completed. Consult the plan's current-state block for progress.
 
 Before implementation, the plan requires substantive `docs/spec.md` and `docs/architecture.md` documents, reviewed together with the comparison contract and acceptance-test designs. D0 records the exact reviewed versions, findings and resolved blockers. These are required future deliverables; the current plan does not claim that their review has happened. Subsequent behavior/design changes require affected document review before coding, and every implementation change keeps documentation, code and meaningful tests synchronized.
+
+SQLite is the preferred store for persistent operational records. D0 must review schema/identity, consistency, recovery, migrations, backup/restore and storage fault tests before implementation. The coordinator owns short database writes while two workers search concurrently; large artifacts stay in files and public exports remain portable. Prefer mature suitable components over ad hoc replacements unless their total added cost or constraints are disproportionate. The storage brief and principles are planning inputs, not an implemented or reviewed database design.
 
 ## Intended operation
 
