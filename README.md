@@ -16,6 +16,7 @@ The initial target is native macOS on Apple silicon with 8 GB of memory. The fir
 - [Architectural principles](docs/design-principles.md)
 - [SQLite storage design brief for D0](docs/storage.md)
 - [Thin interfaces and capability contracts for D0](docs/interfaces.md)
+- [Go package selection and qualification for D0](docs/go-packages.md)
 - [Plan review and repair record](docs/review.md)
 
 The initial repository contains the plan and project conventions. Runnable code, install commands, and benchmark results will be added as their milestones are completed. Consult the plan's current-state block for progress.
@@ -25,6 +26,8 @@ Before implementation, the plan requires substantive `docs/spec.md` and `docs/ar
 SQLite is the preferred store for persistent operational records. D0 must review schema/identity, consistency, recovery, migrations, backup/restore and storage fault tests before implementation. The coordinator owns short database writes while two workers search concurrently; large artifacts stay in files and public exports remain portable. Prefer mature suitable components over ad hoc replacements unless their total added cost or constraints are disproportionate. The storage brief and principles are planning inputs, not an implemented or reviewed database design.
 
 ## Intended operation
+
+D0 also selects the Go runtime and development packages, with versions, build assumptions, licenses and qualification designs. The shortlist includes SQLite drivers, goose/sqlc for persistence, Cobra for the CLI, gopsutil for monitoring and testscript/go-cmp/goleak for tests. These are candidates; the plan assigns actual build, native fault, generation and resource checks to later slices. Dependencies stay behind the thin interfaces, and correctness policy stays in the shared core.
 
 Five thin boundaries cover search, replay, operational storage, tool execution and artifact publication. Explicit capability contracts expose supported semantics and guarantees. The shared core owns correctness policy and the rejection gate; adapters handle their implementation details. D0 must review these contracts and adapter contract-test designs before implementation. This does not require a plugin framework or several production implementations of every boundary.
 

@@ -10,6 +10,8 @@ Documentation/code/test synchronization: list affected spec, contract, architect
 
 Component reuse: identify consequential established-component choices or custom replacements and their fit/total-cost rationale under the architectural principles.
 
+Go package impact: identify module/tool pins, minimum Go/cgo/compiler/platform/license/role changes, generated SQL/query inputs and outputs, and applicable GP-* real-package checks, or justify non-impact. Confirm generated/library types stay below the thin interfaces, core correctness policy is preserved, and required generation is reproducible without making normal binary users install development tools.
+
 Boundary impact: identify affected consumer-defined interfaces, capability/version/configuration contracts and applicable AD-* tests (including real dependencies), or justify non-impact. Confirm correctness/publication policy stays in the shared core, engine/driver/OS details stay below their boundaries, and required semantics are never silently weakened.
 
 Storage impact: identify schema/driver/library/migration changes, transaction/artifact/delivery boundaries, compatibility/recovery/backup implications and relevant DB-* tests, or explain why storage is unaffected. SQLite is preferred; an alternative needs the reviewed cost/fit rationale.
