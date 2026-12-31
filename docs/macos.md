@@ -4,11 +4,13 @@ This is a setup plan, not an installation claim. The current project state is in
 
 The target is a MacBook Neo with Apple A18 Pro and 8 GB unified memory. Use native Darwin/ARM64 tools. No GPU workload or VM rental is required for the initial counterexample-filter prototype. Docker/Linux guests are optional future compatibility work and add overhead; they are not the starting dependency.
 
-The steps below are S0 work, entered only after the plan's D0 spec/architecture review gate passes and execution is authorized. During D0, upstream instructions may be read and installation/performance hypotheses documented without claiming they were tested. If native probes later require a behavioral or architectural change, review that amendment before implementing it and synchronize this recipe, code and relevant tests.
+Native prerequisite checks below enter S0 only after D0 passes and execution is authorized. Component qualification and application assembly belong to S1/S2 in the plan's required order. During D0, read upstream instructions and document hypotheses without claiming execution. Native discoveries that require behavior/boundary changes return to affected design review before coding; synchronize this recipe, code and tests.
 
 The SQLite driver/library, migration mechanism and journal/durability policy are selected in D0 and checked on the native target in S0/S1. Keep working databases and sidecars in a local ignored data directory (for example `.local/`); share consistent backups/exports with required artifacts. Bound connection/cache/batch resources and account for database, journal/checkpoint and disk costs within the existing two-worker envelope. No database server, VM, ORM or second mutable catalog is a starting requirement.
 
 ## First native gate
+
+After D0, standalone component unit/contract/caller harnesses may use the helper processes their checks require. Qualify the actual runner/monitor/store and later search/replay components before application wiring, within the host budget. These isolated tests are distinct from the first normal filter assembly, which still starts two real workers and proves overlap/isolation/cleanup. An eventual system pass cannot replace missing prior component readiness. Follow the [four-level/readiness policy](testing.md#four-required-testing-levels) and requalify changed components before retrying an integration-driven boundary amendment.
 
 Resolve [Go package/build choices](go-packages.md) in D0 before this gate. S0 records the actual minimum Go/compiler/cgo and selected-release prerequisites; S1–S3 run project package integration through the two-worker path. Source builds must document any selected driver's C-compiler requirement separately from running a prepared binary. Pin development/generator tools and keep their regeneration/build costs separate from runtime costs. The telemetry adapter must expose missing samples and metric units; gopsutil snapshots do not prove complete child discovery, and native SQLite allocations are not capped by Go heap settings. Bound integration-test concurrency so testscript/parallel tests do not multiply active two-worker runs beyond the host budget. See the GP-* designs in [testing.md](testing.md#go-package-qualification-test-designs-required-in-d0).
 
@@ -16,7 +18,7 @@ Resolve [Go package/build choices](go-packages.md) in D0 before this gate. S0 re
 2. Verify current upstream installation/build instructions for Icarus Verilog, Yosys, SBY and ABC. Check which ABC executable Yosys/SBY actually selects; bundled and standalone versions can differ.
 3. Install/build one component at a time with a conservative build-job count. Record versions/commits in `tools/versions.lock`. Do not publish an untried combined Homebrew command as the tested recipe.
 4. Run tiny native compile/simulate/search/export/replay probes. Verify binary architecture and port/bit/cycle mapping. SBY needs Python for its own runner; the project coordinator and adapters remain Go.
-5. Start the Go supervisor with two worker processes and prove overlap using a barrier; then repeat with two real small comparisons.
+5. In S1, qualify the core and initial leaf/diagnostic components independently before connecting the two-worker supervisor; prove overlap using a barrier. In S2, qualify search/replay and extensions before integration, then repeat with two real small comparisons.
 
 ABC `&sim4` may need a pinned source build. It is an optional search backend until its exact witness path passes. EBMC is a later optional independent frontend; upstream provides a Mac Homebrew formula, but A18/native installation and export still require a local smoke test.
 

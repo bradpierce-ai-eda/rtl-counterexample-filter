@@ -21,6 +21,8 @@ We are building process orchestration, semantic/witness checks, and evidence han
 
 ## Primary sources and consequences
 
+S0 tool/package availability and upstream smoke checks do not qualify an unbuilt adapter. Before application integration, exercise its meaningful unit transformations and actual supported consumer-facing contract/caller cases under [L1–L4](testing.md#four-required-testing-levels). Pin the implementation/tool/host evidence; retained common contract/domain fixtures stay unchanged when a frontend or dependency changes within the same contract. Integration-driven boundary changes require affected review and component requalification before retry.
+
 Tool choices sit below the [five thin boundaries](interfaces.md). A search adapter may own its complete frontend/preparation/search/trace-conversion pipeline; EBMC does not need to use the Yosys/AIG path. Replay returns observations for shared-core interpretation. S0 qualifies the exact versions/configuration against declared capabilities, and later implementation runs applicable adapter contracts against real tools. Availability or the same method signatures alone do not establish semantic interchangeability.
 
 1. [Go `os/exec`](https://pkg.go.dev/os/exec), particularly `CommandContext`, `Cancel`, and `WaitDelay`. Default context cancellation targets the started process; process-tree termination and bounded pipe draining need explicit design and platform tests. Do not equate a context deadline with reaping all descendants.

@@ -15,3 +15,5 @@ Its [documentation ownership and synchronization gate](plan.md#documentation-own
 - [Plan review and repairs](review.md)
 
 These documents specify work to build and test. They do not claim that the prototype or native Mac measurements already exist.
+
+[Testing](testing.md#four-required-testing-levels) owns the four required levels, [D0 compatibility baseline](testing.md#compatibility-baseline-required-in-d0), unchanged shared-contract/caller expectations for same-contract replacements, and [component readiness before integration](testing.md#component-qualification-before-application-integration). Boundary changes discovered during integration follow its review/requalification loop; the plan records current authority and acceptance.
