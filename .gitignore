@@ -1,0 +1,15 @@
+.DS_Store
+bin/
+dist/
+.cache/
+.local/
+runs/
+coverage.out
+*.test
+*.vvp
+*.vcd
+*.fst
+*.prof
+.env
+.env.*
+!.env.example
