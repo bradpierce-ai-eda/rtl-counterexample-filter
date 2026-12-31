@@ -11,6 +11,7 @@ Its [documentation ownership and synchronization gate](plan.md#documentation-own
 - [Architectural principles](design-principles.md)
 - [Persistent operational records: D0 design brief](storage.md)
 - [Thin interfaces and capability contracts: D0 design brief](interfaces.md)
+- [Retargetability and initial platform scope](interfaces.md#retargetability-and-initial-platform-scope)
 - [Go package selection and qualification: D0 design brief](go-packages.md)
 - [Prepared-reference reuse: D0 design brief](reference-cache.md)
 - [JSON formats, RTL values and compatibility: D0 design brief](json-formats.md)
