@@ -9,6 +9,7 @@
 | Implementation authority | Building and running the prototype is the proposed next phase. This planning request does not start that phase. |
 | Target | Native Darwin/ARM64; Apple A18 Pro MacBook Neo; 8 GB unified memory; at least two worker processes from the first runnable slice. |
 | Completed in this revision | Plan, comparison contract, test design, tool-selection rationale, repository conventions, and instruction-level review. |
+| Repository setup | Public repository created. Initial 13-file set verified against prepared UTF-8 contents at commit `c94e4a8612a1466e35cf61487f68e30eda45e73d`; see the setup receipt below. |
 | Not yet demonstrated | Native tool installation, prototype behavior, two-worker execution, cleanup on macOS, host memory use, bug yield, or speed. |
 | Canonical project home | [bradpierce-ai-eda/rtl-counterexample-filter](https://github.com/bradpierce-ai-eda/rtl-counterexample-filter). This file owns current progress and next-action state; other documents point here. |
 | Next permitted action | Review/use the plan and repository. Once implementation is requested, enter S0 using this revision and current tool sources. |
@@ -204,3 +205,11 @@ The initial planning handoff consists of this plan, its linked contract/test/Mac
 At each later slice boundary append: `slice; input commits/contracts/tools; output commit; question answered; direct checks and host; evidence path; accepted limits; stale downstream uses; next slice or stop`. Keep the front block synchronized with the newest receipt without rewriting historical receipts.
 
 After interruption, first read the actual repository HEAD and this current block, inspect any partial run/write, bind the active card and exact inputs, and continue its unfinished check. A resume instruction restores context; it does not authorize a larger phase.
+
+### Setup receipt (2026-12-30)
+
+The public repository was created under `bradpierce-ai-eda/rtl-counterexample-filter`, with `main` as the default branch. The initial 13-file set at commit `c94e4a8612a1466e35cf61487f68e30eda45e73d` was read back through the GitHub connector; all 13 UTF-8 contents matched the prepared files exactly. Local relative-link checks, a scan for private workspace paths/contact markers, and Git whitespace checks passed. The published plan's headings and tables were inspected in GitHub's rendered view. Apache-2.0 was recognized on the repository page.
+
+The GitHub connector's content write returned `Resource not accessible by integration` for this newly created repository; the authorized files were published through GitHub's signed-in upload/editor interface instead. Readback succeeded. This does not establish that connector write access is fixed for later changes.
+
+Scope accepted by these checks: plan/repository construction, saved-content identity, navigation and visible structure. Runtime, native installation, concurrency, crash containment, memory fit and bug yield are all NOT_RUN. Next substantive action remains S0 when implementation is requested. This receipt records the verified initial commit; its containing follow-up commit changes only this plan's setup state/receipt and requires its own readback.
