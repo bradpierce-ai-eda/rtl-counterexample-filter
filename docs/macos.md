@@ -8,6 +8,8 @@ Native prerequisite checks below enter S0 only after D0 passes and execution is 
 
 The SQLite driver/library, migration mechanism and journal/durability policy are selected in D0 and checked on the native target in S0/S1. Keep working databases and sidecars in a local ignored data directory (for example `.local/`); share consistent backups/exports with required artifacts. Bound connection/cache/batch resources and account for database, journal/checkpoint and disk costs within the existing two-worker envelope. No database server, VM, ORM or second mutable catalog is a starting requirement.
 
+[Prepared references](reference-cache.md) use that same indexed store and immutable artifact policy. D0 selects the candidate-independent checkpoint/key and shared-build/retention rules; S2 qualifies real preparation/readback and both-worker reuse before enabling it. One cold build serves interested jobs through existing admission; no unaccounted third heavy producer. Each worker loads its own working model, so shared disk preparation can still cost memory twice. Include validation/load/copy/I/O/wait and prewarming in the measured envelope. Demonstrate warm real-job overlap separately from cold shared-build waiting; do not reduce the default worker count.
+
 ## First native gate
 
 After D0, standalone component unit/contract/caller harnesses may use the helper processes their checks require. Qualify the actual runner/monitor/store and later search/replay components before application wiring, within the host budget. These isolated tests are distinct from the first normal filter assembly, which still starts two real workers and proves overlap/isolation/cleanup. An eventual system pass cannot replace missing prior component readiness. Follow the [four-level/readiness policy](testing.md#four-required-testing-levels) and requalify changed components before retrying an integration-driven boundary amendment.
@@ -34,6 +36,7 @@ ABC `&sim4` may need a pinned source build. It is an optional search backend unt
 | Comparison time budget | 30 seconds including preparation/export/replay | End-to-end measurements; reserve roughly 5 seconds for validation/cleanup |
 | Initial designs | Tiny combinational and short bounded single-clock fixtures | Sound lowering, quick replay, controllable memory |
 | SQLite resources | Small schema; bounded connections/cache/witness and measurement batches, resolved in D0 | Native driver/version/settings, commit/query/checkpoint overhead and aggregate host pressure measured in S1/S5 |
+| Prepared-reference resources | One admitted producer per key, immutable bounded disk cache, two private loads | RC-* fresh/read-back, invalidation, cancellation and reader-safe cleanup qualification; S5 actual cold/warm/fresh costs, two-worker overlap and memory/pressure |
 | Builds during tests | No concurrent heavyweight builds | Reproducible measurements and useful headroom |
 
 RSS thresholds are monitored stop policies, not an OS-enforced aggregate hard limit. macOS may compress memory and sampling may miss spikes. `GOMEMLIMIT`, if used, affects Go's managed memory behavior and does not cap external solver/frontend processes. Avoid calling a configured budget a guarantee that the host cannot run out of memory.

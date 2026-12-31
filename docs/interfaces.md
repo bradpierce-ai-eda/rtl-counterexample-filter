@@ -22,6 +22,12 @@ Adapters implement faithful lowering, observation and enforcement mechanisms; ce
 
 No universal netlist or AIG representation is required at the application boundary. In particular, an EBMC adapter may use its own frontend and preparation path. Commonality is in comparison requirements, normalized proposals, observations and lifecycle contracts, not an imposed Yosys pipeline. A proposed witness and a replay-validated witness have distinct meanings even if they share trace fields; D0 must define their types and permitted transitions.
 
+## Prepared-reference reuse below the search boundary
+
+Resolve [reference-cache.md](reference-cache.md) in D0 alongside the five contracts. The actual preparation consumer gets a small domain seam for compatible ready artifacts or explicit miss/failure, with key, artifact identity, provenance and lifetime semantics. The preparer owns tool formats, pass sequences and source/mapping conversion. The coordinator owns shared-build admission/short metadata writes; store/artifact adapters implement existing mechanisms. Keep SQL rows, vendor models and file-publication choreography out of the core. This seam does not require another generic plugin boundary or a common AIG across engines.
+
+Declare preparation format/context/version, required mapping and reuse/ownership guarantees as applicable capabilities. A shared immutable bundle can serve both workers while each loads a private working design. Full comparison/current-source validation and publication policy remain core-owned; a reference key excludes candidate-only inputs unless they affect preparation. D0 resolves cancellation, invalidation, corrupt-entry/fresh fallback and active-reader retention; RC-* qualifies them under L1–L4 before application use. An adapter without that qualified checkpoint uses its own qualified fresh path, rather than claiming another backend's cache capability.
+
 ## Explicit capabilities before dispatch
 
 D0 defines a typed, versioned capability contract appropriate to each boundary. Each declaration is bound to adapter identity, tool/library version, effective configuration and platform where relevant. Distinguish supported, unsupported and not-yet-established capabilities; an untested declaration is not qualification evidence. Keep the required declaration small enough for the initial subset, with explicit extensions when scope grows.

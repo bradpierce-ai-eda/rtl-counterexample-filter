@@ -30,6 +30,7 @@ No arbitrary numerical score or investigation quota is required. A routine stand
 - Use SQLite transactions, constraints, indexes, and supported backup facilities for database responsibilities. Prefer a maintained Go driver and established migration tooling over inventing a database, journal, or rollback framework.
 - Keep two independent worker processes and external verification tools. Serial metadata transactions must not serialize search work or hold locks while engines execute.
 - Keep large immutable artifacts in files, process interchange in a defined protocol, and authored specifications/code/tests in Git. Those roles do not require competing mutable catalogs.
+- Reuse candidate-independent prepared references through [the cache design](reference-cache.md): one indexed metadata authority and shared producer, immutable bundles and two private working designs. Keep the preparation key separate from full comparison/result identity, qualify fresh/read-back semantics before integration, and preserve original-RTL replay. Measure saved work and load/private-memory costs rather than infer a speedup or a shared RAM copy.
 - Reuse does not transfer responsibility for our correctness claim. The filter must still validate input legality, reconstruct a reachable trace, and independently replay original RTL before committing a confirmed mismatch.
 - Carry changes through the reviewed spec, architecture, code, meaningful tests, and user documentation together. Prefer a precise scoped repair over accumulating alternate mechanisms.
 
