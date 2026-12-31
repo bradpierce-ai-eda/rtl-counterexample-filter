@@ -34,6 +34,8 @@ Bind preparation to an immutable source snapshot or equivalently verified closur
 
 Independent fresh builds need not have byte-identical netlists or the same generated names. Each published bundle has its own verified content identity; semantic and mapping qualification establishes that a saved/read-back model faithfully represents the intended reference. Do not confuse artifact integrity with proof that the frontend is correct.
 
+Apply [JSON identity and compatibility rules](json-formats.md) to any JSON metadata/key input. D0 defines a versioned normalized identity projection and qualified canonical encoding separately from actual artifact-byte hashes. Pretty printing or member order must not partition semantic keys; source-file byte hashes, meaningful dependency order, exact value/type mappings and every effective baked-in rule remain binding. A result/worker schema version alone must not invalidate unrelated reference preparation, while a changed preparation mapping/identity contract must invalidate its affected entries/readiness. Run IO-10 with RC-01/02/11; serialization or canonicalization success never substitutes for source identity or original-RTL replay.
+
 ## One store, one shared build, two private working designs
 
 SQLite owns indexed preparation metadata: key, format/context provenance, readiness/invalidity, artifact references, current producer identity and bounded measurements. Large models and mappings are immutable files under the existing artifact policy. An immutable bundle manifest is permissible; another mutable JSON catalog or a directory scan as the normal lookup path is not.
