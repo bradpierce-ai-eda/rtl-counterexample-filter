@@ -794,3 +794,68 @@ Candidate blob identities (Git SHA-1 blob object, not a final accepted baseline;
 - `docs/testing.md`: `7c345f6cd8b3aa1982f337075e37fae6c7046de0`
 - `docs/contract.md`: `9a37435483e15989a63909cebc6eecddb62ea259`
 - `docs/plan.md`: `261135ea7d745df93844219c35410e508a164635`
+
+## D0 acceptance receipt r0.20
+
+**Disposition: PASSED, D0 design only.** Date 2026-12-31; starting main bc8cb5f40ee09a0e0bb7ba1c89bb8a318e9d8bb1. User authorized continuation of D0, further adversarial review and a report before S0. Review method: same-maintainer explicit opposing perspectives (caller, HDL semantics, platform/storage failure, evaluator, clean contributor). No independent human review, agents, native execution, project implementation, installation, CI or user Mac access. Sources and scoped later checks in [D0 evidence](d0-evidence.md). The previous r0.19 receipt remains historical, not current gate state.
+
+### Adversarial rounds and repaired findings
+
+| Finding / attack on candidate design | Literal repair and recheck |
+| --- | --- |
+| R20-F1: an inspection flag or concrete binary y may conceal uninitialized internal control, ordinary same-edge race or uninspected closure; a replay of both copies of one module could agree falsely. | R1 exact admitted expression/driver/clock/reset/side-effect matrix, trusted operator record bound to source bytes and dependency inventory, separate reference/candidate roots and no-follow verified staging, fixed schedule, complete known observation and literal reset cross-check. T6/T7 fail even if output binary; T8 same top/macro isolated. A dishonest review or unestablished native corroboration remains a trust boundary/refusal, not proof or sandbox. |
+| R20-F2: raw current-prefix witness/worker JSON did not bind all identities; a stale/cancelled done might authorize a result. | Exact bundled defs incl action-specific worker envelopes, review/prefix/replay/identity/authority, sequence, job binding and typed target, capability qualification and no worker verdict. Complete sequential positive/negative, stale worker, wrong context/identity and lexical/domain negatives. Same request no implicit retry, only fresh explicit run. |
+| R20-F3: post-commit late ACK or group creation before PID registration could allow conflicting terminal or unsafe fallback. | Architecture G one immutable intent slot, abandonment with known-no-output and no second intent, uncertain history never redelivered. Clock after required ACK; external caller strict cutoff and complete LF; atomic group spawn, non-reaping anchor/caller ownership, bounded TERM/KILL and group member qualification, unresolved stop if not proven. Recheck exact cutoff, partial LF, after LF then death, anchor loss and both launch gaps via DL-01–07/DB-05. |
+| R20-F4: cache/model path could change after validation, generation reused after eviction, or backup declared durable while artifacts missing. | Exact prep descriptor model/map/generation, persistent monotone generation, lease/private load actual bytes, identity-based no-follow staging, required evidence paths, local SQLite compound identity/FK/unique constraints, settings on recreate, immutable transaction/intent states, offline staged verified/synced no-replace backup/restore. Stale returns rejected; lost ACK not inferred rollback; lease blocks eviction. |
+| R20-F5: synthetic report had only accepted/handoff labels and impossible overlap; testbench decision might be attributed to filter; screened-out denominator disappears. | Producer status/reason/attempt/result and independent caller/decision time/source, runtime offered reason vs screen reason, explicit clocks and phase cost; corrected two-slot synthetic schedule, 100 rows, 14950us screening, 8/20 and 8/100, two admitted not started retained. Hand-calculated A/B/C and unavailable comparator/late/unsafe controls. |
+| R20-F6: source availability looked like build/security qualification, Make/Task/CI portability could be a hidden platform or pressure workaround. | Reviewed Go pin go1.27.5, EQY v0.59 comparator pin, role/minima/direct license/source record and unknown effectives/transitive checks S0; explicit .tools path, bounded Task bootstrap/one goal, unchanged portable contract checks on both free standard runners; no native support from hosted passes. |
+| R20-F7: requirement families and named test rows alone were not sufficiently actionable; examples could disagree with schema or pass-order pin. | Stable R01–R60 per literal requirement; four levels with concrete original values, real-versus-fake, failure barriers, scope and expected results. Corrected prep recipe identifier and dependent key/mapping hashes together; authoring-only structural and identity validation re-run. Preserve exactly 93 original rows and 53 exit lines. |
+| R20-F8: a consumer holding witness digest could not retrieve it; raw group-empty check conflicts with unreaped anchor. | Content-addressed path, coordinator job-owned staging/role verification, replay from unchanged bytes. Anchor kept until qualified live-member observation, exclude anchor zombie only after non-reaping check, then reap; never signal after identity loss. Native feasibility S0/S1, unknown => stop/review. |
+
+### Exit-by-exit review
+
+| Gate | Final disposition and evidence |
+| --- | --- |
+| D0-E1 | PASS: actual spec/architecture/contract/schema plus example and meaningful CLI/demo workflow; 60 literal requirement traces with receiving checks, original 93 named rows preserved. |
+| D0-E2 | PASS: exact upstream identities/role/prior art and original T1–T8 probes H1–H7, conventional EQY config/version and short budget/time mapping, RC-13 fresh choice, rights/sampling and proceed/redirect/stop criteria. No actual native feasibility/cost evidence; scoped unknowns with receiving checks and dependent claim blockers. Continue bounded S0 if separately authorized; stop or review alternative on failed premise. |
+| D0-E3 | PASS: A–G small consumer seams, explicit capability and current job binding, original trust/determinism matrix and exact prefix/authority, source context/observation, ownership/caller lifecycle, reserve and clock/ACK transitions, fail-closed late/uncertain output. RC-13 fresh processes, no compile reuse claim. |
+| D0-E4 | PASS: local SQLite owner, exact logical keys/constraints/state transitions/settings/migrations/backup/restore, artifact byte identity and immutable paths, generation/lease/retention/invalidation of candidate-independent checkpoint + private model. Real DB/native guarantees still S1/S2. |
+| D0-E5 | PASS: reviewed closed local v1 schema, 21 structural accepts/14 structural rejects/17 structural-valid domain/caller negatives, lexical negative data, exact width/range/sign/clock/causality/identity, typed IPC/replay/intent/export. Independently recomputed illustrative hashes/timing; actual Go parser/JCS/schema qualification NOT_RUN. |
+| D0-E6 | PASS: pinned selected/deferred stack, roles/licenses/prerequisites, read-only dependency/generated input policy, Make forwarding and Task-owned recipes, exact portable hosted lanes, native retargetability and target profile, AI-independent setup/diagnostic/clean-clone path. |
+| D0-E7 | PASS: v1 L1–L4 data and test design baseline, all 93 named cases unchanged plus concrete clock/fault/authority/cache/SQLite/ABI/CI tests and receiving scope, unchanged same-contract tests and lower-first readiness. Actual executable tests S1+. |
+| D0-E8 | PASS: explicit sample/offer denominators, separate bank/cache identities and resets, chronological option, three orderings with original remaining budget/actual caller acceptance, simple baselines, matched short budget and investment gate, synthetic full records and independent arithmetic. No actual usefulness or representative corpus availability claim. |
+| D0-E9 | PASS: repaired findings and final consistency walks below; exact file identities bound, no unresolved design criterion. Runtime hypotheses not mislabeled passes. |
+
+### Final consistency walks and checks
+
+- T2: a=1111 y=1 vs 0; illegal/masked/equal/unknown trace cannot confirm; T3 same design no mismatch is NO_CONCLUSION, no proof; T4 requires reset prefix and legal known post-edge state. Hidden X/race/ready-dependent source refused before confirmation, no candidate-controlled mask. Reference-only mismatch cannot skip spec-based fallback.
+- Late/uncertain SQL, committed intent with unclear ACK or possible LF, partial frame, valid LF before caller cutoff then crash: distinct eligibility/delivery/acceptance states, no stale retry, fallback only after resource cleanup. Child-before-registration and uncertain anchor => qualified group cleanup or unresolved stop, never infer from PID snapshot. No runtime guarantee until S1 tests.
+- Same ref + changed candidate reuses compatible prepared bytes; changed source/format/pin invalidates; one producer, two private models, no old validation. Revoked generation cannot publish, lease not evicted; corrupted required evidence stops. Backup/restore staged and offline.
+- Fixed bank/held-out provenance and pre-screen sample retained; T1 rediscovery, T2 incremental, T3 no invented proof. A/B/C sums 3000/15000/11000us arithmetic only; full actual cost incl queue/cleanup measured later. Missing comparator or representative rights => narrow conclusion/stop. No testbench bypass without authority.
+- Fresh public clone, PATH shadow/missing Task/Go/compiler, portable Linux succeeds but Darwin native unqualified, hosted lane unavailable, actual 8 GB pressure with two workers: actionable prerequisite/refusal, no paid runner or substitution. Actual Mac mandatory. Source changes reopen affected qualification, immutable imported source, owned style and generated inputs only.
+- Verified Draft202012Validator schema and expected structural classification on all 52 example objects; independently recomputed SHA-256 of T2/T4 source/context/review/prefix/witness/replay/evidence/result/capability/preparation/mapping and sample/offers/bank projections, scalar expected observations and synthetic exactly-two-slot schedule/population arithmetic. Disposable document checks only, not Go tests or general JCS conformance. Exact 93 named rows/53 exit lines unchanged from r0.19; 60 unique trace rows. No executable project files introduced.
+
+### Stop and receiving handoff
+
+D0 gate passes design review. No S0 or code authorization inferred. H1–H7, target availability/compilers/checksums/transitives/native semantics/timing, actual corpus rights/representative applicability, real L1–L4/native/cache/SQLite/caller/CI/performance/clean-clone checks remain NOT_RUN. Source inspection and desired profile do not establish behavior. S0 requires the physical Mac for its initial target gate at the appropriate point, and progression stops/reopens design if prerequisites or preliminary economic premises fail. No automatic use of paid service or user device. Report before S0.
+
+### Bound reviewed baseline (Git SHA-1 blobs; receipt itself and resulting commit bound by Git)
+
+- `README.md`: `8e93665b06c6380bf10ecd254f6cfa5168a65816`
+- `docs/README.md`: `910aeed5458f8b7382d4189ece6ac1eea5bb8ede`
+- `docs/architecture.md`: `cea18db72e2dfc67ce6428c5dca176c8472a8a7e`
+- `docs/contract.md`: `dd3e75a65b3f45ecae217c651472df2aaa91ff4c`
+- `docs/d0-evidence.md`: `1cd7a2d5bb39c54444e083dbfe7ed4bb1cdc7b93`
+- `docs/design-principles.md`: `bdb0a2be81069befe1f41df13eb4ba844edcb070`
+- `docs/examples-v1.json`: `93cf1d5e112a71b2c8b8a4a59764dfa3ce89c343`
+- `docs/go-packages.md`: `1810f6c76645b4ee3de4b721eb06fed16e50b391`
+- `docs/interfaces.md`: `94bdd361c8ebe0f5082ae84eeec64a85b83a4e87`
+- `docs/json-formats.md`: `206ce1c9ab5873016d5eb8ff331444c249c7208e`
+- `docs/macos.md`: `5d5d73f048ed0d3459c687c892b11a42597c949a`
+- `docs/plan.md`: `a73382aaa70777e571e765a37442b0716d34404b`
+- `docs/reference-cache.md`: `72b517d802464dcad8c1f4314707455e3024f535`
+- `docs/schema-v1.json`: `9ced33fe4df16f277591ec3a9497cb2f9bd85026`
+- `docs/spec.md`: `131a0a60070d12417c0bb3471897f7e8885c99df`
+- `docs/storage.md`: `e9f567b5c55ba9da4db0bae3849346058421fd63`
+- `docs/testing.md`: `7f7e24fc022ec937d5e73801a178836586152923`
+- `docs/toolchain.md`: `bc35370f1c320ef9d30e33834deac9022d5a7db1`

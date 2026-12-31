@@ -4,19 +4,19 @@
 
 | Field | Current value |
 | --- | --- |
-| Plan revision | 0.19, 2026-12-31; starts from verified main `dd5fa543db735251edbe0b5425a62c1fad32b2c9`. |
-| Authorized now | Execute D0 as far as possible without involving the user or physical Mac; report back before S0. No S0, project implementation, normal application, automation or CI run authorized. |
-| Implementation authority | D0 only: documentation, actual schema/example data and narrowly bounded upstream-only probes. S0 and all implementation remain behind PASSED D0 and a new execution instruction. |
-| Target | Initial qualification unchanged: native Darwin/ARM64 on A18 Pro MacBook Neo with 8 GB and at least two normal workers. Portable GitHub CI later complements, never replaces actual Mac qualification. |
-| Completed in this revision | Authored actual candidate [spec](spec.md), [architecture](architecture.md), [bundled v1 schema](schema-v1.json), [examples](examples-v1.json) and [D0 evidence/test design](d0-evidence.md); inspected selected upstream release/source identities and prior art; seven structural positives, five negatives and four deliberately structurally valid semantic/caller negatives checked with disposable Python Draft202012Validator. Recorded precise native hypotheses, review findings, repairs and remaining blockers; all inherited named test designs retained. |
-| Design gate D0 | CLOSED, candidate design authored and internally reviewed in part. No PASSED baseline: remaining explicit design/review exit gaps in [review](review.md#d0-execution-receipt-2026-12-31). Native evidence lacking is not by itself a reason to reject a completely specified design; do not hide missing design decisions as empirical hypotheses. |
+| Plan revision | 0.20, 2026-12-31; starts from verified main bc8cb5f40ee09a0e0bb7ba1c89bb8a318e9d8bb1. |
+| Authorized now | Complete D0 independently, including further adversarial reviews; report before S0. No Mac use, S0, application code, automation, or CI run in this slice. |
+| Implementation authority | D0 design acceptance recorded; S0 and implementation require a new execution instruction and the ordered receiving gate. |
+| Target | Initial qualification unchanged: native Darwin/ARM64 A18 Pro MacBook Neo, 8 GB, at least two normal workers. Free hosted portable CI complements, never replaces physical Mac qualification. |
+| Completed in this revision | Reviewed actual [spec](spec.md), [architecture](architecture.md), [contract](contract.md), [v1 schema](schema-v1.json), [examples](examples-v1.json), test and [feasibility baseline](d0-evidence.md); 60 stable requirement traces, 93 unchanged named cases and 53 unchanged slice exits. 21 structural accepts, 14 structural rejects, 17 intentionally structural-valid domain/caller rejects; independent literal identity and sample arithmetic checks. All nine design exits satisfied; final review and exact blob identities in [receipt](review.md#d0-acceptance-receipt-r020). |
+| Design gate D0 | PASSED (design only, internal same-maintainer adversarial review). No runtime/implementation assertion. Intended pins/procedures and later empirical prerequisites remain explicit; failures reopen affected design before connection. |
 | Repository setup | Public canonical GitHub repository; setup/provenance history preserved below. |
-| Not yet demonstrated | Native preflight, actual Go/worker/SQLite/engine/replay/parser/caller tests, real tool/memory/cost measurements, hosted Actions and clean-install checks all NOT_RUN. Only source/doc/schema structure observations above are established. |
+| Not yet demonstrated | Native preflight, actual Go/worker/SQLite/engine/replay/parser/caller tests, real tool/memory/cost measurements, hosted Actions and clean-install checks all NOT_RUN. No training-effect or scientific advantage claim. |
 | Canonical project home | [bradpierce-ai-eda/rtl-counterexample-filter](https://github.com/bradpierce-ai-eda/rtl-counterexample-filter). This file owns current progress and next-action state. |
-| Next permitted action | Report D0 checkpoint and stop. If user authorizes continuation, finish explicit D0 design/review gaps and all nine exits; carry scoped empirical hypotheses to S0 only after an accepted literal baseline. S0 still requires separate execution authorization. |
-| Stop boundary | No install, S0, project code/harness/automation, CI run, rented VM, paid service, or use of uninspected generated RTL. Do not claim unmeasured native results. |
+| Next permitted action | Report D0 result and stop. Await explicit user instruction before S0; then reuse source facts, verify H1–H7 and actual native target prerequisites under S0 bounds. No implementation until S0 gate. |
+| Stop boundary | No S0, install, executable project code/harness/automation, CI, rented VM, paid service or uninspected generated RTL in this slice. |
 
-Revision 0.19 is a D0 work product/checkpoint, not a plan amendment pretending to pass D0. GitHub remains canonical; only disposable local authoring/structural-validation work and source inspection occurred. No user Mac access. Original ordered workflow/exits below are unchanged.
+Revision 0.20 is the accepted D0 design baseline, not S0 or a prototype implementation. GitHub is canonical. Empirical unknowns have precise receiving checks and failure dispositions; native target, runtime correctness, actual qualified adapter builds and economic evidence remain unestablished. The original ordered workflow and exits below are unchanged.
 
 ## What completion should make possible
 

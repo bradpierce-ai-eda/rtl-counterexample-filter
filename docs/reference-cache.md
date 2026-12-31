@@ -1,5 +1,8 @@
 # Prepared-reference reuse: D0 design brief
 
+
+D0 resolution: the exact supported initial choices, mechanisms, test designs and empirical prerequisites are in [architecture](architecture.md), [specification](spec.md), [v1 identity/schema profile](json-formats.md#frozen-v1-wire-and-identity-profile) and [D0 evidence](d0-evidence.md). This brief retains the design obligations and alternatives; do not mistake an unselected option for an initial dependency or a design choice for qualification. The [plan](plan.md) owns authority.
+
 This is an accepted planning input to [D0](plan.md#d0-are-the-product-spec-and-architecture-reviewed-before-implementation), alongside the [storage](storage.md), [interface](interfaces.md) and [Go package](go-packages.md) briefs. It requires reviewed decisions in the actual spec/architecture before implementation. It does not select a final serialization, schema or API, qualify a tool, or claim a speedup. Current authority and progress live in [plan.md](plan.md).
 
 ## Prepare the reference independently of each candidate

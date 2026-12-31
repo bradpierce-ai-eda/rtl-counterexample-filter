@@ -1,5 +1,8 @@
 # Persistent operational records: D0 design brief
 
+
+D0 resolution: the exact supported initial choices, mechanisms, test designs and empirical prerequisites are in [architecture](architecture.md), [specification](spec.md), [v1 identity/schema profile](json-formats.md#frozen-v1-wire-and-identity-profile) and [D0 evidence](d0-evidence.md). This brief retains the design obligations and alternatives; do not mistake an unselected option for an initial dependency or a design choice for qualification. The [plan](plan.md) owns authority.
+
 This document defines planning requirements for D0 under [the woven plan](plan.md) and [architectural principles](design-principles.md). It is an input to the required future spec and architecture, not a completed schema, driver selection, implemented database, or accepted D0 review.
 
 ## Preferred store and ownership

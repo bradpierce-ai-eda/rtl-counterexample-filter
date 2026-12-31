@@ -1,5 +1,8 @@
 # Tool choices and source evidence
 
+
+D0 resolution: the exact supported initial choices, mechanisms, test designs and empirical prerequisites are in [architecture](architecture.md), [specification](spec.md), [v1 identity/schema profile](json-formats.md#frozen-v1-wire-and-identity-profile) and [D0 evidence](d0-evidence.md). This brief retains the design obligations and alternatives; do not mistake an unselected option for an initial dependency or a design choice for qualification. The [plan](plan.md) owns authority.
+
 Source inspection informs this plan; it does not establish native performance or successful installation. D0 may run its narrowly bounded upstream-tool feasibility preflight before final design acceptance; record exact evidence versus reviewed hypotheses. S0 binds/rechecks the actual selected native versions/build facts in tools/versions.lock and reuses still-applicable preflight evidence instead of repeating it automatically. Include FP-04 scoped direct-command stage timings on a few inspected tuning cases and corresponding testbench, separately from actual S2 cost and held-out S5 evaluation. Review headroom before further investment; no automatic speedup claim. EV-05 uses simple direct differential simulation and feasible ordinary time-limited conventional LEC (e.g. EQY) as experiment-only baselines across matched short budgets. Reuse installed/qualified tools where possible; no mandatory production LEC adapter, no proof-result credit and no new install in this amendment.
 
 ## Proposed pieces
