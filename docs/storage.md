@@ -41,6 +41,12 @@ Use the [operational-store boundary](interfaces.md) to expose coherent domain op
 
 D0 places normative user-visible persistence/diagnostic/compatibility behavior in `docs/spec.md`, the schema and mechanisms in `docs/architecture.md`, and named acceptance/fault designs in `docs/testing.md`. Cross-reference these requirements rather than creating competing definitions. Resolve initial-schema, transaction-boundary, failure, recovery and migration-policy decisions before implementation; actual native operation and measurements remain later evidence.
 
+## Deadline and witness-bank records
+
+D0 must distinguish validated evidence, durable result/persistence facts, deadline eligibility and public delivery/terminal state under [the contract](contract.md#budgets-and-isolation). Required file finalization and acknowledged commit are inside reportable-confirmation timing. A deadline during an in-flight write does not prove rollback; reconcile actual absent/committed/uncertain state using stable identities. A late completion cannot authorize an in-budget success, overwrite a finalized no-conclusion or produce conflicting public outcomes. Resolve the transaction/terminal arbitration before implementation and apply DL-* with real SQLite/files in addition to DB-* crash tests. Preserve committed provenance/artifacts and report explicit overruns or pending delivery.
+
+Use existing indexed witness/validation and benchmark records for identified evaluation snapshots, eligibility/provenance, declared frozen/chronological mode, initial exposure and update boundaries. A fixed benchmark reads its declared immutable bank view while ordinary run/measurement records remain writable through the coordinator. Use a supported consistent snapshot/backup or qualified immutable partition/view; do not copy an open DB main file or create a second mutable catalog. WB-* checks separate bank state from optional prepared-reference artifacts and prevent evaluation-derived inputs leaking into fixed comparisons.
+
 ## Publication and recovery walkthroughs required in D0
 
 1. **Normal result:** search proposes a witness; legality and original-RTL replay succeed; required external artifacts are finalized under the selected durability policy; one database transaction commits the result, small witness/association and validation record; only then is the confirmed result delivered.

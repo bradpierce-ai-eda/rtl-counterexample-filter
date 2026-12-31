@@ -44,6 +44,8 @@ Declare preparation format/context/version, required mapping and reuse/ownership
 
 ## Explicit capabilities before dispatch
 
+The shared core also owns deadline/reportability eligibility under [the timing contract](contract.md#budgets-and-isolation). Replay completion, required artifact publication, acknowledged result commit and bounded delivery observations have different meanings. Store/runner/artifact mechanisms return structured facts; a late or uncertain commit cannot become an on-time public confirmation or replace an already finalized public result. D0 must review that arbitration/recovery design and DL-* cases, including real-dependency qualification before connection. Upstream feasibility evidence may inform the initial boundary, but cannot qualify an unimplemented adapter.
+
 D0 defines a typed, versioned capability contract appropriate to each boundary. Each declaration is bound to adapter identity, tool/library version, effective configuration and platform where relevant. Distinguish supported, unsupported and not-yet-established capabilities; an untested declaration is not qualification evidence. Keep the required declaration small enough for the initial subset, with explicit extensions when scope grows.
 
 | Capability area | What must remain visible to its consumer |

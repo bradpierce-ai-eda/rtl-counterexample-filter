@@ -6,7 +6,7 @@ The target is a MacBook Neo with Apple A18 Pro and 8 GB unified memory. Use nati
 
 [Retargetability is required in D0](interfaces.md#retargetability-and-initial-platform-scope): keep core policy/contracts OS-neutral and Mac mechanisms behind adapters. This document supplies the initial host recipe and configurable resource profile; it is not a universal hardware assumption. Linux and other OS/CPU targets remain deferred until their own native qualification. Same-contract ports preserve common tests/callers unchanged and add platform-specific setup/native checks; the initial prototype does not need a second OS implementation.
 
-Native prerequisite checks below enter S0 only after D0 passes and execution is authorized. Component qualification and application assembly belong to S1/S2 in the plan's required order. During D0, read upstream instructions and document hypotheses without claiming execution. Native discoveries that require behavior/boundary changes return to affected design review before coding; synchronize this recipe, code and tests.
+D0 may first perform only the plan's bounded upstream-tool feasibility preflight under execution authorization, recording actual Mac facts or explicit reviewed hypotheses. Project implementation/harness/build automation still waits for the reviewed D0 pass. S0 then binds/rechecks selected native prerequisites, reusing applicable preflight evidence; application components and assembly follow the card workflows in S1/S2. Discoveries changing behavior/boundaries reopen affected review before code and synchronize this recipe/tests.
 
 The SQLite driver/library, migration mechanism and journal/durability policy are selected in D0 and checked on the native target in S0/S1. Keep working databases and sidecars in a local ignored data directory (for example `.local/`); share consistent backups/exports with required artifacts. Bound connection/cache/batch resources and account for database, journal/checkpoint and disk costs within the existing two-worker envelope. No database server, VM, ORM or second mutable catalog is a starting requirement.
 
@@ -43,11 +43,13 @@ These are initial Mac profile values, not constants in shared-core correctness o
 | Engine parallelism | 1 thread where supported | Actual tool thread behavior recorded |
 | Aggregate monitored RSS threshold | About 3 GiB for the entire filter process tree | Actual pressure/peak observations on the 8 GB host; adjust visibly |
 | Active-job memory allowance | About 1 GiB each, with reserve for coordinator/frontends | Observed aggregate fit; engine-specific caps where available |
-| Comparison time budget | 30 seconds including preparation/export/replay | End-to-end measurements; reserve roughly 5 seconds for validation/cleanup |
+| Comparison time budget | 30 seconds through reportable readiness, including required file publication and acknowledged commit; start with roughly 5 seconds reserved for replay/finalization | Record replay/readiness/terminal handoff/cleanup separately; full batch wall time includes final handoff/cleanup and observed overruns; tune reserve visibly |
 | Initial designs | Tiny combinational and short bounded single-clock fixtures | Sound lowering, quick replay, controllable memory |
 | SQLite resources | Small schema; bounded connections/cache/witness and measurement batches, resolved in D0 | Native driver/version/settings, commit/query/checkpoint overhead and aggregate host pressure measured in S1/S5 |
 | Prepared-reference resources | One admitted producer per key, immutable bounded disk cache, two private loads | RC-* fresh/read-back, invalidation, cancellation and reader-safe cleanup qualification; S5 actual cold/warm/fresh costs, two-worker overlap and memory/pressure |
 | Builds during tests | No concurrent heavyweight builds | Reproducible measurements and useful headroom |
+
+The job deadline determines on-time reportable confirmation; overall run/lifecycle limits also bound result handoff and cleanup. A filesystem/SQL operation may overrun or have uncertain completion: withhold an on-time confirmation, reconcile durable state and record the overrun rather than assume rollback or a hard instantaneous cutoff. Default fixed benchmarks use an identified frozen witness bank independently of reference-cache warmth; reset arms/replicates and record bank preparation/update and publication/commit costs under the evaluation protocol.
 
 RSS thresholds are monitored stop policies, not an OS-enforced aggregate hard limit. macOS may compress memory and sampling may miss spikes. `GOMEMLIMIT`, if used, affects Go's managed memory behavior and does not cap external solver/frontend processes. Avoid calling a configured budget a guarantee that the host cannot run out of memory.
 
