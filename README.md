@@ -4,7 +4,9 @@ A proposed Go tool for finding concrete differences between reference and candid
 
 It is an opportunistic bug filter. One legal input sequence that produces a required-output mismatch is enough. When the budget expires without a confirmed witness, the result is **no conclusion**.
 
-The initial target is native macOS on Apple silicon with 8 GB of memory. The first runnable application version must start **at least two separate worker processes** and demonstrate overlapping work. More workers remain configurable; a rented VM is not a prerequisite.
+The initial qualification target is native macOS on Apple silicon with 8 GB of memory. The first runnable application version must start **at least two separate worker processes** and demonstrate overlapping work. More workers remain configurable; a rented VM is not a prerequisite.
+
+[Retargetability is a D0 design requirement](docs/interfaces.md#retargetability-and-initial-platform-scope): an OS-neutral Go core, platform mechanisms behind thin adapters and unchanged supported contract/caller tests for new targets. The initial prototype qualifies the user's A18 Pro MacBook Neo; Linux and other OS/CPU targets require their own implementation and native qualification before support is claimed. No additional platform is required for the initial release.
 
 ## Start here
 
