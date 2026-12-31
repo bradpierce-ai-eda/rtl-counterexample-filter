@@ -26,7 +26,9 @@ JSON/schema impact: identify actual schema/dependency/example versions, strict p
 
 Slice/gate coverage: identify the authoritative workflow step and every applicable exit-checklist ID, with version-bound evidence or justified non-impact/non-applicability. Policy paragraphs are not alternative acceptance routes. For pre-D0 upstream feasibility work, show the bounded question/commands/fixture/evidence class and remaining reviewed hypotheses; no project implementation is authorized by a probe.
 
-Timing/evaluation impact: identify reportable-readiness versus replay/handoff/cleanup boundaries, deadline/late-commit recovery and applicable DL-* checks. For comparisons bind the initial witness-bank snapshot, mode/update/reset/order policy and WB-* evidence separately from reference-cache warmth; include publication/commit/handoff and declared preparation/update costs in the appropriate totals. Explain justified non-impact.
+Timing/evaluation impact: identify reportable-readiness versus replay/handoff/cleanup boundaries, deadline/late-commit recovery and applicable DL-* checks. For comparisons bind the initial witness-bank snapshot, mode/update/reset/order policy and WB-* evidence separately from reference-cache warmth; include publication/commit/handoff and declared preparation/update costs in the appropriate totals. Explain justified non-impact. Also identify amended DB-05/DL-05 eligibility/intent/delivery evidence and AR/EV-* common offered schedule, unadmitted dispositions, paired fallback/overlap/full-workflow costs or justified non-impact.
+
+Replay context/trust impact: identify exact original compilation units/namespaces/defines/includes/top/parameter/library and observation provenance, trusted-fixture scope and staging/runner/side-effect refusal boundaries. Bind RP-* actual evidence or explain non-impact; no untrusted-RTL support claim from process groups/private directories.
 
 Checks actually run (include host, two-worker behavior when relevant, and limits):
 

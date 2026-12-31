@@ -10,7 +10,7 @@ The initial qualification target is native macOS on Apple silicon with 8 GB of m
 
 The planned developer entry point is [Make with Task underneath](docs/go-packages.md#make-entry-point-and-task-recipes): `make <target>` ensures the pinned Task tool is available, then forwards to `Taskfile.yml`, which owns the recipes. D0 reviews this workflow; executable automation arrives in S1 after the design gate. Normal released-binary users do not need these developer tools.
 
-The plan now makes reportable-confirmation timing include required artifact publication and SQL commit, separates witness-bank state from reference-cache state in benchmarks, and gives every slice one ordered workflow and exit checklist. D0 may use narrowly bounded upstream-tool feasibility probes before final design acceptance; project implementation still follows the reviewed gate. See [the current plan](docs/plan.md) for authority and scope.
+The plan now makes reportable-confirmation timing include required artifact publication and all required SQL commit acknowledgments, including terminal intent, separates witness-bank state from reference-cache state in benchmarks, and gives every slice one ordered workflow and exit checklist. D0 may use narrowly bounded upstream-tool feasibility probes before final design acceptance; project implementation still follows the reviewed gate. See [the current plan](docs/plan.md) for authority and scope.
 
 ## Start here
 
@@ -27,7 +27,7 @@ The plan now makes reportable-confirmation timing include required artifact publ
 - [JSON formats, exact RTL values and compatibility for D0](docs/json-formats.md)
 - [Plan review and repair record](docs/review.md)
 
-The initial repository contains the plan and project conventions. Runnable code, install commands, and benchmark results will be added as their milestones are completed. Consult the plan's current-state block for progress.
+The initial repository contains the plan and project conventions. Runnable code, install commands, and benchmark results will be added as their milestones are completed. Consult the plan's current-state block for progress. The plan requires separate original elaboration contexts and trusted observations, an explicit trusted-fixture initial scope, conservative recovery of uncertain terminal/delivery state, and paired testbench-only versus filter-plus-fallback evaluation over the same offered workload. See [the contract](docs/contract.md) and [testing design](docs/testing.md).
 
 Before implementation, the plan requires substantive `docs/spec.md` and `docs/architecture.md` documents, reviewed together with the comparison contract and acceptance-test designs. D0 records the exact reviewed versions, findings and resolved blockers. These are required future deliverables; the current plan does not claim that their review has happened. Subsequent behavior/design changes require affected document review before coding, and every implementation change keeps documentation, code and meaningful tests synchronized.
 
@@ -43,7 +43,7 @@ D0 also selects the Go runtime and development packages, with versions, build as
 
 Five thin boundaries cover search, replay, operational storage, tool execution and artifact publication. Explicit capability contracts expose supported semantics and guarantees. The shared core owns correctness policy and the rejection gate; adapters handle their implementation details. D0 must review these contracts and adapter contract-test designs before implementation. This does not require a plugin framework or several production implementations of every boundary.
 
-The coordinator dispatches reference/candidate comparisons to two Go worker processes. Each worker runs existing verification tools as child processes. A candidate counterexample is replayed using the original RTL in a separate simulator invocation before it can become a confirmed mismatch. Timeouts, crashes, unsupported constructs, and unsuccessful replay produce no conclusion, with a reason.
+The coordinator dispatches reference/candidate comparisons to two Go worker processes. Each worker runs existing verification tools as child processes. A candidate counterexample is replayed using both original RTL designs under their exact independent elaboration contexts, with trusted observations, before it can become a confirmed mismatch. Timeouts, crashes, unsupported constructs, and unsuccessful replay produce no conclusion with a reason when nonconflicting; unresolved possible delivery remains a nonterminal diagnostic, not a new verdict.
 
 The plan requires preparing a fixed reference once and reusing a qualified immutable model across candidates, both workers and later runs. Its key covers the effective reference/preparer dependencies; every result still binds the current candidate and full comparison contract. Each worker loads a private working design. D0 must resolve the checkpoint, identity, invalidation, shared-build/recovery and retention rules; S2 qualifies real cached versus fresh behavior and two-worker reuse before integration. RC-01–RC-12 cover those obligations, and S5 measures cold/warm/fresh costs on the actual Mac. Reuse cannot replace original-RTL replay or imply a speedup.
 
