@@ -67,3 +67,114 @@ If two admitted jobs exceed the measured envelope, reduce their size/depth/engin
 ## Test the installation early
 
 S0 records native prerequisites; S1 tests documented setup from a clean checkout/environment on the initial Mac, including missing/wrong versions, isolated configuration and cold local work/cache state. Repair unclear commands and actionable diagnostics, recheck changed dependency paths, and repeat at S6. See [early qualification](testing.md#early-installation-and-user-facing-qualification). No extra Mac, VM, reinstall or AI subscription is required; report actual prerequisites and untested independent-user status.
+
+## S0 first native handoff (prepared, not run)
+
+This is a bounded S0 execution checkpoint, not a new product design or a tested installation recipe. The [plan](plan.md) owns progress. All host-dependent entries remain NOT_RUN until observed on the actual target. A similar hosted ARM64 machine would be useful for troubleshooting, not for accepting the physical target. No implementation, paid machine, or CI workflow is needed for this step.
+
+### Step A: one read-only inventory
+
+Run the following block in Terminal on the actual Mac. It does not install anything, change shell startup files, alter existing tools, or build the project. It reports OS, CPU mode, installed memory, free disk, developer-tools presence, and command availability. Go is queried outside a project with automatic toolchain switching disabled. A missing command is useful information, not a reason to install it yet. Personal path components may be redacted before sharing the output; don't publish raw local paths or machine identifiers.
+
+```sh
+(
+  cd /tmp || exit 1
+  printf '\n== Host ==\n'
+  sw_vers -productVersion
+  uname -m
+  sysctl -n hw.memsize
+  sysctl -n hw.ncpu
+  df -h .
+  printf '\n== Developer tools ==\n'
+  if xcode-select -p >/dev/null 2>&1; then
+    xcode-select -p
+    clang --version | head -n 1
+    git --version
+    make --version | head -n 1
+  else
+    printf '%s\n' 'Apple developer tools not selected; not invoking compiler or git.'
+  fi
+  printf '\n== Available commands ==\n'
+  for tool in brew go task python3 bison flex gperf autoconf gawk pkg-config gtimeout yosys yosys-abc yosys-witness sby iverilog vvp eqy; do
+    if command -v "$tool" >/dev/null 2>&1; then
+      printf '%s: %s\n' "$tool" "$(command -v "$tool")"
+    else
+      printf '%s: absent from PATH\n' "$tool"
+    fi
+  done
+  if [ -x /opt/homebrew/bin/brew ]; then
+    printf '%s\n' 'Native Homebrew entry exists at /opt/homebrew/bin/brew'
+  fi
+  if command -v go >/dev/null 2>&1; then
+    GOTOOLCHAIN=local go version
+    GOTOOLCHAIN=local go env GOOS GOARCH CGO_ENABLED
+  fi
+)
+```
+
+Paste the output into the working conversation; no need to open a GitHub issue, give remote access, install all the tools, or run additional commands independently. The maintainer will reconcile the output with H1/H7, document only sanitized host facts, then provide a host-specific next block. If Terminal is running translated x86-64 code, stop before installation and resolve native ARM64. An absent developer-tools selection needs a separate user-facing Apple installation step; don't invoke it through a hidden installer.
+
+### Source checks completed before host access
+
+The release identities below are the accepted D0 pins, not the newest package-manager versions. On 2026-12-31 the official [Go downloads table](https://go.dev/dl/) listed go1.27.5 as the stable featured version; its Darwin ARM64 archive is `go1.27.5.darwin-arm64.tar.gz`, SHA-256 `fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0`. Recheck availability/security and the published exact checksum before fetching. An isolated user-local archive install avoids overwriting an existing Go installation or requiring sudo. Record actual checksum, executable architecture and effective version; a checksum copied from the release page is not a download verification.
+
+| Item | Reviewed source identity / build constraint | S0 disposition |
+| --- | --- | --- |
+| Yosys v0.59 and ABC | [Yosys exact README](https://github.com/YosysHQ/yosys/blob/03eb2206d7b8a830dd32d0e1673986318111a4c3/README.md), [Makefile](https://github.com/YosysHQ/yosys/blob/03eb2206d7b8a830dd32d0e1673986318111a4c3/Makefile); ABC gitlink 1c5ed1ce378cc04beac30bb31abc4c37c8467042. Requires C++17, GNU parser/build tools; Darwin Makefile detects Homebrew/MacPorts. Supports separate build directory with clean source. | Use a private prefix and serial build (`-j1`), exact checkout + submodule, separate output directory. Prefer verified existing matching binary/source provenance when available. Check actual linked dependencies, gitlink and selected `yosys-abc`/witness utilities; don't substitute floating ABC. |
+| Icarus v13_0 | [Exact README](https://github.com/steveicarus/iverilog/blob/dfeee909ed9f20b4870dd93423156c0170c0e1ff/README.md) describes autoconf for git checkout, Bison/Flex/gperf and `configure --prefix`; specifically warns about old macOS Bison. | Native compiler + modern Bison; record tool versions. Use declared writable configure/build products with original pinned tracked bytes unchanged. Install only the selected release. |
+| SBY v0.59 | [Exact Makefile](https://github.com/YosysHQ/sby/blob/11fd202f4cb09dad1d83840d0da584abbd3d7324/Makefile) installs Python files and launcher under PREFIX. [Engine source](https://github.com/YosysHQ/sby/blob/11fd202f4cb09dad1d83840d0da584abbd3d7324/sbysrc/sby_engine_abc.py) invokes selected ABC and writes an AIGER witness. | Use same private Yosys prefix, actual Python and SBY dependencies recorded. Verify no unexpected external ABC. |
+| Go, Task and selected libraries | go1.27.5, Task v3.45.5 and exact reviewed [package pins](architecture.md#f-tool-pins-and-developerci-choices). | Verify compiler/cgo, Task's Go module identity, dependency closure and checksums; no Go project build before S1. |
+| EQY v0.59 | [Exact source](https://github.com/YosysHQ/eqy/tree/91b2178dc5b141aba3794d1d088740f9d1a48a54) only for bounded conventional comparison. | If feasible in the selected install, probe it separately. No production EQY dependency; explicitly report comparator unavailable otherwise. |
+
+Installation ordering after the inventory: reconcile Apple developer tools and ARM64 package-manager prerequisites; verify existing exact versions before installing missing support. Use only needed build prerequisites, one install/build at a time; no global upgrades or automated shell-profile changes. Clone/check out the exact reviewed commits and verify gitlinks. A prospective Yosys out-of-tree invocation is `make -f /absolute/pinned/yosys/Makefile config-clang`, then `make -f /absolute/pinned/yosys/Makefile -j1 PREFIX=/absolute/private/prefix` and corresponding `install` from the separate build directory; exact GNU Make binary, dependency flags, feature configuration and upstream-source integrity checks are bound to the actual inventory first. Icarus requires its upstream autoconf/configure/build path and prefix; SBY's upstream make install then uses the same prefix. If a tool cannot build without changes to pinned tracked source, stop and select/review a supported alternative rather than patch it. No simultaneous heavy build, no runtime performance measures during builds. This is source-derived ordering, not a command block to run unreviewed.
+
+### Important SBY witness-export finding
+
+The pinned [option reference](https://github.com/YosysHQ/sby/blob/11fd202f4cb09dad1d83840d0da584abbd3d7324/docs/source/reference.rst), [ABC engine](https://github.com/YosysHQ/sby/blob/11fd202f4cb09dad1d83840d0da584abbd3d7324/sbysrc/sby_engine_abc.py#L130-L152) and [AIGER conversion](https://github.com/YosysHQ/sby/blob/11fd202f4cb09dad1d83840d0da584abbd3d7324/sbysrc/sby_engine_aiger.py#L162-L200) establish a consequential configuration detail. With ordinary default VCD output, ABC's failed property can trigger SMT-based trace conversion (default solver Yices). Installing ABC alone would not establish the earlier illustrative SBY configuration's full export path. With `vcd_sim on` and no appended steps, the code instead invokes the AIGER-to-Yosys-witness converter and uses Yosys simulation for VCD. Test this intended witness-first profile before adding a solver; it is an upstream feasibility probe, not a change to the approved product semantics or a proven equivalent export. Never turn a missing witness/trace into a rejection.
+
+For H3/EV-08 the actual inspected T2 miter source and explicit candidate configuration are:
+
+```systemverilog
+module miter(input [3:0] a, output mismatch);
+  assign mismatch = (&a) ^ 1'b0;
+  always @* assert (!mismatch);
+endmodule
+```
+
+```ini
+[options]
+mode bmc
+depth 1
+timeout 25
+append 0
+vcd on
+vcd_sim on
+aigsmt none
+
+[engines]
+abc bmc3
+
+[script]
+read_verilog -formal miter.sv
+prep -top miter
+
+[files]
+miter.sv
+```
+
+Use one private run directory, explicit qualified executable paths, record SBY actual commands, status, `trace.aiw`, `design_aiger.ywa`, converted `trace.yw` and available VCD. Confirm primary a=1111 independently in separate original Icarus simulations. If export lacks full primary inputs or depends on unqualified state/SMT reconstruction, record blocker, consider ordinary bounded Yosys SAT with `-dump_json` (source advertises it) and review dependent design if the selected path changes. EQY and optional ABC `&sim4` are not required to pass the selected search path; their unavailable comparator/experiment scope remains explicit.
+
+### Native probes staged after prerequisites
+
+The existing [H1–H7 and T1–T8](d0-evidence.md#bounded-s0-probes-not-executed-hypotheses-for-receiving-slices) own the independent oracles, applicability, and short-budget comparison criteria. Before invoking a tool, bind exact inspected fixture files and commands in a disposable local directory. Record actual hashes and original file contents, invocation path, status including timeout, elapsed time, RSS units and observed descendants/cleanup. Use one direct probe at a time; target 30s maximum, 1 GiB observed per group, 256 MiB disposable disk, one engine thread where supported. Require a working external timeout (for example qualified GNU `gtimeout --kill-after=2s 30s` plus actual cleanup observation, not SBY timeout alone); `/usr/bin/time -l` measures one command, not a proven whole-tree peak. Check elapsed exit and clean-up separately. If descendants, pressure, disk, or limits cannot be accounted for, stop; do not proceed on the assumption a timed-out parent implies safe cleanup. Enforce separately bound 0.25/1/5/30s comparator trials, without hiding overhead or extrapolating 30s results. No automated project harness in S0.
+
+| Order | Observed fact sought / independent expected result |
+| --- | --- |
+| 1 | H1/H7 native toolchain and support libraries; record native architectures, exact hashes, Go/compiler/cgo settings, SBY/ABC/witness paths, source/ABI/configuration and pinned dependency closure. |
+| 2 | H2 T2 original reference is `module dut(input [3:0] a, output y); assign y=&a; endmodule`. Prepare with the approved hierarchy/proc/flatten/opt_clean recipe and read back RTLIL. Fresh and loaded evaluation yields y=1 at 15, y=0 at 14; check T5 bit/range/sign separately. |
+| 3 | H3 T2 SAT without assertion and SBY with assertion above; expected a=15. Easy T1 and identical T3 controls; T3 bounded no witness is not a proof. In T4 sequential case independently bind reset/full-prefix and pre/post-edge sampling per D0 oracle before treating an export as usable. |
+| 4 | H4 isolated original Icarus compile/run: same-named `dut` modules in separate roots with trusted identical observer, separate macro/include paths. T2 testbench 0/1/7/14 misses; a=15 actually distinguishes. T8 context differences, T6 hidden X and T7 race demonstrate scope/refusal reasons, not supported counterexamples. |
+| 5 | H5 time actual direct stages, comparison and baseline under matched budgets on the fixed varied set; record raw versus independently replayed witness, time/memory unknowns, absent comparators and missing future Go/IPC/store costs. H6 optional independent compiled-reference reuse only if justified; otherwise fresh compile. |
+| 6 | Decide FP-04 continue/review/stop from observed support and cost reserve, record exact verified pins in `tools/versions.lock` and sanitized bounded receipts under `benchmarks/results/<run-id>/`. Do not write a lock file with intended-only/unverified effective versions or claim all 8 GB/two-worker tests ran. |
+
+Next blocking fact is the actual inventory. No test, install, project CLI, or native timing has executed. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.

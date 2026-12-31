@@ -4,19 +4,19 @@
 
 | Field | Current value |
 | --- | --- |
-| Plan revision | 0.21, 2026-12-31; starts from verified main 2b2d613ac4090854ce37b6dec45bf18c7ff07212. |
-| Authorized now | User-authorized D0 design amendment: independently maintained private/proprietary adapters and outward-facing communication. Design and documentation only; report before S0. |
-| Implementation authority | D0 design acceptance retained, affected design selectively reopened and reviewed under r0.21. S0 and implementation require a new execution instruction and ordered receiving gate. |
+| Plan revision | 0.22, 2026-12-31; starts from verified main 4a7bfe2ca062f1491d4cb8f254ad71f9f49381a5. |
+| Authorized now | User authorized S0 continuation after r0.21. Bounded upstream-only preparation, inventory and selected native qualification; no project implementation before S0 passes. |
+| Implementation authority | D0 design acceptance retained at r0.21. S0 authorized and started; S1 implementation is not authorized or unblocked at this checkpoint. |
 | Target | Initial qualification unchanged: native Darwin/ARM64 A18 Pro MacBook Neo, 8 GB, at least two normal workers. Free hosted portable CI complements, never replaces physical Mac qualification. |
-| Completed in this revision | Reviewed [separate-module extension design](interfaces.md#independently-maintained-private-adapters), public build-time composition/qualification surface, [R61](spec.md#stable-requirement-by-requirement-trace), [PA-01–06](testing.md#private-adapter-qualification-designs) and receiving checks in S1–S4/S6; README and contribution documents advertise design and limits. Prior 60 requirements, 93 cases, 53 numbered exits, v1 schema/examples and all empirical limits preserved; six additional cases, one additional requirement. |
+| Completed in this revision | Prepared [S0 first native handoff](macos.md#s0-first-native-handoff-prepared-not-run): verified prior source pins and Go published Darwin archive digest, inspected selected upstream build paths and SBY default SMT trace-export dependency, specified a narrower witness-first probe, one read-only host inventory and ordered native probes. No host activation/install or native run. Existing 61 requirements, 99 test designs and 53 numbered exits unchanged. |
 | Design gate D0 | PASSED (reviewed design only). r0.20 acceptance retained except affected r0.21 design amendment reviewed and rebound in [receipt](review.md#revision-021-private-adapter-design-amendment). No actual proprietary/native/runtime support claim. |
 | Repository setup | Public canonical GitHub repository; setup/provenance history preserved below. |
 | Not yet demonstrated | Private-module build, reusable contract-test surface, native seam demonstration, native preflight and all implementation/Go/worker/SQLite/engine/replay/parser/caller tests, real measurements, hosted Actions and clean-install checks NOT_RUN. No company tool, training-effect or scientific advantage claim. |
 | Canonical project home | [bradpierce-ai-eda/rtl-counterexample-filter](https://github.com/bradpierce-ai-eda/rtl-counterexample-filter). This file owns current progress and next-action state. |
-| Next permitted action | Report r0.21 and stop. Await explicit user instruction before S0; reuse r0.20 source facts and verify H1–H7/native prerequisites under S0 bounds. No implementation until S0 gate. |
-| Stop boundary | No S0, installation, executable project code/harness/automation, CI, rented VM, paid service or private/uninspected RTL. |
+| Next permitted action | Receive actual Mac inventory using the single read-only block; reconcile exact native prerequisites and provide the bounded host-specific next commands. S0 is IN_PROGRESS, blocked on actual host evidence; S0-E1–E5 not passed. No implementation until S0 gate. |
+| Stop boundary | No S1, executable project code/harness/automation, CI, rented VM, paid service or private/uninspected RTL. Native installation/probes require inventory, verified source/build identities, resource bounds and actual host access. |
 
-Revision 0.21 is a narrowly reviewed amendment to the accepted r0.20 D0 baseline. No prototype implementation. The 53 original numbered exit lines are retained unchanged; the additive PA receiving obligations are explicit and mandatory for the claimed extension capability. A real proprietary adapter is not required to qualify the public build-time seam with existing open tools.
+Revision 0.22 is an S0 preparation checkpoint only. The accepted r0.21 D0 baseline, v1 schemas, 53 numbered exits and all additive PA obligations remain unchanged. The source-level SBY witness-path finding is not an empirical qualification or a selected native adapter; review affected decisions before implementation if the proposed probe forces a changed design.
 
 ## What completion should make possible
 
@@ -676,3 +676,8 @@ Starting main `dd5fa543db735251edbe0b5425a62c1fad32b2c9`. D0 actual candidate ou
 ### Revision 0.21 design amendment (2026-12-31)
 
 Private or proprietary adapters are an explicit product requirement (R61). Use importable thin contracts, build-time composition and reusable unchanged qualification suites. S1 verifies independent module/worker assembly, S2/S3 native compatibility, S4 native seam example, S6 clean published module and public claims. No dynamic plugins or proprietary dependencies for public build/CI. Later private qualification remains company-owned. [Review receipt](review.md#revision-021-private-adapter-design-amendment) binds changed documents; unchanged r0.20 schema, example data, native premises, existing tests and numbered exits remain authoritative. D0 design passes; no S0 or executable work undertaken.
+
+
+### Revision 0.22: S0 preparation checkpoint (2026-12-31)
+
+Starting verified main `4a7bfe2ca062f1491d4cb8f254ad71f9f49381a5`. User authorized S0; prepared [native handoff](macos.md#s0-first-native-handoff-prepared-not-run), Go published distribution checksum, upstream build/prerequisite evidence and explicit SBY ABC witness-export candidate with SMT conversion disabled by configuration. The pinned default can invoke an SMT solver for trace export; no silent new mandatory tool or claim that alternative trace is sufficient. The candidate is to be tested with independent original-source replay. Read-only inventory is first actual host action. All H1–H7 remain native unobserved; S0-E1–E5 pending. No native install, direct-stage execution, project code, executable harness, CI, actual two-worker operation or Mac measurement. Disposition remains in progress, not passed or stopped on technical failure. Next: actual Mac inventory and host-specific bounded follow-on. Preserve D0 design acceptance; no S1.
