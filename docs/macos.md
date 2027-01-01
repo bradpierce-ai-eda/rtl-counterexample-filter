@@ -1,6 +1,6 @@
 # Native 8 GB Mac setup and resource plan
 
-**Current status (2026-12-31):** S0 native upstream feasibility PASSED (see [receipt](../benchmarks/results/s0-2026-12-31-neo/README.md) and [tool lock](../tools/versions.lock)). Steps A–L below preserve the original prepared instructions and their actual scoped observations, not a to-do list to rerun. No rerun is needed for the original S0 receipt. The separate preimplementation supplement remains native PENDING; [independent Linux rehearsal](../benchmarks/results/s0-sim4-2026-12-31-linux/README.md) was positive. The next prepared fresh-Terminal command block is [Step M1](#step-m1-bounded-native-standalone-abc-build-prepared-not-executed). Clean native setup, real components, two workers, deadlines/cleanup and resource qualification belong to receiving slices; see [plan](plan.md). No project application is implemented yet.
+**Current status (2026-12-31):** S0 native upstream feasibility PASSED (see [receipt](../benchmarks/results/s0-2026-12-31-neo/README.md) and [tool lock](../tools/versions.lock)). Steps A–L below preserve the original prepared instructions and their actual scoped observations, not a to-do list to rerun. No rerun is needed for the original S0 receipt. The separate preimplementation supplement remains native PENDING; [independent Linux rehearsal](../benchmarks/results/s0-sim4-2026-12-31-linux/README.md) was positive and native M1 build/help PASSED. The next and only prepared fresh-Terminal command block to run is [Step M2](#step-m2-native-search-export-replay-and-baseline-controls). Clean native setup, real components, two workers, deadlines/cleanup and resource qualification belong to receiving slices; see [plan](plan.md). No project application is implemented yet.
 
 
 D0 resolution: the exact supported initial choices, mechanisms, test designs and empirical prerequisites are in [architecture](architecture.md), [specification](spec.md), [v1 identity/schema profile](json-formats.md#frozen-v1-wire-and-identity-profile) and [D0 evidence](d0-evidence.md). This brief retains the design obligations and alternatives; do not mistake an unselected option for an initial dependency or a design choice for qualification. The [plan](plan.md) owns authority.
@@ -1487,7 +1487,7 @@ Steps A–L are now recorded in the S0 evidence and closeout above. Mode-specifi
 
 ## Step M: separate ABC sim4 preimplementation qualification (planned)
 
-**Historical planning outline; not a Terminal command block.** The independent Linux rehearsal is now recorded, while the physical Neo supplement remains unexecuted. The original S0 acceptance and its A–L results remain valid at their scope. The source-reviewed candidate and native pass/stop criteria are in the [plan supplement](plan.md#s0-supplement-preimplementation-sim4-qualification) and [toolchain](toolchain.md#preimplementation-sim4-source-investigation). When authorized, prepare a fresh-Terminal self-contained reviewed command block per bounded stage, without relying on live shell variables or ambiguous copied output. No project harness or implementation. Stop at the receipt for review.
+**Historical planning outline; not a Terminal command block.** The independent Linux rehearsal is now recorded, while the physical Neo M1 build is complete and M2 witness qualification is pending. The original S0 acceptance and its A–L results remain valid at their scope. The source-reviewed candidate and native pass/stop criteria are in the [plan supplement](plan.md#s0-supplement-preimplementation-sim4-qualification) and [toolchain](toolchain.md#preimplementation-sim4-source-investigation). When authorized, prepare a fresh-Terminal self-contained reviewed command block per bounded stage, without relying on live shell variables or ambiguous copied output. No project harness or implementation. Stop at the receipt for review.
 
 - Stage exact standalone Berkeley ABC commit `f53b0162cdf382f6e504949431fb3a4b3503427e` as a new source directory (e.g. `$root/src/abc-f53b0162`), separate build directory and private executable under `$root/eda/abc-f53b0162/bin/abc`. Choose/review exact compiler and Make options after checking the pinned build recipe; never repoint `yosys-abc`, modify source, alter the SBY prefix, add experimental binary to the global PATH or change global settings. Record baseline hashes against the observed lock before and after, check clean exact source and matching native architecture, version/linkage/build provenance, and rerun baseline tiny T2/T4 controls.
 - Review a serial build (one job) with explicit bounded external timeout, disk headroom/pressure checks, process cleanup and stop on repeated fault/unsupported source. Separate build/setup from per-job costs; no simultaneous heavy work. Use exact selected paths, current host inventory and practical limits, no blind retry.
@@ -1496,7 +1496,7 @@ Steps A–L are now recorded in the S0 evidence and closeout above. Mode-specifi
 
 ### Step M1: bounded native standalone ABC build (prepared, not executed)
 
-Do not run until the independent rehearsal receipt has been reviewed and the native step is requested. This fresh-Terminal block checks the existing exact baseline, builds only a new standalone binary, and stops for review. Allow up to 45 minutes for the serial build; stop with Control-C if Activity Monitor reports sustained yellow/red memory pressure, the machine becomes unresponsive, or free space approaches 5 GiB. No other heavy builds. The build timeout is a wall bound, not a memory sandbox. If the block stops, retain the logs and report; do not blindly retry or delete existing files.
+**HISTORICAL: M1 executed successfully, do not rerun.** This fresh-Terminal block checks the existing exact baseline, builds only a new standalone binary, and stops for review. Allow up to 45 minutes for the serial build; stop with Control-C if Activity Monitor reports sustained yellow/red memory pressure, the machine becomes unresponsive, or free space approaches 5 GiB. No other heavy builds. The build timeout is a wall bound, not a memory sandbox. If the block stops, retain the logs and report; do not blindly retry or delete existing files.
 
 ```bash
 /bin/bash <<'RTLCF_M1'
@@ -1607,4 +1607,624 @@ RTLCF_M1
 ```
 
 
-M2 follows only after review of actual M1 receipt and standalone binary hash. Repeat the inspected Linux fixtures, exact named AIG map and pure/combined/negative controls using the observed native Yosys and Icarus. Recreate actual T2/T4 baseline smoke with pinned binaries after the experiment; report independent replay and resource/cleanup evidence, not merely help or status. No EQY installation, no project implementation.
+**Actual M1 receipt (2026-12-31 Pacific): PASS, native standalone build and actual help only.** The operator reported successful serial build from clean exact upstream commit `f53b0162cdf382f6e504949431fb3a4b3503427e` with GNU Make 4.4.1 and Apple clang 21.0.0 (clang-2100.1.1.101), `OPTFLAGS=-O1` and the reviewed build options above. Standalone Mach-O arm64 ABC 1.01 (compiled Dec 31 2026 22:39:00); SHA-256 `305db6376ed5bd8d43c3540dd0c3ccf59b7bf1be3e91d66975cb73f29ffa7163` for both built and installed copies. Linkage: libSystem.B 1356.0.0 and libc++.1 2100.43.0. No global PATH or baseline change. All six original executable checksums matched before build, after build and after help; exact clean sources checked, no matching build processes in pre-install snapshot. Upstream compiler emitted unused-variable warnings, not source edits or build errors.
+
+| Observation | Actual M1 result |
+| --- | --- |
+| Serial build elapsed / user / system | 295.95 / 259.26 / 27.48 seconds |
+| Maximum reported direct RSS | 971,685,888 bytes (~927 MiB); no reported swaps |
+| System-wide memory free percentage, snapshots | 55% before; 49% after |
+| Available disk, KiB | 62,324,152 before; 62,171,804 after |
+| Source / build / installed executable directory | 76 / 97 / 36 MiB, displayed rounded |
+| Actual standalone `&sim4 -h` | rc=0; rarity simulation with bounded search from reachable states; returns SAT with replayed trace or undecided |
+
+Native help exposes `-T 60 -F 128 -W 64 -B 16 -C 1000 -M 512 -N 1 -R 0` defaults, CaDiCaL by default, gate/rare-state/relation targets and symbolic input pattern reuse enabled, progress and suppression toggles. This is actual feature availability, not actual witness export, legal original replay, or resource qualification for two workers. No comparative EQY, project code, or production adapter selection.
+
+### Step M2: native search, export, replay and baseline controls
+
+**Copy only the entire single Bash block below (from `/bin/bash` through the final `RTLCF_M2` line).** It works in a fresh Terminal, uses the exact observed standalone binary plus preserved baseline, and creates fresh small temporary directories. No installation, source edits, or persistent configuration changes. Each search/preparation/replay command is individually externally bounded (normally 5+2s, baseline SBY 28+2s); run serially. Allow a few minutes if necessary. If the block stops, return the output and do not blind-retry. Stop with Control-C on sustained yellow/red memory pressure or unresponsiveness. Direct RSS and process snapshots are not aggregate hard containment. The inline Python is a disposable fixture-specific cross-check of named raw bits, input-map completeness, zero initial AIG state and converter display, not part of the user-facing Go product.
+
+The original expected pure easy mismatch is a=1111; matching and fixed easy/rare misses must not report a mismatch. Rare legal prefix: reset/d=0, then d=a73, then d=5c9 with reset low (reference q=1, candidate q=0 after the third edge); a fourth raw frame observes the mismatch, with no extra replay edge. Both combined seeds and ordinary bmc3 are predeclared expected hits for this tiny trial; rare pure may be a hit or undecided. The checked actual AIG constraint must be explicitly refused, not stripped. Actual witnesses are replayed in separate original-source contexts and checked against predeclared output observations. Finally smoke the prior baseline T2 direct SAT/matching control and T4 real sequential SBY/ABC witness/export and fixed independent original replay. These are deliberately tiny capability checks, not matched end-to-end comparative performance or proof. Native M2 remains NOT_RUN until actual receipt. The portable subset of this block (fixture preparation, all seven search trials, strict trace checks, original replay and T2 SAT) was rerun successfully with the independent Linux rehearsal binaries, not native ones; M2's complete Bash syntax checked, Mac-specific identity/process/timing gates and historical T4 probe await physical execution.
+
+```bash
+/bin/bash <<'RTLCF_M2'
+set -euo pipefail
+umask 077
+root="$HOME/.local/rtl-counterexample-filter"
+prefix="$root/eda/yosys-0.59.1"
+base="$prefix/bin"
+venv="$root/venvs/sby-0.59"
+abc="$root/eda/abc-f53b0162/bin/abc"
+ivl=/opt/homebrew/opt/icarus-verilog/bin
+limiter=/opt/homebrew/bin/gtimeout
+unset PYTHONPATH PYTHONHOME VIRTUAL_ENV
+export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 LC_ALL=C
+export PATH="$venv/bin:$base:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+test "$(uname -m)" = arm64
+test "$(sysctl -n hw.memsize)" = 8589934592
+test -x "$limiter"
+"$venv/bin/python3" -I -B -c 'import importlib.metadata as m; assert m.version("click") == "8.1.8"'
+check_source() {
+  test "$(git -C "$1" rev-parse HEAD)" = "$2"
+  test -z "$(git -C "$1" status --porcelain --untracked-files=all --ignored=matching)"
+}
+check_baseline() {
+  printf '%s  %s\n' \
+    2e643a79eea3292dd0a432ca5af97ddc7ffb6e4e72985bba71ccbf8607f8e6f4 "$base/yosys" \
+    b6f773cf04587df9ccf7862e551463ed552e21885a844810f69f663b4f8b14b8 "$base/yosys-abc" \
+    7ae2a7eb64ff9e0cd0fd18640e79c6e1de50b5c78343284eb23f9adec433b229 "$base/yosys-witness" \
+    b958c8c8ce668e233ded55035c4a1b6e9f004ae0aca154db9d334eeac5fa6547 "$base/sby" \
+    9ef7463c91ae7045fe1a1f93e9a9a57c37bde96b9501ed962e4acad5a923011a "$ivl/iverilog" \
+    b5887b691e5ddacedeb05719e07803b853a8ed98328f540f066179021ec20e6d "$ivl/vvp" |
+    /usr/bin/shasum -a 256 -c -
+  check_source "$root/src/yosys-0.59.1" 26b51148a80ea546481cf4f0516be97e4ba251cc
+  check_source "$root/src/yosys-0.59.1/abc" 1c5ed1ce378cc04beac30bb31abc4c37c8467042
+  check_source "$root/src/yosys-0.59.1/libs/cxxopts" 4bf61f08697b110d9e3991864650a405b3dd515d
+  check_source "$root/src/sby-0.59" 11fd202f4cb09dad1d83840d0da584abbd3d7324
+}
+check_space() {
+  df -Pk "$root"
+  test "$(df -Pk "$root" | awk 'NR==2 {print $4}')" -ge 5242880
+}
+check_identity() {
+  check_baseline
+  check_source "$root/src/abc-f53b0162" f53b0162cdf382f6e504949431fb3a4b3503427e
+  printf '%s  %s\n' 305db6376ed5bd8d43c3540dd0c3ccf59b7bf1be3e91d66975cb73f29ffa7163 "$abc" |
+    /usr/bin/shasum -a 256 -c -
+}
+check_remaining() {
+  local remaining
+  remaining="$(ps -axo pid,ppid,pgid,comm,args | awk -v root="$root" '$4 !~ /(^|\/)(awk|ps)$/ && ($4 ~ /(^|\/)(abc|yosys|yosys-abc|sby|yosys-witness|iverilog|ivl|ivlpp|vvp|gtimeout)$/ || (index($0,root) && $0 ~ /\/(sby|yosys-witness|yosys-abc|yosys|abc)( |$)/)) {print}')"
+  test -z "$remaining" || { printf 'Remaining matching processes; stop:\n%s\n' "$remaining"; return 1; }
+}
+check_identity
+check_space
+/usr/bin/memory_pressure -Q
+check_remaining
+probe="$(mktemp -d "${TMPDIR:-/tmp}/rtlcf-m2.XXXXXX")"
+cd "$probe"
+printf 'Probe files retained at %s\n' "$probe"
+run_stage() {
+  local label="$1" bound="$2" expected="$3" rc=0
+  shift 3
+  printf '\n== %s ==\n' "$label"
+  "$limiter" --kill-after=2s "$bound" /usr/bin/time -l "$@" >"$label.out" 2>"$label.time" || rc=$?
+  printf 'External exit status: %s\n' "$rc"
+  grep -E '(^[[:space:]]*[0-9.]+ real|maximum resident set size|peak memory footprint|[[:space:]]swaps$)' "$label.time" || :
+  case ",$expected," in
+    *,"$rc",*) ;;
+    *) tail -40 "$label.out" "$label.time"; return 1 ;;
+  esac
+  check_remaining
+}
+run_stage standalone-version 5s 0 "$abc" -c version
+cat standalone-version.out
+run_stage standalone-help 5s 0 "$abc" -c '&sim4 -h'
+cat standalone-help.out
+grep -q 'rarity simulation with bounded search' standalone-help.out
+mkdir -p easy/{reference,candidate} match/{reference,candidate} rare/{reference,candidate} constraint
+cat > easy/reference/dut.sv <<'RTL'
+module dut(input [3:0] a, output y);
+  assign y = &a;
+endmodule
+RTL
+cat > easy/candidate/dut.sv <<'RTL'
+module dut(input [3:0] a, output y);
+  assign y = 1'b0;
+endmodule
+RTL
+cat > easy/trusted_tb.sv <<'RTL'
+`timescale 1ns/1ps
+module trusted_tb;
+  reg [3:0] a;
+  wire y;
+  dut u(.a(a), .y(y));
+  initial begin
+    if (!$value$plusargs("a=%b",a)) $fatal(1,"missing stimulus");
+    #2;
+    $display("a=%b y=%b",a,y);
+    $display("DONE");
+    $finish;
+  end
+endmodule
+RTL
+cat > match/reference/dut.sv <<'RTL'
+module dut(input [3:0] a, output y);
+  assign y = &a;
+endmodule
+RTL
+cat > match/candidate/dut.sv <<'RTL'
+module dut(input [3:0] a, output y);
+  assign y = &a;
+endmodule
+RTL
+cat > match/trusted_tb.sv <<'RTL'
+`timescale 1ns/1ps
+module trusted_tb;
+  reg [3:0] a;
+  wire y;
+  dut u(.a(a), .y(y));
+  initial begin
+    if (!$value$plusargs("a=%b",a)) $fatal(1,"missing stimulus");
+    #2;
+    $display("a=%b y=%b",a,y);
+    $display("DONE");
+    $finish;
+  end
+endmodule
+RTL
+cat > rare/reference/dut.sv <<'RTL'
+module dut(input clk, rst, input [11:0] d, output reg q = 1'b0);
+  reg seen = 1'b0;
+  always @(posedge clk) begin
+    if (rst) begin
+      seen <= 1'b0;
+      q <= 1'b0;
+    end else begin
+      seen <= (d == 12'ha73);
+      q <= seen && (d == 12'h5c9);
+    end
+  end
+endmodule
+RTL
+cat > rare/candidate/dut.sv <<'RTL'
+module dut(input clk, rst, input [11:0] d, output reg q = 1'b0);
+  always @(posedge clk) q <= 1'b0;
+endmodule
+RTL
+cat > rare/trusted_tb.sv <<'RTL'
+`timescale 1ns/1ps
+module trusted_tb;
+  reg clk = 0, rst;
+  reg [11:0] d;
+  reg [12:0] x0,x1,x2;
+  wire q;
+  dut u(.clk(clk), .rst(rst), .d(d), .q(q));
+  task tick(input integer i, input [12:0] stimulus);
+    begin
+      {rst,d}=stimulus;
+      #2 clk=1; #1;
+      $display("step=%0d rst=%b d=%b q=%b",i,rst,d,q);
+      #2 clk=0; #5;
+    end
+  endtask
+  initial begin
+    if (!$value$plusargs("s0=%b",x0)) $fatal(1,"missing s0");
+    if (!$value$plusargs("s1=%b",x1)) $fatal(1,"missing s1");
+    if (!$value$plusargs("s2=%b",x2)) $fatal(1,"missing s2");
+    tick(0,x0); tick(1,x1); tick(2,x2);
+    $display("DONE");
+    $finish;
+  end
+endmodule
+RTL
+cat > rare/monitor.sv <<'RTL'
+module search_top(input clk, rst, input [11:0] d, output bad);
+  wire ref_q, cand_q;
+  gold g(.clk(clk), .rst(rst), .d(d), .q(ref_q));
+  gate c(.clk(clk), .rst(rst), .d(d), .q(cand_q));
+  reg [2:0] phase = 3'd0;
+  always @(posedge clk)
+    case (phase)
+      0: phase <= (rst && d == 0) ? 3'd1 : 3'd4;
+      1: phase <= !rst ? 3'd2 : 3'd4;
+      2: phase <= !rst ? 3'd3 : 3'd4;
+      default: phase <= 3'd4;
+    endcase
+  assign bad = (phase == 3'd3) && (ref_q ^ cand_q);
+endmodule
+RTL
+cat > constraint/constraint.sv <<'RTL'
+module conflict(input a);
+  always @* begin
+    assume (!a);
+    assert (!a);
+  end
+endmodule
+RTL
+cat > fixtures.sha256 <<'HASHES'
+9f86bbe7fef2113feb49b6f3f73329d47ac0be32fcdd14e35c0dd8a90b88ee7b  easy/reference/dut.sv
+39d1ce066d73026c8a162997176e08d8384fbb89b50ba0c480875d252bb8e735  easy/candidate/dut.sv
+fcbc9bfc854f56ee28e24e9126309b7279e2bf2392d19c124e3b595ebc032043  easy/trusted_tb.sv
+9f86bbe7fef2113feb49b6f3f73329d47ac0be32fcdd14e35c0dd8a90b88ee7b  match/reference/dut.sv
+9f86bbe7fef2113feb49b6f3f73329d47ac0be32fcdd14e35c0dd8a90b88ee7b  match/candidate/dut.sv
+fcbc9bfc854f56ee28e24e9126309b7279e2bf2392d19c124e3b595ebc032043  match/trusted_tb.sv
+3108199a992c33a43d00f0928e9cd864d1bb798215784ef7e9b54f0bbd2c2de2  rare/reference/dut.sv
+c8e0068f6dfbcfacf399a94cec67309fe865cc7fde098e790d2ccfe1f2a98f5c  rare/candidate/dut.sv
+bf353d205c08ec3bc661e65dbeca6ee9b3e021c259c83295032488ad5ad8ac8a  rare/trusted_tb.sv
+eb2398efc31b2f11205a1fcfeb28135047ddc15a56a39c2e8011d45a3eead0da  rare/monitor.sv
+6d975776de774aefcb03b0f225fa50f1417ac2e0c11a4e94304df0dc34ba4fda  constraint/constraint.sv
+HASHES
+# A tiny fixture-specific independent map/trace check, not the proposed Go decoder.
+cat > check.py <<'PY'
+import json, re, sys
+from pathlib import Path
+kind, action = sys.argv[1:]
+m = json.loads(Path("model.ywa").read_text())
+assert m["version"] == "Yosys Witness Aiger map"
+assert not m["seqs"] and not m["inits"]
+expected = {
+    "easy": (4,0,1,0,0), "match": (4,0,1,0,0),
+    "rare": (14,5,1,0,0), "constraint": (1,0,0,1,1),
+}[kind]
+n,l,o,b,c = expected
+assert (m["input_count"],m["latch_count"]) == (n,l)
+bits = {(tuple(x["path"]),x["offset"]): x["input"] for x in m["inputs"]}
+assert len(bits) == len(m["inputs"]) == n
+assert sorted(bits.values()) == list(range(n))
+def key(name, i=0):
+    return (("\\"+name,),i)
+keys = ([key("clk"),key("rst")]+[key("d",i) for i in range(12)] if kind == "rare"
+        else [key("a")] if kind == "constraint" else [key("in_a",i) for i in range(4)])
+assert set(bits) == set(keys)
+assert m["clocks"] == ([{"edge":"posedge","input":bits[key("clk")],"offset":0,"path":["\\clk"]}] if kind == "rare" else [])
+assert (len(m["asserts"]),len(m["assumes"])) == (b,c)
+if action == "model":
+    for name, magic in [("model.aig",b"aig"),("model.aag",b"aag")]:
+        with open(name,"rb") as f:
+            header=f.readline().split()
+            assert header[0] == magic
+            dims=list(map(int,header[1:]))
+            assert 5 <= len(dims) <= 9
+            dims += [0]*(9-len(dims))
+            _,ni,nl,no,_,nb,nc,nj,nf=dims
+            assert (ni,nl,no,nb,nc,nj,nf)==(n,l,o,b,c,0,0)
+            if magic==b"aag":
+                for _ in range(n): f.readline()
+            for _ in range(l):
+                row=f.readline().split()
+                width=2 if magic==b"aag" else 1
+                assert len(row)==width or (len(row)==width+1 and row[-1]==b"0")
+            print(name, b" ".join(header).decode())
+    print("Checked complete named AIG input map and initialization.")
+else:
+    assert kind in ("easy","rare")
+    raw=Path("trace.aiw").read_bytes()
+    rows=raw.decode("ascii").split("\n")
+    assert rows[-2:]==["# DONE",""]
+    assert rows[0]=="0"*l
+    frames=rows[1:-2]
+    assert len(frames)==(4 if kind=="rare" else 1)
+    assert all(len(r)==n and set(r)<=set("01") for r in frames)
+    observed={}
+    for match in re.finditer(r"^\s+#(\d+) (\w+)\[([0-9:]+)\] = ([01]+)$",Path("display.out").read_text(),re.M):
+        step,name,indices,value=match.groups()
+        label=(int(step),name,indices)
+        assert label not in observed
+        observed[label]=value
+    want={}
+    stimulus=[]
+    for t,row in enumerate(frames):
+        value=lambda name,width: "".join(row[bits[key(name,i)]] for i in reversed(range(width)))
+        if kind=="easy":
+            a=value("in_a",4)
+            want[t,"in_a","3:0"]=a
+            stimulus.append(a)
+        else:
+            clk,rst,d=value("clk",1),value("rst",1),value("d",12)
+            want[t,"clk","0"]=clk
+            want[t,"rst","0"]=rst
+            want[t,"d","11:0"]=d
+            if t<3: stimulus.append(rst+d)
+    assert observed==want
+    if kind=="easy":
+        assert stimulus==["1111"]
+    else:
+        assert stimulus==["1000000000000","0101001110011","0010111001001"]
+        assert "posedge clk[0]" in Path("display.out").read_text()
+    Path("stimulus.txt").write_text("\n".join(stimulus)+"\n")
+    print("Checked complete exported trace against named converter output:",stimulus)
+PY
+printf '\n== Fixture hashes ==\n'
+/usr/bin/shasum -a 256 -c fixtures.sha256
+prep='hierarchy -check -top dut; proc; flatten; opt_clean'
+aig='opt; techmap; opt; dffunmap; aigmap; opt_clean; check -assert; write_rtlil pre-aig.il; write_aiger -zinit -symbols -map model.map -ywmap model.ywa model.aig; write_aiger -zinit -ascii -symbols model.aag'
+for kind in easy match rare; do
+  (
+    cd "$kind"
+    for side in reference candidate; do
+      (
+        cd "$side"
+        if [ "$side" = reference ]; then name=gold; else name=gate; fi
+        run_stage prepare 5s 0 "$base/yosys" -Q -T -p "read_verilog -sv dut.sv; $prep; rename dut $name; write_rtlil model.il"
+      )
+    done
+    load='read_rtlil reference/model.il; read_rtlil candidate/model.il'
+    if [ "$kind" = rare ]; then
+      compose='read_verilog -sv monitor.sv; hierarchy -check -top search_top; proc; flatten'
+    else
+      compose='miter -equiv -flatten gold gate search_top; hierarchy -check -top search_top'
+    fi
+    run_stage export 5s 0 "$base/yosys" -Q -T -p "$load; $compose; $aig"
+    "$venv/bin/python3" -I -B ../check.py "$kind" model
+    /usr/bin/shasum -a 256 reference/model.il candidate/model.il model.aig model.aag model.ywa model.map
+    cat model.ywa
+  )
+done
+(
+  cd constraint
+  run_stage export 5s 0 "$base/yosys" -Q -T -p 'read_verilog -formal constraint.sv; prep -top conflict; chformal -lower; techmap; aigmap; opt_clean; write_aiger -zinit -symbols -ywmap model.ywa model.aig; write_aiger -zinit -ascii -symbols model.aag'
+  "$venv/bin/python3" -I -B ../check.py constraint model
+  /usr/bin/shasum -a 256 model.aig model.aag model.ywa
+  cat model.ywa
+)
+# Replay each original in a fresh separate compilation directory.
+replay() {
+  local kind="$1" tag="$2" input="$3" side expected case_dir="$probe/$1"
+  shift 3
+  for side in reference candidate; do
+    (
+      mkdir "$tag-$side"
+      cd "$tag-$side"
+      cp "$case_dir/$side/dut.sv" "$case_dir/trusted_tb.sv" .
+      run_stage compile 5s 0 "$ivl/iverilog" -g2012 -s trusted_tb -o replay.vvp dut.sv trusted_tb.sv
+      if [ "$kind" = rare ]; then
+        local s0 s1 s2 q
+        s0=$(sed -n '1p' "$input"); s1=$(sed -n '2p' "$input"); s2=$(sed -n '3p' "$input")
+        q=0
+        if [ "$side" = reference ] && [ "$s2" = 0010111001001 ]; then q=1; fi
+        printf '%s\n' "step=0 rst=${s0:0:1} d=${s0:1} q=0" "step=1 rst=${s1:0:1} d=${s1:1} q=0" "step=2 rst=${s2:0:1} d=${s2:1} q=$q" DONE > expected.txt
+        run_stage simulate 5s 0 "$ivl/vvp" replay.vvp "+s0=$s0" "+s1=$s1" "+s2=$s2"
+      else
+        local a
+        a=$(cat "$input")
+        expected=0
+        if [ "$a" = 1111 ] && { [ "$side" = reference ] || [ "$kind" = match ]; }; then expected=1; fi
+        printf '%s\n' "a=$a y=$expected" DONE > expected.txt
+        run_stage simulate 5s 0 "$ivl/vvp" replay.vvp "+a=$a"
+      fi
+      cat simulate.out
+      # Icarus may print its own $finish location; no other extra output accepted.
+      sed -E '/^trusted_tb\.sv:[0-9]+: \$finish called at [0-9]+ \([^)]*\)$/d' simulate.out > observed.txt
+      cmp expected.txt observed.txt
+      test -z "$(cat simulate.time | grep -Ei 'error|fatal|warning' || :)"
+    )
+  done
+}
+printf '1110\n' > "$probe/easy-miss.txt"
+printf '1111\n' > "$probe/match-input.txt"
+printf '%s\n' 1000000000000 0101001110011 0010111001000 > "$probe/rare-miss.txt"
+replay easy fixed-easy-miss "$probe/easy-miss.txt"
+replay match fixed-match "$probe/match-input.txt"
+replay rare fixed-rare-miss "$probe/rare-miss.txt"
+profile() {
+  local name="$1" kind="$2" expect="$3" command="$4"
+  (
+    mkdir "$name"; cd "$name"
+    cp "$probe/$kind/model.aig" "$probe/$kind/model.ywa" .
+    /usr/bin/shasum -a 256 model.aig model.ywa > input.sha256
+    printf '\n== Profile %s ==\n%s\n' "$name" "$command"
+    local engine_rc=0
+    if [ "$expect" = refused ]; then engine_rc=0,1; fi
+    run_stage engine 5s "$engine_rc" "$abc" -c "$command"
+    cat engine.out
+    /usr/bin/shasum -a 256 -c input.sha256
+    if [ "$expect" = refused ]; then
+      grep -q 'c=1' engine.out
+      grep -qF 'requires a plain AIG with zero initial states and no constraints or boxes' engine.out engine.time
+      test ! -e trace.aiw
+    elif [ "$expect" = undecided ] || { [ "$expect" = optional ] && [ ! -e trace.aiw ]; }; then
+      grep -q 'is UNDECIDED' engine.out
+      test ! -e trace.aiw
+      echo 'No witness; undecided, NOT equivalent.'
+    else
+      if [ "$expect" = bmc3 ]; then
+        grep -q 'was asserted in frame 3' engine.out
+      else
+        grep -q 'is SATISFIABLE (solved by sim4)' engine.out
+      fi
+      test -s trace.aiw
+      /usr/bin/shasum -a 256 trace.aiw
+      cat trace.aiw
+      run_stage convert 5s 0 "$base/yosys-witness" aiw2yw trace.aiw model.ywa trace.yw
+      run_stage display 5s 0 "$base/yosys-witness" display trace.yw
+      /usr/bin/shasum -a 256 trace.yw
+      cat display.out
+      "$venv/bin/python3" -I -B "$probe/check.py" "$kind" witness
+      replay "$kind" witness "$PWD/stimulus.txt"
+      echo 'Complete original-RTL replay confirmed mismatch.'
+    fi
+    du -sk .
+  )
+}
+load='read_aiger model.aig; print_stats; &get; &ps;'
+pure='&sim4 -T 2 -F 4 -W 1 -B 0 -C 100 -M 32 -N 7 -R 1 -v; write_cex -a trace.aiw'
+combined='&sim4 -T 3 -F 4 -W 1 -B 8 -C 100 -M 32'
+profile easy-pure easy hit "$load $pure"
+profile rare-pure rare optional "$load $pure"
+profile rare-combined rare hit "$load $combined -N 7 -R 2 -v; write_cex -a trace.aiw"
+profile rare-combined-seed19 rare hit "$load $combined -N 19 -R 2 -v; write_cex -a trace.aiw"
+profile match-combined match undecided "$load &sim4 -T 2 -F 4 -W 1 -B 8 -C 100 -M 32 -N 7 -R 1 -v; write_cex -a trace.aiw"
+profile constraint-refused constraint refused '&read model.aig; &ps; &sim4 -T 2 -F 4 -W 1 -B 8 -C 100 -M 32 -N 7 -R 1 -v; write_cex -a trace.aiw'
+profile rare-bmc3 rare bmc3 'read_aiger model.aig; print_stats; bmc3 -F 4 -v; write_cex -a trace.aiw'
+printf '\n== Preserved baseline direct SAT (T2) ==\n'
+for kind in easy match; do
+  (
+    cd "$kind"
+    run_stage baseline-sat 5s 0 "$base/yosys" -Q -T -p 'read_rtlil reference/model.il; read_rtlil candidate/model.il; miter -equiv -flatten gold gate compare; hierarchy -check -top compare; opt_clean; sat -timeout 3 -set trigger 1 -show in_a -dump_json sat.json'
+    tail -25 baseline-sat.out
+    if [ "$kind" = easy ]; then
+      grep -qF 'SAT solving finished - model found:' baseline-sat.out
+      cat sat.json
+      "$venv/bin/python3" -I -B -c 'import json; s=json.load(open("sat.json"))["signal"]; assert len(s)==1 and s[0]["name"]=="in_a" and s[0]["data"]==["1111",""]; print("Baseline T2 input matches independently replayed witness.")'
+    else
+      grep -qF 'SAT solving finished - no model found.' baseline-sat.out
+      test ! -e sat.json
+    fi
+  )
+done
+printf '\n== Preserved baseline SBY/ABC T4 ==\n'
+(
+  set -e
+  set -o pipefail
+  test "$(uname -m)" = arm64
+  root="$HOME/.local/rtl-counterexample-filter"
+  prefix="$root/eda/yosys-0.59.1"
+  venv="$root/venvs/sby-0.59"
+  icarus=/opt/homebrew/opt/icarus-verilog/bin
+  limiter=/opt/homebrew/bin/gtimeout
+  unset PYTHONPATH PYTHONHOME VIRTUAL_ENV
+  export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
+  export PATH="$venv/bin:$prefix/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+  printf '%s  %s\n' \
+    2e643a79eea3292dd0a432ca5af97ddc7ffb6e4e72985bba71ccbf8607f8e6f4 "$prefix/bin/yosys" \
+    b6f773cf04587df9ccf7862e551463ed552e21885a844810f69f663b4f8b14b8 "$prefix/bin/yosys-abc" \
+    7ae2a7eb64ff9e0cd0fd18640e79c6e1de50b5c78343284eb23f9adec433b229 "$prefix/bin/yosys-witness" \
+    b958c8c8ce668e233ded55035c4a1b6e9f004ae0aca154db9d334eeac5fa6547 "$prefix/bin/sby" \
+    9ef7463c91ae7045fe1a1f93e9a9a57c37bde96b9501ed962e4acad5a923011a "$icarus/iverilog" \
+    b5887b691e5ddacedeb05719e07803b853a8ed98328f540f066179021ec20e6d "$icarus/vvp" \
+    | /usr/bin/shasum -a 256 -c -
+  "$venv/bin/python3" -I -B -c 'import importlib.metadata as m; assert m.version("click") == "8.1.8"'
+  check_remaining() {
+    remaining="$(ps -axo pid,ppid,pgid,comm,args | /usr/bin/awk -v root="$root" '$4 !~ /(^|\/)(awk|ps)$/ && ($4 ~ /(^|\/)(yosys|yosys-abc|sby|yosys-witness|iverilog|ivl|ivlpp|vvp|gtimeout)$/ || (index($0, root) && $0 ~ /\/(sby|yosys-witness|yosys-abc|yosys)( |$)/)) {print}')"
+    if [ -n "$remaining" ]; then
+      printf 'Remaining matching processes; stop and inspect:\n%s\n' "$remaining"
+      return 1
+    fi
+  }
+  check_remaining
+  probe="$probe/baseline-t4"
+  mkdir "$probe"
+  cd "$probe"
+  printf 'Probe files retained at %s\n' "$probe"
+  mkdir reference candidate
+  printf '%s\n' \
+    'module dut(input clk, rst, input d, output reg q);' \
+    '  always @(posedge clk) if (rst) q<=0; else q<=d;' \
+    'endmodule' > reference/dut.sv
+  printf '%s\n' \
+    'module dut(input clk, rst, input d, output reg q);' \
+    '  always @(posedge clk) if (rst) q<=0; else q<=0;' \
+    'endmodule' > candidate/dut.sv
+  cat > trusted_tb.sv <<'EOF'
+`timescale 1ns/1ps
+module trusted_tb;
+  reg clk, rst, d;
+  wire q;
+  dut u(.clk(clk), .rst(rst), .d(d), .q(q));
+  initial begin
+    clk=0; rst=1; d=0;
+    #2 clk=1; #1;
+    $display("step=0 rst=%b d=%b q=%b",rst,d,q);
+    #2 clk=0; #5;
+    rst=0; d=$test$plusargs("one");
+    #2 clk=1; #1;
+    $display("step=1 rst=%b d=%b q=%b",rst,d,q);
+    #2 clk=0;
+    $display("DONE");
+  end
+endmodule
+EOF
+  /usr/bin/shasum -a 256 reference/dut.sv candidate/dut.sv trusted_tb.sv
+  cat reference/dut.sv candidate/dut.sv trusted_tb.sv
+  run_stage() {
+    label="$1"
+    shift
+    printf '\n== %s ==\n' "$label"
+    if "$limiter" --kill-after=2s 28s /usr/bin/time -l "$@" > "$label.out" 2> "$label.time"; then
+      grep -E '(^[[:space:]]*[0-9.]+ real|maximum resident set size|peak memory footprint|[[:space:]]swaps$)' "$label.time"
+    else
+      rc=$?
+      tail -n 50 "$label.out" "$label.time"
+      return "$rc"
+    fi
+    check_remaining
+  }
+  printf '\n== Independent original T4 replay and zero control ==\n'
+  for side in reference candidate; do
+    (
+      cd "$side"
+      run_stage compile "$icarus/iverilog" -g2012 -s trusted_tb -o sim.vvp dut.sv ../trusted_tb.sv
+      run_stage one "$icarus/vvp" sim.vvp +one
+      run_stage zero "$icarus/vvp" sim.vvp
+      cat one.out zero.out
+      if [ "$side" = reference ]; then
+        expected=1
+      else
+        expected=0
+      fi
+      printf '%s\n' 'step=0 rst=1 d=0 q=0' "step=1 rst=0 d=1 q=$expected" DONE > expected-one.txt
+      printf '%s\n' 'step=0 rst=1 d=0 q=0' 'step=1 rst=0 d=0 q=0' DONE > expected-zero.txt
+      cmp expected-one.txt one.out
+      cmp expected-zero.txt zero.out
+    )
+  done
+  printf 'Both original fixed-prefix simulations and all-zero controls matched.\n'
+
+  printf '\n== Sequential SBY/ABC witness probe ==\n'
+  cat > miter.sv <<'EOF'
+module miter(input clk, rst, d, output mismatch);
+  reg gold_q, gate_q;
+  reg [1:0] phase = 2'd0;
+  assign mismatch = gold_q ^ gate_q;
+  always @(posedge clk) begin
+    if (rst) begin gold_q <= 0; gate_q <= 0; end
+    else begin gold_q <= d; gate_q <= 0; end
+    if (phase < 2) phase <= phase + 2'd1;
+  end
+  always @* begin
+    if (phase == 0) begin assume(rst); assume(!d); end
+    else if (phase == 1) assume(!rst);
+    else begin
+      assume(!rst); assume(!d);
+      assert(!mismatch);
+    end
+  end
+endmodule
+EOF
+  printf '%s\n' \
+    '[options]' 'mode bmc' 'depth 4' 'timeout 25' 'append 0' 'vcd on' 'vcd_sim on' 'aigsmt none' \
+    '[engines]' 'abc bmc3' \
+    '[script]' 'read_verilog -formal miter.sv' 'prep -top miter' \
+    '[files]' 'miter.sv' > t4.sby
+  /usr/bin/shasum -a 256 miter.sv t4.sby
+  cat miter.sv t4.sby
+
+  rc=0
+  "$limiter" --kill-after=2s 28s /usr/bin/time -l "$prefix/bin/sby" -j 1 \
+    --yosys "$prefix/bin/yosys" --abc "$prefix/bin/yosys-abc" \
+    --witness "$prefix/bin/yosys-witness" -d run t4.sby > sby.out 2> sby.time || rc=$?
+  tail -n 100 sby.out
+  tail -n 35 sby.time
+  printf 'SBY external exit status: %s\n' "$rc"
+  check_remaining
+  if [ "$rc" -ne 2 ]; then
+    echo "Expected SBY property-failure status 2; stop and report."
+    exit 1
+  fi
+  cat run/status
+  grep -q '^FAIL 2 ' run/status
+  for f in run/engine_0/trace.aiw run/model/design_aiger.ywa run/engine_0/trace.yw run/engine_0/trace.vcd; do
+    test -s "$f"
+    /usr/bin/shasum -a 256 "$f"
+  done
+  printf '\n== Raw witness and converter display (not a verdict) ==\n'
+  cat run/engine_0/trace.aiw run/model/design_aiger.ywa run/engine_0/trace.yw
+  "$limiter" --kill-after=2s 28s "$prefix/bin/yosys-witness" display run/engine_0/trace.yw > witness-display.txt
+  cat witness-display.txt
+  grep -Fq '#0 rst[0] = 1' witness-display.txt
+  grep -Fq '#0 d[0] = 0' witness-display.txt
+  grep -Fq '#1 rst[0] = 0' witness-display.txt
+  grep -Fq '#1 d[0] = 1' witness-display.txt
+  grep -Fq '#2 rst[0] = 0' witness-display.txt
+  grep -Fq '#2 d[0] = 0' witness-display.txt
+  grep -Fq 'posedge clk[0]' witness-display.txt
+  cat run/engine_0/trace.vcd
+  check_remaining
+  du -sk .
+  printf 'Probe files retained at %s\n' "$probe"
+)
+cd "$probe"
+printf '\n== Final identity, source integrity and resource snapshot ==\n'
+check_identity
+check_remaining
+check_space
+/usr/bin/memory_pressure -Q
+/usr/bin/shasum -a 256 -c fixtures.sha256
+du -sk .
+printf 'Probe files retained at %s\n' "$probe"
+echo 'M2 commands completed; stop and report the receipt for review, not S1.'
+RTLCF_M2
+```
+
+Send the entire receipt, including any stopping error. No S1 implementation or EQY install follows automatically.
