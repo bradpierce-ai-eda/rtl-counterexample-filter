@@ -574,6 +574,131 @@ Use only the tiny fixed fixtures and actual selected Yosys binary. Each direct i
 
 Paste the result, including model tables, checkpoint and raw JSON, or the last relevant error. We will check the displayed model values against the independent oracle, not treat a successful command exit or an absent JSON file as correctness. This is partial H2/H3 evidence, not a qualified cache or production engine.
 
+### Step H: separately prepared original RTL pair and reused reference (prepared, not yet executed)
+
+**Actual Step G observation (2026-12-31): first direct Yosys SAT witness/checkpoint smoke passed.** Executable and original reference SHA-256 rechecked OK. The handwritten mismatch and identical-control fixture hashes independently recomputed from the printed text match the receipt. Reference RTLIL shows top `dut`, width-4 input port 1 `a` with default unsigned descending range, output port 2 `y` of width 1, `$reduce_and` A_WIDTH=4/Y_WIDTH=1/A_SIGNED=0, connections to the declared ports. Fresh and separately loaded evaluation both give a=1111 (15), y=1; a=1110 (14), y=0. This establishes a tiny round trip, not general range/sign or cache qualification.
+
+| Artifact | Actual SHA-256 |
+| --- | --- |
+| dut.sv | `114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14` |
+| miter.sv | `2018770d2e6ce6be346d6a51c939e21aadf03bd6d8653e2f1f86a59db7ce6fc2` |
+| control.sv | `5425dbdc2856f448b92bd879a8fde683250ada15dad7b9552fa09f22514d800e` |
+| ref.il | `0752ebd1f6add0fcdd37bd288ea0ae2d38a2feb7fc62164580df669429b46608` |
+| witness.json | `b3f4f6da04aca7dca46bad95df021ceb22228357f92876231d822ac9b72af540` |
+
+The SAT model gives a=1111, mismatch=1. Raw WaveJSON content as displayed (not the portable v1 witness; trailing wave symbols and empty data are tool encoding, not extra primary-input steps):
+
+```json
+{ "signal": [
+    { "name": "mismatch", "wave": "14" },
+    { "name": "a", "wave": "=4", "data": ["1111", ""] }
+  ],
+  "config": {
+    "hscale": 1.00
+  }
+}
+```
+
+The actual identical-control output is “SAT solving finished - no model found.” The command sequence's no-control-witness file check also passed. The earlier separate original Icarus observations at this same vector match the oracle (reference y=1, candidate y=0). This was a handwritten inspected miter, not yet a miter built from both originals, independent replay driven by exported evidence, or a product verdict.
+
+| Direct invocation | Displayed elapsed seconds | Reported maximum RSS (bytes) | Reported peak memory footprint (bytes) | Swaps |
+| --- | ---: | ---: | ---: | ---: |
+| Fresh prepare/evaluate | 0.00 | 11304960 | 3064192 | 0 |
+| Loaded evaluate | 0.00 | 10059776 | 2802048 | 0 |
+| Handwritten miter SAT | 0.00 | 11763712 | 3129728 | 0 |
+| Identical control SAT | 0.00 | 11796480 | 3129728 | 0 |
+
+48 KiB disposable disk; no matching remaining process reported by the snapshots. Elapsed 0.00 is at display resolution, not zero latency; RSS is not group peak. No speedup, comparison to EQY, capacity for two runtime workers or broad RTL support established.
+
+**Next** exercise separate Yosys compilation units using the exact same-named original reference/candidate from Step D, plus separately prepared same-source control. Prepare reference once and reuse its verified immutable RTLIL twice. The [pinned miter pass](https://github.com/YosysHQ/yosys/blob/26b51148a80ea546481cf4f0516be97e4ba251cc/passes/sat/miter.cc) checks name, widths and directions and supports `-equiv -make_outputs -flatten`; neither that check nor its generated port names proves general range/sign/X/schedule semantics. For these inspected unsigned two-state combinational fixtures, the explicit trusted binding is original a[3:0] to `in_a[3:0]`, original y to `gold_y` and `gate_y`, mismatch to `trigger`. The [rename pass](https://github.com/YosysHQ/yosys/blob/26b51148a80ea546481cf4f0516be97e4ba251cc/passes/cmds/rename.cc) allows distinct top module names before loading the other identical-name checkpoint. No cutpoints, X masking, assumptions, or proof goal. This builds the comparison from both actual lowered originals rather than restating their predicted expressions. The candidate differs exactly at 1111, required outputs 1 versus 0; the identical control has no mismatch. The reference bytes are rechecked against the previous observed generated hash, and the new control independently lowers the same exact source. Stop and inspect any different hash (do not assume semantically equivalent bytes).
+
+Same resource limits and snapshot caveats as Step G; one invocation at a time, no extra tools. The pre-existing Step D reference/candidate observations independently label the only possible vector for this fixture; this block deliberately does not parse unreviewed witness output into a simulation command or implement the project harness. Subsequent direct replay/export, nontrivial range mapping and actual reference reuse by two workers remain later checks.
+
+```sh
+(
+  set -e
+  set -o pipefail
+  test "$(uname -m)" = arm64
+  root="$HOME/.local/rtl-counterexample-filter"
+  yosys="$root/eda/yosys-0.59.1/bin/yosys"
+  limiter=/opt/homebrew/bin/gtimeout
+  printf '%s  %s\n' \
+    2e643a79eea3292dd0a432ca5af97ddc7ffb6e4e72985bba71ccbf8607f8e6f4 "$yosys" \
+    | /usr/bin/shasum -a 256 -c -
+  probe="$(mktemp -d "${TMPDIR:-/tmp}/rtlcf-t2-pair.XXXXXX")"
+  cd "$probe"
+  printf 'Probe files retained at %s\n' "$probe"
+  mkdir reference candidate control
+  printf '%s\n' 'module dut(input [3:0] a, output y); assign y = &a; endmodule' > reference/dut.sv
+  printf '%s\n' "module dut(input [3:0] a, output y); assign y = 1'b0; endmodule" > candidate/dut.sv
+  cp reference/dut.sv control/dut.sv
+  printf '%s  %s\n' \
+    114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14 reference/dut.sv \
+    d7d74aad6b7260552bee8a7e48418d61cc317283ea41ad44986657a602d20f8d candidate/dut.sv \
+    114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14 control/dut.sv \
+    | /usr/bin/shasum -a 256 -c -
+  /usr/bin/shasum -a 256 reference/dut.sv candidate/dut.sv control/dut.sv
+
+  check_remaining() {
+    remaining="$(ps -axo pid,ppid,pgid,comm | /usr/bin/awk '$4 ~ /(^|\/)(yosys|yosys-abc|gtimeout)$/ {print}')"
+    if [ -n "$remaining" ]; then
+      printf 'Remaining matching processes; stop and inspect:\n%s\n' "$remaining"
+      return 1
+    fi
+  }
+  check_remaining
+  run_yosys() {
+    name="$1"
+    workdir="$2"
+    script="$3"
+    printf '\n== %s ==\n' "$name"
+    if (cd "$workdir" && "$limiter" --kill-after=2s 28s /usr/bin/time -l "$yosys" -Q -p "$script") > "$probe/$name.log" 2>&1; then
+      grep -A 11 'SAT solving finished' "$probe/$name.log" || :
+      grep -E '(^[[:space:]]*[0-9.]+ real|maximum resident set size|peak memory footprint|[[:space:]]swaps$)' "$probe/$name.log"
+    else
+      rc=$?
+      tail -n 45 "$probe/$name.log"
+      printf 'Command exited %s; stop and inspect.\n' "$rc"
+      return "$rc"
+    fi
+    check_remaining
+  }
+
+  # Three separate elaborations of same-named modules.
+  for side in reference candidate control; do
+    run_yosys "prepare-$side" "$side" 'read_verilog -sv dut.sv; hierarchy -check -top dut; proc; flatten; opt_clean; write_rtlil model.il'
+  done
+  printf '\n== Prepared model hashes ==\n'
+  /usr/bin/shasum -a 256 reference/model.il candidate/model.il control/model.il
+  printf '%s  %s\n' \
+    0752ebd1f6add0fcdd37bd288ea0ae2d38a2feb7fc62164580df669429b46608 reference/model.il \
+    | /usr/bin/shasum -a 256 -c -
+  cmp reference/model.il control/model.il
+
+  run_yosys mismatch . 'read_rtlil reference/model.il; rename dut ref_dut; read_rtlil candidate/model.il; rename dut cand_dut; miter -equiv -make_outputs -flatten ref_dut cand_dut compare; hierarchy -check -top compare; opt_clean; write_rtlil mismatch-miter.il; sat -timeout 25 -set trigger 1 -show in_a -show gold_y -show gate_y -show trigger -dump_json mismatch-witness.json'
+  grep -qF 'SAT solving finished - model found:' mismatch.log
+  test -s mismatch-witness.json
+  printf '\n== Composed miter and raw witness ==\n'
+  /usr/bin/shasum -a 256 mismatch-miter.il mismatch-witness.json
+  cat mismatch-miter.il mismatch-witness.json
+
+  run_yosys identical . 'read_rtlil reference/model.il; rename dut ref_dut; read_rtlil control/model.il; rename dut cand_dut; miter -equiv -make_outputs -flatten ref_dut cand_dut compare; hierarchy -check -top compare; opt_clean; write_rtlil control-miter.il; sat -timeout 25 -set trigger 1 -show in_a -show gold_y -show gate_y -show trigger -dump_json control-witness.json'
+  grep -qF 'SAT solving finished - no model found.' identical.log
+  test ! -e control-witness.json
+  printf '\n== Prepared reference unchanged after both loads ==\n'
+  printf '%s  %s\n' \
+    0752ebd1f6add0fcdd37bd288ea0ae2d38a2feb7fc62164580df669429b46608 reference/model.il \
+    | /usr/bin/shasum -a 256 -c -
+  check_remaining
+  printf '\n== Probe disk use (KiB) ==\n'
+  du -sk .
+  printf 'Direct separate-source miter commands finished; inspect actual models and witness.\n'
+  printf 'Probe files retained at %s\n' "$probe"
+)
+```
+
+Paste the receipt including actual model tables, composed RTLIL and WaveJSON. On any failure or stopped command, retain the local files and report the error before trying again.
+
 ### Source checks completed before host access
 
 The release identities below are the accepted D0 pins, not the newest package-manager versions. On 2026-12-31 the official [Go downloads table](https://go.dev/dl/) listed go1.27.5 as the stable featured version; its Darwin ARM64 archive is `go1.27.5.darwin-arm64.tar.gz`, SHA-256 `fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0`. Recheck availability/security and the published exact checksum before fetching. An isolated user-local archive install avoids overwriting an existing Go installation or requiring sudo. Record actual checksum, executable architecture and effective version; a checksum copied from the release page is not a download verification.
@@ -637,4 +762,4 @@ The existing [H1–H7 and T1–T8](d0-evidence.md#bounded-s0-probes-not-executed
 | 5 | H5 time actual direct stages, comparison and baseline under matched budgets on the fixed varied set; record raw versus independently replayed witness, time/memory unknowns, absent comparators and missing future Go/IPC/store costs. H6 optional independent compiled-reference reuse only if justified; otherwise fresh compile. |
 | 6 | Decide FP-04 continue/review/stop from observed support and cost reserve, record exact verified pins in `tools/versions.lock` and sanitized bounded receipts under `benchmarks/results/<run-id>/`. Do not write a lock file with intended-only/unverified effective versions or claim all 8 GB/two-worker tests ran. |
 
-The initial host inventory, base prerequisites, exact Icarus installation, native T2 fixed-vector observations/direct timings, exact source staging and successful native Yosys/ABC build/install receipt are recorded (Steps B–G); next blocking fact is the actual direct Yosys checkpoint and SAT witness receipt. No search, project CLI or full native resource/semantic qualification yet. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
+The initial host inventory, native installations, T2 independent fixed-vector observations and direct Yosys checkpoint/handwritten-miter SAT witness receipt are recorded (Steps B–H); next blocking fact is actual separate-original composition and reference readback/reuse in two direct comparisons. No project CLI, SBY search, or full native resource/semantic qualification yet. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
