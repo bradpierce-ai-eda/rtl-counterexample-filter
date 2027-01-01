@@ -913,3 +913,18 @@ Scoped upstream source and packaging review starting main f57234995aa337a78e37a5
 | A passing fixed-vector simulation proves native filter readiness. | Actual observed smoke only: two isolated original-language compilations, deterministic predetermined points, expected-file/sentinel match, one timeout status, limited direct timing/RSS and process snapshot. Full H/RP/EV checks, actual witness export, S0 exit and S1 still pending. |
 
 Affected tool-pin/build premise reviewed; contract, legal/required behavior, schema, interface, ownership, all numbered exits and test designs unchanged. Source-level selection acceptance only; no native Yosys build or behavior yet. No implementation.
+
+
+## Revision 0.32: combinational engine limitation and mode-specific search
+
+Scoped review of actual S0 evidence starting main `944b9a0c08f8d13562033ed7712414532c366a2d`, [Step K](macos.md#step-k-sequential-original-replay-and-abc-witness-export-probe-prepared-not-yet-executed). SBY/Click installed, but the exact native ABC bmc3 rejects the combinational miter, SBY reports ERROR/no trace rc=16, ABC child rc=0. Direct composed Yosys SAT found a=1111 earlier with independently verified separate originals and no-model identical control. The D0 architecture already allowed the simpler direct SAT candidate. Resolve the failed combinational bmc3 premise in architecture/toolchain, not in the shared semantic policy. Sequential bmc3 remains unqualified, subject to T4, then S3.
+
+| Challenge | Disposition |
+| --- | --- |
+| Force a dummy flop to make combinational BMC accept it. | Don't alter a supported combinational problem to accommodate the solver. Direct bounded SAT already established the tiny intended path; retain original semantics and core replay/publication gates. |
+| ABC exits zero, so treat result as no bug or a successful search. | The explicit engine ERROR and absent trace require no conclusion, never a pass, proof, mismatch or candidate label. SBY rc=16 is the observed outer status. Preserve diagnostic and bounded cleanup. |
+| A passing T2 trial qualifies the general SAT adapter. | Only the exact inspected toy, mapping and separate original confirmation were exercised. S2 L1–L4/AD/RP/RC and unchanged common tests remain required. |
+| Sequential bmc3 support follows from installation or the comb rejection. | Neither proves successful sequential export. Test predeclared T4 with exact independent prefix and extra formal observation explicitly distinguished; any unknown witness, absent trace or unsupported behavior blocks that path. Don't promote bounded no-witness to equivalence. |
+| Change of engine can move validity policy into an adapter or change external contracts. | No. Mode-specific capability/profile below thin seam, no format/API or required test change. Existing exact required-bit, legal prefix, independently replayed original and publication contract including all deadlines remains authoritative. |
+
+No new project code, dependency patch, required tool, schema, supported original RTL semantics or S0–S6 gate; 61 requirements and 99 named test designs unchanged. Only native prerequisite/search-candidate selection and preflight evidence refined. S0 stays IN_PROGRESS; no S1. Authoring-only static command syntax check; no Step K execution yet.

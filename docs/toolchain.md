@@ -20,8 +20,8 @@ The user-selected [developer workflow](go-packages.md#make-entry-point-and-task-
 | Go | Coordinator, worker processes, protocol, adapters, resource accounting, witness/corpus metadata | Chosen integration language; prefer standard/proven components; no embedded verification engine via cgo in coordinator |
 | SQLite and selected Go driver | SQLite C library or maintained Go port/driver as selected; persistent operational records | Preferred embedded store; D0 selects/pins a maintained driver/library and migration mechanism for native ARM64, supported transactions/backups, licenses and measured cost |
 | Yosys | C++; RTL lowering/miter preparation | Baseline frontend; supported synthesizable subset must be explicit |
-| SBY | Python; existing external verification runner | Convenient initial ABC bounded-search/witness path; external dependency, not our integration language |
-| ABC | C/C++; simulation and bounded counterexample search | `bmc3`/`sim3` baseline via SBY; optional experimental `&sim4` source build |
+| SBY | Python; existing external verification runner | Candidate sequential ABC bounded-search/witness path; direct bounded Yosys SAT candidate for combinational mode; external dependency, not our integration language |
+| ABC | C/C++; simulation and bounded counterexample search | Sequential `bmc3` candidate via SBY (`bmc3` rejects combinational networks on pinned build); `sim3`/optional experimental `&sim4` deferred profiles |
 | Icarus Verilog | C/C++; compile and replay original RTL | Initial independent replay path; qualify operational two-state/initialization semantics under RP-05; no full SystemVerilog-support claim |
 | EBMC | C++; bounded search with a different frontend | Optional later comparison when baseline rejection gate works |
 | Verilator | C++; possible compiled differential simulation | Later candidate if measured replay/batch benefits justify per-candidate compilation cost |
