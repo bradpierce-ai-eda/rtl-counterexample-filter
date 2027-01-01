@@ -195,7 +195,62 @@ df -h "$root"
 S0_PREREQUISITES
 ```
 
-On failure, report the failing command and error. Do not rerun blindly or delete pre-existing prefixes. On success, paste the output beginning at the archive SHA-256 verification and including the final receipt. Redact personal paths; never paste passwords. Official [Go release table](https://go.dev/dl/) reconfirmed the selected ARM64 digest. Use the [official Task source-install method](https://taskfile.dev/docs/installation) at the reviewed exact version, never latest. The shell-local settings prevent automatic Go toolchain substitution and keep new Go and Task in the local project tool prefix. Source-level candidate Yosys CLI configuration may disable optional Tcl, plugins and interactive readline via its pinned Makefile; require scoped review and direct capability probes, including actual ABC flags, before relying on it. Do not install floating Homebrew Yosys, patched Icarus bottle, or unpinned SBY/ABC as substitutes. No install receipt, native EDA execution, S0 acceptance or project implementation yet.
+On failure, report the failing command and error. Do not rerun blindly or delete pre-existing prefixes. On success, paste the output beginning at the archive SHA-256 verification and including the final receipt. Redact personal paths; never paste passwords. Official [Go release table](https://go.dev/dl/) reconfirmed the selected ARM64 digest. Use the [official Task source-install method](https://taskfile.dev/docs/installation) at the reviewed exact version, never latest. The shell-local settings prevent automatic Go toolchain substitution and keep new Go and Task in the local project tool prefix. Source-level candidate Yosys CLI configuration may disable optional Tcl, plugins and interactive readline via its pinned Makefile; require scoped review and direct capability probes, including actual ABC flags, before relying on it. Do not install floating Homebrew Yosys, unreviewed patched Icarus bottles, or unpinned SBY/ABC as substitutes. This is the original prepared Step B recipe; actual receipt and separately reviewed Icarus build selection follow in Step C. No S0 acceptance or project implementation yet.
+
+### Step C: pinned Icarus binary installation (prepared, not yet executed)
+
+Step B's actual receipt (2026-12-31): Homebrew native utilities installed: autoconf 2.73, bison 3.8.2, coreutils 9.13, flex 2.7.29, gawk 5.4.2, make 4.4.1, pkgconf 3.0.11. Official Go archive checksum verification returned OK; Go reports go1.27.5 darwin/arm64. Task reports 3.45.5 and its native build metadata gives Go 1.27.5, module github.com/go-task/task/v3 v3.45.5, h1:yRBbHYnhviveUFuMiNkF99tyHha6QvhNbDEUrQlST1M=, CGO_ENABLED=1, GOOS=darwin, GOARCH=arm64, GOARM64=v8.0. Go/Task installed at the project-local prefix. Earlier combined paste returned to the shell before Go/Task were installed; completing that portion separately succeeded. Keep future blocks small and avoid assuming input delivery succeeded. Full physical tool/binary/dependency inventory, disk/pressure and EDA qualification still pending. No project executable run.
+
+**Scoped dependency amendment:** the exact v13_0 source calls the Apple executable-path API without its header. The [upstream fix](https://github.com/steveicarus/iverilog/commit/f20865a5ea4ea7f5cdcbb6d19b0751a9390a8978) adds only the conditional header include, not new RTL semantics. The [official Homebrew formula at a fixed commit](https://github.com/Homebrew/homebrew-core/blob/21f55144655ba7cd5622d0782006e5a80d73883a/Formula/i/icarus-verilog.rb) contains just that backport on v13_0 (base commit dfeee909ed9f20b4870dd93423156c0170c0e1ff); source archive SHA-256 c897bbfa9848688982c6d5c30529fc29d68df0b9ff22ffa73bad89db73a7ce49, upstream patch SHA-256 a56837d524f2a7f6bc05435601d7951cd1bdb94fb7ce3c0d43aa774475da6d52, formula blob f385ade7a28e21fb097aaf0da44f4fbe3f982a86. Homebrew 13.0 revision 0, bottle rebuild 1; arm64_tahoe SHA-256 0c26b4d54f2a1264a7b9105345192f303ffaa79e7e164cf705baa3c2df275871. Bottle manifest SHA-256 31cceb01d66d5ce7f919ed7d64584878b017e07caeaef342b9124d16e6411ad6. GPL-2.0-or-later and LGPL-2.1-or-later, separately installed; no copying or local patching. Select this precise external build for initial Mac rather than a source build. The source examination is not runtime validation; all replay/eligibility/contract probes remain unchanged. Other platforms require their own qualified binary identity.
+
+Run only this small block in native Terminal. Verify the current formula matches the reviewed formula data and the actual downloaded native bottle bytes before installing. Brew's own download checks are additional. Stop if a different bottle is selected, if Icarus is already installed, or if any command fails; report the output, do not substitute latest. No upgrades, shell startup edits or source build.
+
+```sh
+(
+  set -e
+  set -o pipefail
+  test "$(uname -m)" = arm64
+  brew=/opt/homebrew/bin/brew
+  export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_UPGRADE=1
+  export HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_MAKE_JOBS=1
+  if "$brew" list --versions icarus-verilog; then
+    if [ -d /opt/homebrew/Cellar/icarus-verilog ]; then
+      echo "Icarus already present; stop and report."
+      exit 1
+    fi
+  fi
+  "$brew" info --json=v2 icarus-verilog | /usr/bin/python3 -c '
+import json, sys
+f = json.load(sys.stdin)["formulae"][0]
+b = f["bottle"]["stable"]
+assert f["versions"]["stable"] == "13.0"
+assert f["revision"] == 0 and b["rebuild"] == 1
+assert b["files"]["arm64_tahoe"]["sha256"] == "0c26b4d54f2a1264a7b9105345192f303ffaa79e7e164cf705baa3c2df275871"
+print("Reviewed Icarus formula and bottle identity matched.")
+'
+  "$brew" fetch --force-bottle icarus-verilog
+  bottle="$("$brew" --cache --force-bottle icarus-verilog)"
+  printf '%s  %s\n' \
+    0c26b4d54f2a1264a7b9105345192f303ffaa79e7e164cf705baa3c2df275871 \
+    "$bottle" | /usr/bin/shasum -a 256 -c -
+  "$brew" install --force-bottle icarus-verilog
+  "$brew" list --versions icarus-verilog
+  eda=/opt/homebrew/opt/icarus-verilog
+  /usr/bin/file "$eda/bin/iverilog" "$eda/bin/vvp"
+  /usr/bin/shasum -a 256 "$eda/bin/iverilog" "$eda/bin/vvp"
+  "$eda/bin/iverilog" -V 2>&1 | sed -n '1,3p'
+  "$eda/bin/vvp" -V 2>&1 | sed -n '1,3p'
+  "$brew" info --json=v2 icarus-verilog | /usr/bin/python3 -c '
+import json, sys
+f = json.load(sys.stdin)["formulae"][0]
+for i in f["installed"]:
+    print("Installed:", i["version"], "poured_from_bottle:", i["poured_from_bottle"])
+assert any(i["version"] == "13.0" and i["poured_from_bottle"] for i in f["installed"])
+'
+)
+```
+
+Paste the installation receipt (redact personal paths). An installation is not a replay pass. Next separately run the tiny T2 original-source independent compile/replay probe; no other EDA installations or project code yet.
 
 ### Source checks completed before host access
 
@@ -204,12 +259,12 @@ The release identities below are the accepted D0 pins, not the newest package-ma
 | Item | Reviewed source identity / build constraint | S0 disposition |
 | --- | --- | --- |
 | Yosys v0.59 and ABC | [Yosys exact README](https://github.com/YosysHQ/yosys/blob/03eb2206d7b8a830dd32d0e1673986318111a4c3/README.md), [Makefile](https://github.com/YosysHQ/yosys/blob/03eb2206d7b8a830dd32d0e1673986318111a4c3/Makefile); ABC gitlink 1c5ed1ce378cc04beac30bb31abc4c37c8467042. Requires C++17, GNU parser/build tools; Darwin Makefile detects Homebrew/MacPorts. Supports separate build directory with clean source. | Use a private prefix and serial build (`-j1`), exact checkout + submodule, separate output directory. Prefer verified existing matching binary/source provenance when available. Check actual linked dependencies, gitlink and selected `yosys-abc`/witness utilities; don't substitute floating ABC. |
-| Icarus v13_0 | [Exact README](https://github.com/steveicarus/iverilog/blob/dfeee909ed9f20b4870dd93423156c0170c0e1ff/README.md) describes autoconf for git checkout, Bison/Flex/gperf and `configure --prefix`; specifically warns about old macOS Bison. | Native compiler + modern Bison; record tool versions. Use declared writable configure/build products with original pinned tracked bytes unchanged. Install only the selected release. |
+| Icarus v13_0 | [Exact README](https://github.com/steveicarus/iverilog/blob/dfeee909ed9f20b4870dd93423156c0170c0e1ff/README.md) describes autoconf for git checkout, Bison/Flex/gperf and `configure --prefix`; specifically warns about old macOS Bison. | Original source-build approach superseded on the Mac by the exact upstream-backport bottle reviewed in Step C. Do not create a local patch. |
 | SBY v0.59 | [Exact Makefile](https://github.com/YosysHQ/sby/blob/11fd202f4cb09dad1d83840d0da584abbd3d7324/Makefile) installs Python files and launcher under PREFIX. [Engine source](https://github.com/YosysHQ/sby/blob/11fd202f4cb09dad1d83840d0da584abbd3d7324/sbysrc/sby_engine_abc.py) invokes selected ABC and writes an AIGER witness. | Use same private Yosys prefix, actual Python and SBY dependencies recorded. Verify no unexpected external ABC. |
 | Go, Task and selected libraries | go1.27.5, Task v3.45.5 and exact reviewed [package pins](architecture.md#f-tool-pins-and-developerci-choices). | Verify compiler/cgo, Task's Go module identity, dependency closure and checksums; no Go project build before S1. |
 | EQY v0.59 | [Exact source](https://github.com/YosysHQ/eqy/tree/91b2178dc5b141aba3794d1d088740f9d1a48a54) only for bounded conventional comparison. | If feasible in the selected install, probe it separately. No production EQY dependency; explicitly report comparator unavailable otherwise. |
 
-Installation ordering after the inventory: reconcile Apple developer tools and ARM64 package-manager prerequisites; verify existing exact versions before installing missing support. Use only needed build prerequisites, one install/build at a time; no global upgrades or automated shell-profile changes. Clone/check out the exact reviewed commits and verify gitlinks. A prospective Yosys out-of-tree invocation is `make -f /absolute/pinned/yosys/Makefile config-clang`, then `make -f /absolute/pinned/yosys/Makefile -j1 PREFIX=/absolute/private/prefix` and corresponding `install` from the separate build directory; exact GNU Make binary, dependency flags, feature configuration and upstream-source integrity checks are bound to the actual inventory first. Icarus requires its upstream autoconf/configure/build path and prefix; SBY's upstream make install then uses the same prefix. If a tool cannot build without changes to pinned tracked source, stop and select/review a supported alternative rather than patch it. No simultaneous heavy build, no runtime performance measures during builds. This is source-derived ordering, not a command block to run unreviewed.
+Installation ordering after the inventory: reconcile Apple developer tools and ARM64 package-manager prerequisites; verify existing exact versions before installing missing support. Use only needed build prerequisites, one install/build at a time; no global upgrades or automated shell-profile changes. Clone/check out the exact reviewed commits and verify gitlinks. A prospective Yosys out-of-tree invocation is `make -f /absolute/pinned/yosys/Makefile config-clang`, then `make -f /absolute/pinned/yosys/Makefile -j1 PREFIX=/absolute/private/prefix` and corresponding `install` from the separate build directory; exact GNU Make binary, dependency flags, feature configuration and upstream-source integrity checks are bound to the actual inventory first. For the Mac, Step C supersedes the proposed Icarus source build; SBY's upstream make install uses the private Yosys prefix. If a tool cannot build without changes to pinned tracked source, stop and select/review a supported alternative rather than patch it. No simultaneous heavy build, no runtime performance measures during builds. This is source-derived ordering, not a command block to run unreviewed.
 
 ### Important SBY witness-export finding
 
@@ -260,4 +315,4 @@ The existing [H1–H7 and T1–T8](d0-evidence.md#bounded-s0-probes-not-executed
 | 5 | H5 time actual direct stages, comparison and baseline under matched budgets on the fixed varied set; record raw versus independently replayed witness, time/memory unknowns, absent comparators and missing future Go/IPC/store costs. H6 optional independent compiled-reference reuse only if justified; otherwise fresh compile. |
 | 6 | Decide FP-04 continue/review/stop from observed support and cost reserve, record exact verified pins in `tools/versions.lock` and sanitized bounded receipts under `benchmarks/results/<run-id>/`. Do not write a lock file with intended-only/unverified effective versions or claim all 8 GB/two-worker tests ran. |
 
-The initial host inventory is now observed (Step B); next blocking fact is the base-prerequisite installation receipt. No install receipt, native EDA test, project CLI or native timing has been reported. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
+The initial host inventory and base-prerequisite installation are observed (Steps B/C); next blocking fact is the selected Icarus installation receipt. No native EDA test, project CLI or native timing has been reported. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
