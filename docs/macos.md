@@ -3,7 +3,7 @@
 
 D0 resolution: the exact supported initial choices, mechanisms, test designs and empirical prerequisites are in [architecture](architecture.md), [specification](spec.md), [v1 identity/schema profile](json-formats.md#frozen-v1-wire-and-identity-profile) and [D0 evidence](d0-evidence.md). This brief retains the design obligations and alternatives; do not mistake an unselected option for an initial dependency or a design choice for qualification. The [plan](plan.md) owns authority.
 
-This is a setup plan, not an installation claim. The current project state is in [plan.md](plan.md).
+This is a setup plan and receipt log, not a blanket installation claim. The current project state is in [plan.md](plan.md). For a host handoff copy only the explicitly labeled shell command block in the current step; examples/observations are not commands. New steps must work in a fresh Terminal, declare any retained input directory explicitly and have one unambiguous terminal-command block.
 
 The target is a MacBook Neo with Apple A18 Pro and 8 GB unified memory. Use native Darwin/ARM64 tools. No GPU workload or VM rental is required for the initial counterexample-filter prototype. Docker/Linux guests are optional future compatibility work and add overhead; they are not the starting dependency.
 
@@ -586,18 +586,7 @@ Paste the result, including model tables, checkpoint and raw JSON, or the last r
 | ref.il | `0752ebd1f6add0fcdd37bd288ea0ae2d38a2feb7fc62164580df669429b46608` |
 | witness.json | `b3f4f6da04aca7dca46bad95df021ceb22228357f92876231d822ac9b72af540` |
 
-The SAT model gives a=1111, mismatch=1. Raw WaveJSON content as displayed (not the portable v1 witness; trailing wave symbols and empty data are tool encoding, not extra primary-input steps):
-
-```json
-{ "signal": [
-    { "name": "mismatch", "wave": "14" },
-    { "name": "a", "wave": "=4", "data": ["1111", ""] }
-  ],
-  "config": {
-    "hscale": 1.00
-  }
-}
-```
+The SAT model gives a=1111, mismatch=1. Raw WaveJSON observations (not terminal commands): mismatch wave "14", a wave "=4" with data ["1111", ""], hscale 1.00. Trailing wave symbols and empty data are tool encoding, not extra input steps or the portable v1 witness.
 
 The actual identical-control output is “SAT solving finished - no model found.” The command sequence's no-control-witness file check also passed. The earlier separate original Icarus observations at this same vector match the oracle (reference y=1, candidate y=0). This was a handwritten inspected miter, not yet a miter built from both originals, independent replay driven by exported evidence, or a product verdict.
 
@@ -664,7 +653,6 @@ Same resource limits and snapshot caveats as Step G; one invocation at a time, n
     check_remaining
   }
 
-  # Three separate elaborations of same-named modules.
   for side in reference candidate control; do
     run_yosys "prepare-$side" "$side" 'read_verilog -sv dut.sv; hierarchy -check -top dut; proc; flatten; opt_clean; write_rtlil model.il'
   done
@@ -698,6 +686,150 @@ Same resource limits and snapshot caveats as Step G; one invocation at a time, n
 ```
 
 Paste the receipt including actual model tables, composed RTLIL and WaveJSON. On any failure or stopped command, retain the local files and report the error before trying again.
+
+### Step I: replay the composed witness and stage SBY (prepared, not yet executed)
+
+**Actual Step H observation (2026-12-31): separate-original composition and repeated reference loading passed.** The three original RTL hashes matched, including the independently compiled identical control. The newly prepared reference checkpoint reproduced the Step G hash exactly; separately elaborated control checkpoint was byte-identical. Reference was checked unchanged after two independent comparison processes. The miter RTLIL has a 4-bit input `in_a` and scalar outputs `trigger`, `gold_y`, `gate_y`; both flattened inputs connect to `in_a`. Reference reduction AND drives `gold_y`, candidate constant 0 drives `gate_y`; the one-bit eqx comparison and inversion drive `trigger`. The raw model is in_a=1111, gold_y=1, gate_y=0, trigger=1. Identical control reports no model and no witness artifact. These are actual tiny separate-original comparisons, not a handwritten prediction of them, but not yet general miter/port/replay/cache qualification.
+
+| Artifact | Actual SHA-256 |
+| --- | --- |
+| reference and control original dut.sv | `114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14` |
+| candidate original dut.sv | `d7d74aad6b7260552bee8a7e48418d61cc317283ea41ad44986657a602d20f8d` |
+| reference and independently prepared control model.il | `0752ebd1f6add0fcdd37bd288ea0ae2d38a2feb7fc62164580df669429b46608` |
+| candidate/model.il | `13a8a71059d710ab08f12ca6153348f6d935ce9013881ed52cb991270214467d` |
+| mismatch-miter.il | `ba2fef7e25971915f1dbbc011e14d1bfedade4177f254e00be174481133f2082` |
+| mismatch-witness.json | `a0c9bb746d1d0a76be79c8f52c0d2927d179a1660293f0f1bf7dd2d78fdcc031` |
+
+Raw output observations (not commands): WaveJSON signals trigger wave "14", in_a wave "=4" data ["1111", ""], gold_y wave "14", gate_y wave "04", hscale 1.00. The inspected input binding for this exact combinational fixture is in_a[3:0] to original a[3:0]. No extra primary-input step is inferred.
+
+| Invocation | Displayed elapsed seconds | Maximum RSS (bytes) | Peak memory footprint (bytes) | Swaps |
+| --- | ---: | ---: | ---: | ---: |
+| Prepare reference | 0.02 | 10878976 | 2916736 | 0 |
+| Prepare candidate | 0.00 | 10715136 | 2916736 | 0 |
+| Prepare identical control | 0.00 | 10895360 | 2933120 | 0 |
+| Composed mismatch | 0.00 | 10764288 | 3096960 | 0 |
+| Composed identical | 0.00 | 10682368 | 3064192 | 0 |
+
+56 KiB probe disk; no matching residual processes reported. No measurable comparative speedup or aggregate resource guarantee from these tiny observations. Reference byte equality and sequential private loads on this fixture are encouraging feasibility evidence, not a qualified shared cache or two-worker runtime.
+
+Next verify the actual retained Step H witness/associated miter/checkpoint hashes and copy only the original inspected RTL to a new disposable replay directory. The primary input 1111 was manually read and checked from that actual raw witness, not inferred from the solver's trigger or a guessed internal state. Apply it with the same trusted observer to each original in a separate Icarus compilation and fresh simulation; require reference/control 1 and candidate 0. The hex/binary mapping is already reviewed for this one simple fixture. No general parser, dispatcher, or production verdict. Each command uses a 28s external bound plus 2s kill grace. Even if these observations succeed, T4/T5/T6/T7/T8, general mapping and actual publisher/runtime checks remain.
+
+Then inspect Python (read-only) and stage exact SBY v0.59 source independently. The [pinned SBY Makefile](https://github.com/YosysHQ/sby/blob/11fd202f4cb09dad1d83840d0da584abbd3d7324/Makefile), [launcher](https://github.com/YosysHQ/sby/blob/11fd202f4cb09dad1d83840d0da584abbd3d7324/sbysrc/sby.py) and [installed witness script source](https://github.com/YosysHQ/yosys/blob/26b51148a80ea546481cf4f0516be97e4ba251cc/backends/smt2/witness.py) show that Click is needed; inspect actual Python/SQLite, isolated Click availability, venv/ensurepip before choosing a pinned isolated dependency install. No global Python change or SBY installation now. Stop on existing checkout or any failure, preserve the receipts.
+
+#### Step I terminal commands
+
+**Copy only the shell block below (starts with an opening parenthesis).** It is self-contained in a new Terminal. At the prompt, paste the full retained Step H probe directory printed in your previous receipt (or set RTL_CF_STEP_H_DIR beforehand). Do not paste the raw model/output examples. No executable commands need to be copied from another step.
+
+```sh
+(
+  set -e
+  set -o pipefail
+  test "$(uname -m)" = arm64
+  root="$HOME/.local/rtl-counterexample-filter"
+  pair="${RTL_CF_STEP_H_DIR:-}"
+  if [ -z "$pair" ]; then
+    printf 'Paste the retained Step H probe directory, then press Return: '
+    IFS= read -r pair
+  fi
+  test -d "$pair"
+  icarus=/opt/homebrew/opt/icarus-verilog/bin
+  limiter=/opt/homebrew/bin/gtimeout
+  printf '%s  %s\n' \
+    9ef7463c91ae7045fe1a1f93e9a9a57c37bde96b9501ed962e4acad5a923011a "$icarus/iverilog" \
+    b5887b691e5ddacedeb05719e07803b853a8ed98328f540f066179021ec20e6d "$icarus/vvp" \
+    | /usr/bin/shasum -a 256 -c -
+  printf '%s  %s\n' \
+    a0c9bb746d1d0a76be79c8f52c0d2927d179a1660293f0f1bf7dd2d78fdcc031 "$pair/mismatch-witness.json" \
+    ba2fef7e25971915f1dbbc011e14d1bfedade4177f254e00be174481133f2082 "$pair/mismatch-miter.il" \
+    0752ebd1f6add0fcdd37bd288ea0ae2d38a2feb7fc62164580df669429b46608 "$pair/reference/model.il" \
+    | /usr/bin/shasum -a 256 -c -
+  probe="$(mktemp -d "${TMPDIR:-/tmp}/rtlcf-t2-replay.XXXXXX")"
+  cd "$probe"
+  printf 'Replay files retained at %s\n' "$probe"
+  for side in reference candidate control; do
+    mkdir "$side"
+    cp "$pair/$side/dut.sv" "$side/dut.sv"
+  done
+  printf '%s  %s\n' \
+    114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14 reference/dut.sv \
+    d7d74aad6b7260552bee8a7e48418d61cc317283ea41ad44986657a602d20f8d candidate/dut.sv \
+    114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14 control/dut.sv \
+    | /usr/bin/shasum -a 256 -c -
+  printf '%s\n' \
+    '`timescale 1ns/1ps' \
+    'module trusted_tb;' \
+    '  reg [3:0] a; wire y;' \
+    '  dut d(.a(a), .y(y));' \
+    '  initial begin' \
+    "    a=4'b1111; #1;" \
+    '    $display("a=%b y=%b", a, y);' \
+    '    $display("DONE");' \
+    '  end' \
+    'endmodule' > trusted_tb.sv
+  /usr/bin/shasum -a 256 trusted_tb.sv
+  printf '%s\n' 'a=1111 y=1' DONE > reference/expected.txt
+  printf '%s\n' 'a=1111 y=0' DONE > candidate/expected.txt
+  cp reference/expected.txt control/expected.txt
+
+  check_remaining() {
+    remaining="$(ps -axo pid,ppid,pgid,comm | /usr/bin/awk '$4 ~ /(^|\/)(iverilog|ivl|ivlpp|vvp|yosys|yosys-abc|gtimeout)$/ {print}')"
+    if [ -n "$remaining" ]; then
+      printf 'Remaining matching processes; stop and inspect:\n%s\n' "$remaining"
+      return 1
+    fi
+  }
+  check_remaining
+  run_replay() {
+    stage="$1"
+    shift
+    printf '\n== %s ==\n' "$stage"
+    if "$limiter" --kill-after=2s 28s /usr/bin/time -l "$@" > "$stage.out" 2> "$stage.log"; then
+      grep -E '(^[[:space:]]*[0-9.]+ real|maximum resident set size|peak memory footprint|[[:space:]]swaps$)' "$stage.log"
+    else
+      rc=$?
+      cat "$stage.out"
+      tail -n 45 "$stage.log"
+      printf 'Command exited %s; stop and inspect.\n' "$rc"
+      return "$rc"
+    fi
+    check_remaining
+  }
+  for side in reference candidate control; do
+    printf '\n== Original %s ==\n' "$side"
+    (
+      cd "$side"
+      run_replay compile "$icarus/iverilog" -g2012 -s trusted_tb -o sim.vvp dut.sv ../trusted_tb.sv
+      run_replay simulate "$icarus/vvp" sim.vvp
+      cat simulate.out
+      cmp expected.txt simulate.out
+    )
+  done
+  printf '\nAll three original-source replays matched the independent expected files.\n'
+  check_remaining
+  du -sk .
+
+  printf '\n== Python prerequisites (read-only) ==\n'
+  /usr/bin/python3 -I -B -c 'import sys, platform, sqlite3, importlib.util; print("Python:", sys.version.split()[0], platform.machine()); print("SQLite:", sqlite3.sqlite_version); print("click present in isolated environment:", importlib.util.find_spec("click") is not None); print("venv available:", importlib.util.find_spec("venv") is not None); print("ensurepip available:", importlib.util.find_spec("ensurepip") is not None)'
+
+  printf '\n== Stage exact SBY source (no install) ==\n'
+  sby_src="$root/src/sby-0.59"
+  if [ -e "$sby_src" ] || [ -L "$sby_src" ]; then
+    echo "SBY source path already exists; stop and report."
+    exit 1
+  fi
+  mkdir -p "$root/src"
+  export GIT_TERMINAL_PROMPT=0
+  git clone --depth 1 --branch v0.59 --single-branch https://github.com/YosysHQ/sby.git "$sby_src"
+  test "$(git -C "$sby_src" rev-parse HEAD)" = 11fd202f4cb09dad1d83840d0da584abbd3d7324
+  test -z "$(git -C "$sby_src" status --porcelain --untracked-files=all --ignored)"
+  git -C "$sby_src" rev-parse HEAD
+  du -sh "$sby_src"
+  printf 'Verified exact SBY source and clean tree; no SBY installation yet.\n'
+  printf 'Replay files retained at %s\n' "$probe"
+)
+```
+
+Send the replay outputs, Python diagnostic and exact SBY source receipt, or the last relevant error. If the old temporary directory is no longer present, report that fact; do not silently substitute newly generated witness bytes.
 
 ### Source checks completed before host access
 
@@ -762,4 +894,4 @@ The existing [H1–H7 and T1–T8](d0-evidence.md#bounded-s0-probes-not-executed
 | 5 | H5 time actual direct stages, comparison and baseline under matched budgets on the fixed varied set; record raw versus independently replayed witness, time/memory unknowns, absent comparators and missing future Go/IPC/store costs. H6 optional independent compiled-reference reuse only if justified; otherwise fresh compile. |
 | 6 | Decide FP-04 continue/review/stop from observed support and cost reserve, record exact verified pins in `tools/versions.lock` and sanitized bounded receipts under `benchmarks/results/<run-id>/`. Do not write a lock file with intended-only/unverified effective versions or claim all 8 GB/two-worker tests ran. |
 
-The initial host inventory, native installations, T2 independent fixed-vector observations and direct Yosys checkpoint/handwritten-miter SAT witness receipt are recorded (Steps B–H); next blocking fact is actual separate-original composition and reference readback/reuse in two direct comparisons. No project CLI, SBY search, or full native resource/semantic qualification yet. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
+The initial host inventory, native installations, T2 independent fixed-vector observations, direct Yosys checkpoint/SAT and actual separate-original composition/reuse observations are recorded (Steps B–I); next blocking facts are the direct replay of the actual inspected composed witness and SBY source/Python prerequisites. No project CLI, SBY search, or full native resource/semantic qualification yet. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
