@@ -4,19 +4,19 @@
 
 | Field | Current value |
 | --- | --- |
-| Plan revision | 0.22, 2026-12-31; starts from verified main 4a7bfe2ca062f1491d4cb8f254ad71f9f49381a5. |
+| Plan revision | 0.23, 2026-12-31; starts from verified main f43ffbde18a96c0b21e600a5faecb61fc540e897. |
 | Authorized now | User authorized S0 continuation after r0.21. Bounded upstream-only preparation, inventory and selected native qualification; no project implementation before S0 passes. |
 | Implementation authority | D0 design acceptance retained at r0.21. S0 authorized and started; S1 implementation is not authorized or unblocked at this checkpoint. |
 | Target | Initial qualification unchanged: native Darwin/ARM64 A18 Pro MacBook Neo, 8 GB, at least two normal workers. Free hosted portable CI complements, never replaces physical Mac qualification. |
-| Completed in this revision | Prepared [S0 first native handoff](macos.md#s0-first-native-handoff-prepared-not-run): verified prior source pins and Go published Darwin archive digest, inspected selected upstream build paths and SBY default SMT trace-export dependency, specified a narrower witness-first probe, one read-only host inventory and ordered native probes. No host activation/install or native run. Existing 61 requirements, 99 test designs and 53 numbered exits unchanged. |
+| Completed in this revision | Actual Mac inventory received and sanitized: macOS 26.7.5, native ARM64, 8 GiB, six logical CPUs, 62 GiB free at observation, Apple developer tools present. [Step B](macos.md#step-b-initial-prerequisites-on-the-physical-mac-prepared-not-yet-executed) prepared for serial prerequisite installation with exact verified Go distribution and Task version. No install results, native EDA or project execution. Existing 61 requirements, 99 test designs and 53 numbered exits unchanged. |
 | Design gate D0 | PASSED (reviewed design only). r0.20 acceptance retained except affected r0.21 design amendment reviewed and rebound in [receipt](review.md#revision-021-private-adapter-design-amendment). No actual proprietary/native/runtime support claim. |
 | Repository setup | Public canonical GitHub repository; setup/provenance history preserved below. |
 | Not yet demonstrated | Private-module build, reusable contract-test surface, native seam demonstration, native preflight and all implementation/Go/worker/SQLite/engine/replay/parser/caller tests, real measurements, hosted Actions and clean-install checks NOT_RUN. No company tool, training-effect or scientific advantage claim. |
 | Canonical project home | [bradpierce-ai-eda/rtl-counterexample-filter](https://github.com/bradpierce-ai-eda/rtl-counterexample-filter). This file owns current progress and next-action state. |
-| Next permitted action | Receive actual Mac inventory using the single read-only block; reconcile exact native prerequisites and provide the bounded host-specific next commands. S0 is IN_PROGRESS, blocked on actual host evidence; S0-E1–E5 not passed. No implementation until S0 gate. |
+| Next permitted action | Receive actual Step B base-prerequisite installation and version receipt; bind missing support/dependency/tool/build facts, then provide bounded pinned EDA installation/probes. S0 is IN_PROGRESS; S0-E1–E5 not passed. No implementation until S0 gate. |
 | Stop boundary | No S1, executable project code/harness/automation, CI, rented VM, paid service or private/uninspected RTL. Native installation/probes require inventory, verified source/build identities, resource bounds and actual host access. |
 
-Revision 0.22 is an S0 preparation checkpoint only. The accepted r0.21 D0 baseline, v1 schemas, 53 numbered exits and all additive PA obligations remain unchanged. The source-level SBY witness-path finding is not an empirical qualification or a selected native adapter; review affected decisions before implementation if the proposed probe forces a changed design.
+Revision 0.23 records the first actual native host inventory and prepares the next S0 prerequisite step only. The accepted r0.21 D0 baseline, v1 schemas, 53 numbered exits and all additive PA obligations remain unchanged. The source-level SBY witness-path finding is not an empirical qualification or a selected native adapter; review affected decisions before implementation if the proposed probe forces a changed design.
 
 ## What completion should make possible
 
@@ -681,3 +681,8 @@ Private or proprietary adapters are an explicit product requirement (R61). Use i
 ### Revision 0.22: S0 preparation checkpoint (2026-12-31)
 
 Starting verified main `4a7bfe2ca062f1491d4cb8f254ad71f9f49381a5`. User authorized S0; prepared [native handoff](macos.md#s0-first-native-handoff-prepared-not-run), Go published distribution checksum, upstream build/prerequisite evidence and explicit SBY ABC witness-export candidate with SMT conversion disabled by configuration. The pinned default can invoke an SMT solver for trace export; no silent new mandatory tool or claim that alternative trace is sufficient. The candidate is to be tested with independent original-source replay. Read-only inventory is first actual host action. All H1–H7 remain native unobserved; S0-E1–E5 pending. No native install, direct-stage execution, project code, executable harness, CI, actual two-worker operation or Mac measurement. Disposition remains in progress, not passed or stopped on technical failure. Next: actual Mac inventory and host-specific bounded follow-on. Preserve D0 design acceptance; no S1.
+
+
+### Revision 0.23: native inventory and prerequisite handoff (2026-12-31)
+
+Actual Step A Terminal output confirms native ARM64 macOS 26.7.5, 8 GiB, six logical CPUs, 62 GiB free disk at observation and selected Apple developer tools. H1/H7 host facts partially observed, not qualification. [Step B](macos.md#step-b-initial-prerequisites-on-the-physical-mac-prepared-not-yet-executed) records sanitized inventory and exact initial commands: official ARM64 Homebrew, serial GNU build prerequisites, SHA-256-checked reviewed Go archive and pinned upstream Task. No installer/probe results yet; pinned EDA tools and direct bounded witness/replay/resource checks pending. No changes to D0 acceptance, contracts, requirements, test designs or numbered exits. S0 IN_PROGRESS; no S1.
