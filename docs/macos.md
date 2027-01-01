@@ -252,6 +252,87 @@ assert any(i["version"] == "13.0" and i["poured_from_bottle"] for i in f["instal
 
 Paste the installation receipt (redact personal paths). An installation is not a replay pass. Next separately run the tiny T2 original-source independent compile/replay probe; no other EDA installations or project code yet.
 
+### Step D: tiny independent Icarus replay probe (prepared, not yet executed)
+
+**Actual Step C observation (2026-12-31):** reviewed formula and bottle metadata matched; Homebrew verified the bottle manifest; independently checked arm64_tahoe rebuild 1 bottle SHA-256 returned OK. Homebrew poured that bottle, installed version 13.0 (54 files, 6.9 MB), and reported `poured_from_bottle: True`. Both executables were identified as Mach-O 64-bit ARM64 and report 13.0 (stable), v13_0. Recorded executable SHA-256:
+- `/opt/homebrew/opt/icarus-verilog/bin/iverilog`: `9ef7463c91ae7045fe1a1f93e9a9a57c37bde96b9501ed962e4acad5a923011a`
+- `/opt/homebrew/opt/icarus-verilog/bin/vvp`: `b5887b691e5ddacedeb05719e07803b853a8ed98328f540f066179021ec20e6d`
+
+Installation and version execution observed on the physical Mac. This does not establish actual RTL compilation/replay, semantic eligibility, or native runtime resource qualification.
+
+Run the following native direct-tool probe (T2/H4 early smoke; partial H5 stage timing). It makes a new temporary directory, writes only the inspected complete tiny sources and fixed observer/oracles below, and compiles the two identically named original modules in separate processes and separate working directories. No search, netlist, miter or project code. The former testbench inputs 0, 1, 7 and 14 all agree; the extra vector 15 must produce reference y=1 and candidate y=0. The comparison against independently written expected output includes the completion sentinel. An external timeout bounds each individual compile/simulation attempt to 28 seconds plus two seconds of kill grace; first exercise timeout on a simple sleep. These are small trusted fixtures, not containment of arbitrary RTL. Raw Darwin `time -l` stage observations are not whole-process-tree peak measurements; the final process listing is a point-in-time observation, not process ownership/cleanup qualification. Stop and report failures, unexpected processes or pressure; no next installation until reconciled. The temporary directory is intentionally retained for inspection and may later be removed explicitly. This is not the complete T2/RP-01/05/06 check, evidence of an engine-generated witness, or an S0 pass.
+
+```sh
+(
+  set -e
+  set -o pipefail
+  test "$(uname -m)" = arm64
+  eda=/opt/homebrew/opt/icarus-verilog
+  timeout=/opt/homebrew/bin/gtimeout
+  printf '%s  %s\n' \
+    9ef7463c91ae7045fe1a1f93e9a9a57c37bde96b9501ed962e4acad5a923011a "$eda/bin/iverilog" \
+    b5887b691e5ddacedeb05719e07803b853a8ed98328f540f066179021ec20e6d "$eda/bin/vvp" |
+    /usr/bin/shasum -a 256 -c -
+  "$timeout" --version | sed -n '1p'
+  timeout_rc=0
+  "$timeout" --kill-after=1s 0.2s /bin/sleep 2 || timeout_rc=$?
+  test "$timeout_rc" -eq 124
+  printf 'Timeout smoke check returned %s\n' "$timeout_rc"
+
+  probe="$(mktemp -d "${TMPDIR:-/tmp}/rtlcf-t2.XXXXXX")"
+  cd "$probe"
+  mkdir reference candidate
+  printf '%s\n' \
+    'module dut(input [3:0] a, output y); assign y = &a; endmodule' \
+    > reference/dut.sv
+  printf '%s\n' \
+    "module dut(input [3:0] a, output y); assign y = 1'b0; endmodule" \
+    > candidate/dut.sv
+  printf '%s\n' \
+    '`timescale 1ns/1ps' \
+    'module trusted_tb;' \
+    'reg [3:0] a; wire y;' \
+    'dut d(a,y);' \
+    'initial begin' \
+    '  a=0;  #1; $display("a=%0d y=%b",a,y);' \
+    '  a=1;  #1; $display("a=%0d y=%b",a,y);' \
+    '  a=7;  #1; $display("a=%0d y=%b",a,y);' \
+    '  a=14; #1; $display("a=%0d y=%b",a,y);' \
+    '  a=15; #1; $display("a=%0d y=%b",a,y);' \
+    '  $display("DONE");' \
+    'end' \
+    'endmodule' > trusted_tb.sv
+  printf '%s\n' 'a=0 y=0' 'a=1 y=0' 'a=7 y=0' 'a=14 y=0' \
+    'a=15 y=1' DONE > reference/expected.txt
+  printf '%s\n' 'a=0 y=0' 'a=1 y=0' 'a=7 y=0' 'a=14 y=0' \
+    'a=15 y=0' DONE > candidate/expected.txt
+  /usr/bin/shasum -a 256 reference/dut.sv candidate/dut.sv trusted_tb.sv
+
+  for side in reference candidate; do
+    printf '\n== %s: compile ==\n' "$side"
+    (
+      cd "$side"
+      "$timeout" --kill-after=2s 28s /usr/bin/time -l \
+        "$eda/bin/iverilog" -g2012 -s trusted_tb -o sim.vvp dut.sv ../trusted_tb.sv
+      printf '\n== %s: simulate ==\n' "$side"
+      "$timeout" --kill-after=2s 28s /usr/bin/time -l \
+        "$eda/bin/vvp" sim.vvp > observed.txt
+      cat observed.txt
+      cmp expected.txt observed.txt
+    )
+  done
+  printf '\n== Remaining matching processes (snapshot) ==\n'
+  ps -axo pid,ppid,pgid,comm | /usr/bin/awk \
+    '$4 ~ /(^|\/)(iverilog|ivl|ivlpp|vvp|gtimeout)$/ { print }'
+  printf '\n== Probe disk use (KiB) ==\n'
+  du -sk .
+  printf 'T2 fixed-vector observations matched both expected files.\n'
+  printf 'Probe files retained at %s\n' "$probe"
+)
+```
+
+Paste the output (personal paths may be redacted). A successful pair reports both expected sets of observations and the completion line. Check timing, remaining processes and disk usage before proceeding. Next: exact Yosys/ABC path preparation and its direct search/export probes; no project implementation until S0 acceptance.
+
 ### Source checks completed before host access
 
 The release identities below are the accepted D0 pins, not the newest package-manager versions. On 2026-12-31 the official [Go downloads table](https://go.dev/dl/) listed go1.27.5 as the stable featured version; its Darwin ARM64 archive is `go1.27.5.darwin-arm64.tar.gz`, SHA-256 `fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0`. Recheck availability/security and the published exact checksum before fetching. An isolated user-local archive install avoids overwriting an existing Go installation or requiring sudo. Record actual checksum, executable architecture and effective version; a checksum copied from the release page is not a download verification.
@@ -315,4 +396,4 @@ The existing [H1–H7 and T1–T8](d0-evidence.md#bounded-s0-probes-not-executed
 | 5 | H5 time actual direct stages, comparison and baseline under matched budgets on the fixed varied set; record raw versus independently replayed witness, time/memory unknowns, absent comparators and missing future Go/IPC/store costs. H6 optional independent compiled-reference reuse only if justified; otherwise fresh compile. |
 | 6 | Decide FP-04 continue/review/stop from observed support and cost reserve, record exact verified pins in `tools/versions.lock` and sanitized bounded receipts under `benchmarks/results/<run-id>/`. Do not write a lock file with intended-only/unverified effective versions or claim all 8 GB/two-worker tests ran. |
 
-The initial host inventory and base-prerequisite installation are observed (Steps B/C); next blocking fact is the selected Icarus installation receipt. No native EDA test, project CLI or native timing has been reported. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
+The initial host inventory, base prerequisites and exact Icarus installation are observed (Steps B–D); next blocking fact is the first independent T2 fixed-vector replay receipt. No native RTL compilation/simulation, project CLI or native timing has been reported. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
