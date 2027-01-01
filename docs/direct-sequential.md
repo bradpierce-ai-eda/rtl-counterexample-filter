@@ -1,6 +1,6 @@
 # Direct Python-free sequential path: rehearsal and native Step N
 
-**Status (2026-12-31 Pacific, r0.42):** independent Linux rehearsal completed at the scope below. Native Neo Step N r0.41 **ATTEMPTED, STOPPED at a fixture map-order guard; qualification INCOMPLETE**. The revised procedure below is document-review-only and awaits explicit renewed native execution authority. PY-01/02 remain pending a complete native receipt; PY-03/04 are later actual Go/runtime work. Accepted S0/M2 facts, comparison contract, tool pins and S1 stop boundary are unchanged. No project implementation, no EQY install, no profiling claim.
+**Status (2027-01-01 Pacific, r0.43):** r0.41 partial attempt and r0.42 completed native Step N are retained. [Completed receipt](#native-step-n-r042-completed-receipt-2027-01-01-pacific): scoped PY-01 PASS; PY-02 HOLD only for three missing negative refusal categories. [Step N2](#step-n2-negative-only-native-qualification-supplement-prepared-not-executed) is prepared, NOT_RUN, awaiting separate explicit native execution authorization. PY-03/04 later actual Go/runtime work. Accepted S0/M2 evidence, comparison contract, pins and S1 stop boundary unchanged.
 
 ## Source and command review
 
@@ -92,11 +92,12 @@ Use the exact qualified ABC native raw variant: one all-zero initialization line
 - EF-02: fused compose/lower/map/export works in one Yosys invocation, without external mapping ABC. Keep independent original prep and private model contexts; raw search remains separate ABC. Tiny fixture launch-count improvement only; qualify actual front-end namespace/macro independence and failure boundary before adoption. No persistent process.
 - EF-03/RC-13: new fixed trusted observer accepts two exact-width binary plusargs; one separate Icarus compile per original, fresh vvp for both prefixes, hashes unchanged after both, observations identical to independent expected values. This is a concrete interface for further qualification, not a claim of cross-job compile-cache readiness. Keep current fresh baseline until RC-13 and RP qualification; no persistent interpreter.
 - Alternative: preliminary direct Yosys SAT `sat -seq 3 -set-assumes -prove-asserts -show-inputs -show-ports -dump_json witness.json` on separately composed legal pair also found the legal primary-input sequence with arbitrary initial q values (not replay inputs). Not selected as fallback; not checked on full controls or native, retain as bounded alternative if ABC cannot pass. No proof credit.
-- FP-04: r0.41 CONTINUE authorized the bounded native Step N attempt only. It stopped at a fixture guard. r0.42 disposition: REVIEW/HOLD pending explicit user authority to execute the revised complete probe; evidence is insufficient for PY-01/02 acceptance, S1, two workers, general adapter, performance benefit or Python-free release.
+- Historical FP-04 (r0.41/42): r0.41 CONTINUE authorized the bounded native Step N attempt only. It stopped at a fixture guard. r0.42 disposition: REVIEW/HOLD pending explicit user authority to execute the revised complete probe; evidence is insufficient for PY-01/02 acceptance, S1, two workers, general adapter, performance benefit or Python-free release.
 
-## Step N: revised native direct search, replay and separate oracle (awaiting authorization)
+<a id="step-n-revised-native-direct-search-replay-and-separate-oracle-awaiting-authorization"></a>
+## Step N: revised native direct search, replay and separate oracle (historical executed r0.42)
 
-**HOLD:** r0.41 was attempted and stopped. This revised r0.42 block is prepared and adversarially reviewed, not executed; it is not authority to retry. Only after the user explicitly authorizes the corrected native Step N, copy **the entire single Bash block below**, from `/bin/bash` to the final `RTLCF_N` line, into a fresh Mac Terminal. Do not resume in the retained partial directory. No preamble, download, reinstall, repo clone, dependency change, or repeat M1/M2. It checks the existing pinned binaries/clean source and creates a new private directory; the old receipt stays intact. Serial stages share the 180-second budget, at most 25 seconds plus 1-second kill grace per external command, file-size limits, stage times/RSS and process snapshots. Stop if any check fails; report the full receipt or error and do not retry automatically. Stop with Control-C on unresponsiveness or sustained yellow/red memory pressure. The revised fixture guards compare validated actual AIM/YWA mappings and named RTL stimuli rather than presumed port ordering; unexpected or ambiguous map, width, frame, constraint or named prefix still deliberately stops the receipt. The raw zero clock bits and exact final zero observation row (including the unconstrained rare observation inputs) are deliberately narrow receipt signatures carried forward from r0.41; another potentially legal signature stops for review, not an automatic rejection or claim of invalidity. The checks are specific to the two inspected fixtures and pinned map formatting, not a general JSON-validity checker or production decoder. The separate pinned converter must still parse each complete positive-witness map. Replays use the mapped actual driven edges; the extra observation frame is not driven. Separate upstream oracle is invoked only after direct search and replay, and may confirm mappings but cannot substitute for independent original replay. Native PY-01/02 acceptance remains pending review of actual returned maps, dimensions, named prefix, controls and final receipt. No product implementation, hard containment claim, or S1.
+**Historical executed procedure, do not repeat.** r0.41 was attempted and stopped; r0.42 was later explicitly authorized and completed. The exact executed block is preserved below for provenance, not further execution authority. See the completed receipt after the block. Do not resume in the retained partial directory. No preamble, download, reinstall, repo clone, dependency change, or repeat M1/M2. It checks the existing pinned binaries/clean source and creates a new private directory; the old receipt stays intact. Serial stages share the 180-second budget, at most 25 seconds plus 1-second kill grace per external command, file-size limits, stage times/RSS and process snapshots. Stop if any check fails; report the full receipt or error and do not retry automatically. Stop with Control-C on unresponsiveness or sustained yellow/red memory pressure. The revised fixture guards compare validated actual AIM/YWA mappings and named RTL stimuli rather than presumed port ordering; unexpected or ambiguous map, width, frame, constraint or named prefix still deliberately stops the receipt. The raw zero clock bits and exact final zero observation row (including the unconstrained rare observation inputs) are deliberately narrow receipt signatures carried forward from r0.41; another potentially legal signature stops for review, not an automatic rejection or claim of invalidity. The checks are specific to the two inspected fixtures and pinned map formatting, not a general JSON-validity checker or production decoder. The separate pinned converter must still parse each complete positive-witness map. Replays use the mapped actual driven edges; the extra observation frame is not driven. Separate upstream oracle is invoked only after direct search and replay, and may confirm mappings but cannot substitute for independent original replay. The historical acceptance criteria required review of actual returned maps, dimensions, named prefix, controls and final receipt. No product implementation, hard containment claim, or S1.
 
 ```bash
 /bin/bash <<'RTLCF_N'
@@ -632,4 +633,270 @@ printf 'Probe files retained at %s\n' "$probe"
 echo 'Step N finished; stop and report full receipt, not product qualification.'
 RTLCF_N
 
+```
+## Native Step N r0.42 completed receipt (2027-01-01 Pacific)
+
+**Executed successfully at the declared tiny native upstream scope.** The user ran the exact reviewed r0.42 block on the physical 8 GiB arm64 Neo after the managed shell could not perform its host/process preflight. The first attempt and second complete probe are retained separately. Starting main `6ef7a2113422a5223b4b7fb9fb00ed1d66320354` (PR #41). Saved exact block SHA-256 `54a295e2bff7a84b229473cc21f89374b097342b52192efd36e46603a14eb391`; local complete 916-line Terminal receipt SHA-256 `55c363d576f6bb5cc9430426cd19e1795996f3ccdf78921e8250083fff1463e7`. Private paths and full machine receipt stay local. The final completion marker, tool/source/fixture identities and retained evidence agree.
+
+| Trial | Actual native result |
+| --- | --- |
+| T4 constrained legal | Header `aig 46 5 5 0 36 1 6 0 0`; clk=0, rst=1, d=2, init-only g.q/c.q=3/4; 5 latches to 6 after constraint fold, 5 inputs preserved, 7 outputs to one. ABC frame 2; raw init `000000`, rows `01000`, `00100`, `00000`, `# DONE`. Named rst,d `10,01,00`; only first two driven. Independent original reference/control q=0,1, candidate=0,0. Replaying d=0 gives q=0,0 for all three originals. |
+| Illegal-only | Same pair and only extra phase-1 `assume(!d)`; header `aig 47 5 5 0 37 1 7 0 0`; no witness within four frames. |
+| Matching and shallow | Independently prepared identical-source control, no witness within four frames; shallow trial with byte-identical legal model and maps, no witness within two frames. No proof claim. |
+| Rare initialized | Header `aig 88 14 5 0 69 1`; clk=0, rst=1, d offsets 0–11 at 2–13. ABC frame 3; raw init `00000`, rows `01000000000000`, `00110011100101`, `00100100111010`, `00000000000000`, `# DONE`. First three named driven edges reset, d=0xa73, d=0x5c9, fourth observation only. Independent original reference q=0,0,1, candidate=0,0,0. |
+| Unsupported clock | Fresh prepared RTLIL exposes both clk and clk2, explicitly refused before formalff/export; no solver. |
+| Separate comparison | Pinned independent converter and display agree on all named steps of legal and rare traces, SBY comparison independently produced expected `FAIL 2 0` (exit 2); legal raw trace and YW match byte-for-byte. No SBY or converter dependency in the direct command inputs. |
+
+All 28 direct and 6 comparison-only external stages returned expected statuses (33 zero, one expected SBY 2). Eight independent original replay outputs compared equal to their independently declared expected outputs. All ten fixture hashes rechecked; five exact clean source identities and seven executable hashes verified at both ends. No remaining process matching the scoped snapshot; no swaps or timeouts; system-wide memory free 61% at start and end, approximately 58 GiB disk available, private probe 804 KiB. External reported direct stage wall times summed 0.26 s, maximum individual 0.07 s; highest individual direct RSS 18,759,680 bytes. Comparison-only wall times summed 0.43 s, maximum individual RSS 23,855,104 bytes. Shell stopwatch 2 whole seconds. These are rounded tiny-fixture observations, not aggregate RSS/process-tree containment, end-to-end product cost, measured speedup or a complete Python-free runtime dependency check.
+
+| Retained artifact (completed probe) | SHA-256 |
+| --- | --- |
+| reference/model.il | 418387211bb830ebbbdce2232ed0782885827be34e18a8e8328731da8252fc2e |
+| candidate/model.il | 22296f3807d7e6d5188fe92579fc8f418a0b87fa938b46c7096edf520a07ab90 |
+| monitor.sv (legal) | c8a981d2b35da8b240495001f999148275f71a1a7a5f1a026b6f3d2b879d6626 |
+| legal/model.aig | c1456e5cac1132b04f9e31672664c713111f34882b8167a8da4635f3ed5fd18a |
+| legal/model.aim | f76570bb287cb92d827a5118eb37d06bb9ab1509ae3783e0cbba7f92ceff06f0 |
+| legal/model.ywa | eb87b8a8a632ed14c5016c9b58183f5a597d83a29164ce0ccf973d6488f5da73 |
+| legal/trace.aiw | 101dd2ba83d118ff63fb866e42445aa48952d1fec99471cd11c5c7341fb1fb41 |
+| legal/named.trace | 43d8e7ea45395cfef3c50dbbcc1148e7ad499e4cd35e7a3d5235ebb04bd3f31a |
+| legal/oracle.yw | 991b3da13f56b7999a45a677792f81f4bba00d0fc172325b369fc18511037591 |
+| illegal/model.aig | b6dac135bbd6cef9d4f52fdae26c71c0592ccc75a7453dcc3456c72ef2b835d5 |
+| matching/model.aig | 4d4d3a316a09f873debfdce3dd77423b5511f3f2bd3322fe8532cc25746dd501 |
+| rare/model.aig | 582d8f884b6f5725ad95d27a1d6a05f10c02cd4a9e901640285df8f816901022 |
+| rare/model.aim | ef6b94d08d41ce200c7deddbbe787bbc4a0e23becc818c758fd5ec1976f5ac63 |
+| rare/model.ywa | 9003cfa05a551231164d4f6dcff14b3d70da22fd33a62d622f0c13472f0785d2 |
+| rare/trace.aiw | d23daf2afe0239b3838957e814e719da2aeffad757257f9042e505286807e412 |
+| rare/named.trace | 9a2d57a4e8b46f097e642b20851c371b140d60e5470b48251b3f2e2d3bc1389a |
+| rare/oracle.yw | b21795e522c28e435db46014386d041bb081099366e21ee3093c3e9fbf3a0e81 |
+| unsupported/model.il | 717bdbe721349607afd5e9a1227b1e00a675ae162c9f05979bb6ef7888b83deb |
+| fixtures.sha | 9a2e2b687573458c1ea8f741f9c7872c3ec11e64329f673dd74cc5682c7b9151 |
+
+**Disposition:** Step N r0.42 PASSED as executed. PY-01 scoped PASS; PY-02 HOLD, not FAIL: the accepted test design also requires distinct unsupported initialization, unsupported constraint and ambiguous-map refusals, not covered by the existing two-clock refusal. The earlier legal reordered map was never ambiguous. Existing positive, illegal-only, matching, shallow, two-clock and comparison-only evidence stays accepted. No weakening of criteria. FP-04 conditional CONTINUE to the negative-only supplement after explicit authorization, not S1; no benefit/production claims. PY-03/04 remain NOT_RUN.
+
+## Step N2: negative-only native qualification supplement (prepared, not executed)
+
+**HOLD.** Execute only after explicit user authorization. No new positive runs, no build, install, new dependency, ABC, SBY, Icarus, witness conversion, formal lowering or AIG export. Two pinned Yosys RTLIL inspections and two isolated deliberate rejection calls on copied actual artifacts; user-reviewed fixture-specific refusal, not an implemented eligibility classifier. Keep both prior private probes untouched.
+
+| Required negative | Independent expectation and acceptance evidence |
+| --- | --- |
+| Unsupported arbitrary initialization | `q <= q ^ d` has no reset or initializer. For any finite known input prefix, q retains arbitrary q0 dependence (q equals q0 XOR parity of the prefix). Inspect fresh RTLIL clock, feedback and absence of init; reject before formal transformation, AIG export or search, rather than choosing an initial state. This is not the earlier T4 case, where reset removes initial-state dependence before observation. |
+| Unsupported constraint | Use hash-bound legal prepared originals and add only an observation-phase assumption of equality of gold_q and gate_q to the previously legal monitor. It excludes the already independently observed legal mismatch and is not candidate-independent causal legality. Inspect actual RTLIL assumption and assertion connectivity, including observation enable; refuse before transformation/export, not a misleading no-witness result. |
+| Ambiguous map | Copy actual legal AIG; mutate both AIM and YWA so rst and d share input index 1. Both maps consistently claim the same index for different bits. The exact r0.42 fixture guard must reject for duplicate ordinary bit/index, not order or cross-format disagreement. Require status 1, exact diagnostic, no named positions/stimulus/proposal. |
+| Constraint map custody (companion negative) | Copy legal AIG/AIM and omit exactly one real assumption row from otherwise unchanged YWA. Header still requires six constraints. Exact guard must reject for property map count mismatch, status 1 and no named positions/stimulus/proposal. This does not replace the semantic unsupported-constraint refusal. |
+
+Run only on the same physical Neo. Save the complete following block as a plain file (e.g. `step-n-negative-r043.sh`); call it via `/bin/bash` with two **absolute** arguments: the exact saved r0.42 block file and the retained successfully completed Step N probe directory. (Do not use the r0.41 partial probe.) The r0.42 executed block and all reused input artifacts are hash-checked before and after. Only its two exact guard definitions are extracted, hash-checked and sourced in isolated child Bash processes. If an expected input is missing or changed, STOP; no reconstruction or automatic rerun. Capture full Terminal output with the final completion marker or error, and retain the fresh private directory. Serial stages have 60-second shared stage budget, at most 15 seconds plus 1-second kill grace per external stage, file-size limit and scoped before/after process/resource observations. Stop on any unexpected status or diagnostic, Control-C if unresponsive or sustained yellow/red memory pressure. All controls must be reviewed against actual raw output, changes and refusal reason before any PY-02 acceptance or S1 request; a successful script is not automatically an acceptance. A different valid RTLIL formatting/alias may stop the fixture guard, not prove the semantics invalid. No automatic fallback, general parser/classifier, aggregate RSS/hard containment claim, or S1 execution.
+
+Exact saved Step N2 block SHA-256: `146df982a43135d5ec0b044a9ff5a63f5cf644f7d3d56c4526706b2a0d361749`.
+
+```bash
+/bin/bash -s -- "$@" <<'RTLCF_N2'
+set -Eeuo pipefail
+umask 077
+probe=not-created
+trap 'rc=$?; printf "STOP Step N2 (status %s, line %s): %s\nRetained probe: %s\n" "$rc" "$LINENO" "$BASH_COMMAND" "$probe" >&2; exit "$rc"' ERR
+test "$#" -eq 2
+case "$1" in /*) ;; *) echo 'Need absolute path to saved r0.42 block.' >&2; exit 1;; esac
+case "$2" in /*) ;; *) echo 'Need absolute path to retained completed Step N directory.' >&2; exit 1;; esac
+old_script="$1"
+prior="$(cd "$2" && pwd -P)"
+root="$HOME/.local/rtl-counterexample-filter"
+y="$root/eda/yosys-0.59.1/bin/yosys"
+limiter=/opt/homebrew/bin/gtimeout
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin LC_ALL=C
+unset PYTHONPATH PYTHONHOME VIRTUAL_ENV
+test "$(uname -m)" = arm64
+test "$(sysctl -n hw.memsize)" = 8589934592
+test -x "$limiter"
+check_hash() { printf '%s  %s\n' "$1" "$2" | /usr/bin/shasum -a 256 -c -; }
+check_identity() {
+  local status
+  check_hash 2e643a79eea3292dd0a432ca5af97ddc7ffb6e4e72985bba71ccbf8607f8e6f4 "$y"
+  test "$(git -C "$root/src/yosys-0.59.1" rev-parse HEAD)" = 26b51148a80ea546481cf4f0516be97e4ba251cc
+  status="$(git -C "$root/src/yosys-0.59.1" status --porcelain --untracked-files=all --ignored=matching)"
+  test -z "$status"
+  check_hash 54a295e2bff7a84b229473cc21f89374b097342b52192efd36e46603a14eb391 "$old_script"
+  check_hash 418387211bb830ebbbdce2232ed0782885827be34e18a8e8328731da8252fc2e "$prior/reference/model.il"
+  check_hash 22296f3807d7e6d5188fe92579fc8f418a0b87fa938b46c7096edf520a07ab90 "$prior/candidate/model.il"
+  check_hash c8a981d2b35da8b240495001f999148275f71a1a7a5f1a026b6f3d2b879d6626 "$prior/monitor.sv"
+  check_hash c1456e5cac1132b04f9e31672664c713111f34882b8167a8da4635f3ed5fd18a "$prior/legal/model.aig"
+  check_hash f76570bb287cb92d827a5118eb37d06bb9ab1509ae3783e0cbba7f92ceff06f0 "$prior/legal/model.aim"
+  check_hash eb87b8a8a632ed14c5016c9b58183f5a597d83a29164ce0ccf973d6488f5da73 "$prior/legal/model.ywa"
+  check_hash 101dd2ba83d118ff63fb866e42445aa48952d1fec99471cd11c5c7341fb1fb41 "$prior/legal/trace.aiw"
+}
+check_remaining() {
+  local remaining
+  remaining="$(ps -axo pid,ppid,pgid,comm,args | awk -v root="$root" '$4 !~ /(^|\/)(awk|ps)$/ && ($4 ~ /(^|\/)(abc|yosys|yosys-abc|sby|yosys-witness|iverilog|ivl|ivlpp|vvp|gtimeout)$/ || (index($0,root) && $0 ~ /\/(sby|yosys-witness|yosys-abc|yosys|abc)( |$)/)) {print}')"
+  test -z "$remaining" || { printf 'Remaining matching processes; stop:\n%s\n' "$remaining"; return 1; }
+}
+check_identity
+check_remaining
+df -Pk "$root"
+test "$(df -Pk "$root" | awk 'NR==2 {print $4}')" -ge 5242880
+/usr/bin/memory_pressure -Q
+probe="$(mktemp -d "${TMPDIR:-/tmp}/rtlcf-direct-seq-negatives.XXXXXX")"
+cd "$probe"
+echo "Supplement probe files retained at $probe"
+SECONDS=0
+mkdir init constraint ambiguous-map constraint-map
+# Exact reviewed r0.42 guards, not a new validator or a whole rerun.
+{ sed -n '78,90p' "$old_script"; sed -n '106,207p' "$old_script"; } > guards.sh
+check_hash 97899d452ca2038dcafe9fe1535670cfc43904b5258d1e74c2e20c03ed655796 guards.sh
+run_stage() {
+  local expected="$1" name="$2" rc=0 bound
+  shift 2
+  bound=$((60 - SECONDS - 2))
+  test "$bound" -gt 0 || { echo 'Overall stage budget exhausted.'; return 1; }
+  test "$bound" -le 15 || bound=15
+  printf '\n== %s: ' "$name"; printf '%q ' "$@"; printf '\n'
+  (ulimit -f 16384; "$limiter" --kill-after=1s "${bound}s" /usr/bin/time -l /usr/bin/env -i HOME="$probe" PATH=/usr/bin:/bin:/usr/sbin:/sbin LC_ALL=C "$@") >"$name.out" 2>"$name.time" || rc=$?
+  printf 'External exit status: %s\n' "$rc"
+  grep -E '(^[[:space:]]*[0-9.]+ real|maximum resident set size|peak memory footprint|[[:space:]]swaps$)' "$name.time" || :
+  if test "$rc" -ne "$expected"; then tail -40 "$name.out" "$name.time"; return 1; fi
+  check_remaining
+}
+show_diff() {
+  local rc=0
+  diff -u "$1" "$2" || rc=$?
+  test "$rc" -eq 1
+}
+# 1. No finite value-independent input prefix can remove the arbitrary q0.
+(
+  cd init
+  cat > dut.sv <<'RTL'
+module dut(input clk, d, output reg q);
+  always @(posedge clk) q <= q ^ d;
+endmodule
+RTL
+  run_stage 0 inspect "$y" -Q -T -p 'read_verilog -sv dut.sv; hierarchy -check -top dut; proc; opt_clean; write_rtlil model.il'
+  cat dut.sv model.il
+  /usr/bin/shasum -a 256 dut.sv model.il
+  # Fixture-specific inspection: one positive-edge DFF and one XOR with q,d.
+  awk '
+    $1=="attribute" && $2=="\\init" {bad=1}
+    $1=="cell" {t=$2; cells++}
+    t!="" && $1=="parameter" && $2=="\\WIDTH" {w=$3}
+    t!="" && $1=="parameter" && $2=="\\CLK_POLARITY" {pol=$3}
+    t!="" && $1=="connect" {s[$2]=$3}
+    t!="" && $1=="end" {
+      if (t=="$dff") {
+        ff++; if (w!=1 || pol!="1\0471" || s["\\CLK"]!="\\clk" || s["\\Q"]!="\\q" || s["\\D"]=="") bad=1
+        ff_d=s["\\D"]
+      } else if (t=="$xor") {
+        xx++; if (!((s["\\A"]=="\\q" && s["\\B"]=="\\d") || (s["\\A"]=="\\d" && s["\\B"]=="\\q")) || s["\\Y"]=="") bad=1
+        xor_y=s["\\Y"]
+      } else bad=1
+      for (k in s) delete s[k]; t=w=pol=""
+    }
+    END {if (bad || cells!=2 || ff!=1 || xx!=1 || ff_d!=xor_y) exit 1}
+  ' model.il
+  echo 'REFUSED unsupported initialization: q after any prefix retains dependence on q0; no export, search or replay.'
+)
+# 2. An output-dependent assumption can mask the already observed mismatch.
+(
+  cd constraint
+  mkdir reference candidate
+  cp "$prior/reference/model.il" reference/model.il
+  cp "$prior/candidate/model.il" candidate/model.il
+  cmp "$prior/reference/model.il" reference/model.il
+  cmp "$prior/candidate/model.il" candidate/model.il
+  awk '
+    /else begin assume\(!rst\); assume\(!d\); assert\(gold_q == gate_q\); end/ {
+      n++; sub(/assert\(gold_q == gate_q\)/,"assume(gold_q == gate_q); assert(gold_q == gate_q)")
+    }
+    {print}
+    END {if (n!=1) exit 1}
+  ' "$prior/monitor.sv" > monitor.sv
+  show_diff "$prior/monitor.sv" monitor.sv
+  run_stage 0 inspect "$y" -Q -T -p 'read_rtlil reference/model.il; rename dut gold; read_rtlil candidate/model.il; rename dut gate; read_verilog -formal monitor.sv; hierarchy -check -top search_top; proc; opt_merge; opt_clean; write_rtlil model.il'
+  cat monitor.sv model.il
+  /usr/bin/shasum -a 256 reference/model.il candidate/model.il monitor.sv model.il
+  # Inspect the actual equality and assumption/assertion in the monitor module.
+  # Also review observation EN connectivity in the printed RTLIL before acceptance.
+  awk '
+    $1=="module" {monitor=($2=="\\search_top")}
+    monitor && $1=="cell" {t=$2; name=$3}
+    monitor && t!="" && $1=="parameter" && $2=="\\FLAVOR" {fl=$3}
+    monitor && t!="" && $1=="connect" {s[$2]=$3}
+    monitor && t!="" && $1=="end" {
+      if (t=="$eq" && ((s["\\A"]=="\\gold_q" && s["\\B"]=="\\gate_q") || (s["\\A"]=="\\gate_q" && s["\\B"]=="\\gold_q"))) {
+        if (s["\\Y"]=="") bad=1; else eq[s["\\Y"]]=1
+      }
+      if (t=="$check") {
+        if (fl=="\"assume\"") na++; else if (fl=="\"assert\"") nb++; else bad=1
+        pred[name]=s["\\A"]; en[name]=s["\\EN"]; kind[name]=fl
+      }
+      if (t=="\\gold" || t=="\\gate") {
+        if (s["\\clk"]!="\\clk" || s["\\rst"]!="\\rst" || s["\\d"]!="\\d") bad=1
+        if (t=="\\gold" && s["\\q"]=="\\gold_q") g++
+        if (t=="\\gate" && s["\\q"]=="\\gate_q") c++
+      }
+      for (k in s) delete s[k]; t=name=fl=""
+    }
+    END {
+      for (n in pred) if (pred[n] in eq) {
+        if (en[n]=="" || en[n] ~ /^[0-9]+\047/) bad=1
+        if (kind[n]=="\"assume\"") {a++; a_en=en[n]} else {b++; b_en=en[n]}
+      }
+      if (bad || na!=6 || nb!=1 || a!=1 || b!=1 || a_en!=b_en || g!=1 || c!=1) exit 1
+    }
+  ' model.il
+  echo 'REFUSED unsupported constraint: equality of candidate and reference outputs is not independent primary-input legality; no export, search or replay.'
+)
+# 3. Consistent duplicate index in both maps, with unchanged actual AIG.
+(
+  cd ambiguous-map
+  cp "$prior/legal/model.aig" model.aig
+  awk '$0=="input 2 0 d" {n++; $0="input 1 0 d"} {print} END {if(n!=1) exit 1}' "$prior/legal/model.aim" > model.aim
+  awk '$0=="    {\"input\": 2, \"offset\": 0, \"path\": [\"\\\\d\"]}" {n++; sub(/"input": 2,/, "\"input\": 1,")} {print} END {if(n!=1) exit 1}' "$prior/legal/model.ywa" > model.ywa
+  show_diff "$prior/legal/model.aim" model.aim
+  show_diff "$prior/legal/model.ywa" model.ywa
+)
+# Companion constraint custody negative: omit one real assumption record only.
+(
+  cd constraint-map
+  cp "$prior/legal/model.aig" model.aig
+  cp "$prior/legal/model.aim" model.aim
+  awk '$0=="    [\"$assume$../monitor.sv:10$17\"]," {n++; next} {print} END {if(n!=1) exit 1}' "$prior/legal/model.ywa" > model.ywa
+  show_diff "$prior/legal/model.ywa" model.ywa
+  cmp "$prior/legal/model.aim" model.aim
+)
+reject_map() (
+  cd "$1"
+  cmp "$prior/legal/model.aig" model.aig
+  /usr/bin/shasum -a 256 model.aig model.aim model.ywa
+  # Fresh -e shell: do NOT wrap fixture_map in if/||; that disables errexit.
+  run_stage 1 check /bin/bash -euo pipefail -c '
+    exec 2>check.err
+    source "$1"
+    header="$(check_header 5 6 formal)"
+    test "$header" = 5
+    fixture_map 1 5 5 2 1 6
+    echo ACCEPTED
+  ' _ "$probe/guards.sh"
+  printf 'fixture map: %s\n' "$2" > expected.err
+  cmp expected.err check.err
+  test ! -s check.out
+  test -f named.positions
+  test ! -s named.positions
+  cat check.err
+  echo 'REFUSED before named stimulus or proposal.'
+)
+reject_map ambiguous-map 'duplicate ordinary bit or index'
+reject_map constraint-map 'property map count mismatch'
+# No AIG or trace for semantic refusals; no trace in either map trial.
+unexpected="$(find init constraint -type f \( -name '*.aig' -o -name '*.aiw' -o -name '*.yw' -o -name 'named.positions' \) -print)"
+test -z "$unexpected"
+unexpected="$(find ambiguous-map constraint-map -type f \( -name '*.aiw' -o -name '*.yw' -o -name 'named.trace' \) -print)"
+test -z "$unexpected"
+cmp "$prior/reference/model.il" constraint/reference/model.il
+cmp "$prior/candidate/model.il" constraint/candidate/model.il
+check_identity
+check_hash 97899d452ca2038dcafe9fe1535670cfc43904b5258d1e74c2e20c03ed655796 guards.sh
+check_remaining
+/usr/bin/memory_pressure -Q
+du -sk .
+printf 'Total supplement elapsed (shell seconds): %s\n' "$SECONDS"
+printf 'Supplement probe files retained at %s\n' "$probe"
+echo 'Step N2 finished; stop and report full receipt for review. No S1.'
+RTLCF_N2
 ```
