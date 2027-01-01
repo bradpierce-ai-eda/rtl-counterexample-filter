@@ -1076,3 +1076,14 @@ Same-maintainer adversarial document review, not an independent agent or impleme
 - `docs/spec.md`: `b2be3695041ab2f8149897dd2668ebe6ab1951ad`
 - `docs/storage.md`: `f3df73eace1e08823b916d7b881af52d11934012`
 - `docs/testing.md`: `808a7b343292cab0c6e5a0f0593738e457ce3794`
+
+## Revision 0.41: direct sequential rehearsal
+
+Starting verified main `456317069805b1eecbcb92afa7788bc1873ac8e5`. Reviewed [actual source, commands, raw maps/traces, independent replay, resource scope and native block](direct-sequential.md).
+
+- Wrong initial-state interpretation: fold adds one latch; init-only positions are not original inputs and the raw clock bit is not the clock edge. Use only complete qualified named prefixes after independent original-reset eligibility.
+- Dropped assumptions: real illegal-only constraint excludes the prior legal witness; preserve fold semantics and pre/post counts; do not infer native behavior from older Yosys. Matching and short-depth no-witness never prove equivalence.
+- Dependency and scope: separate Python oracle follows direct compiled commands; ptrace unavailable, actual full runtime dependency qualification still required. Native wrapper and oracle not run; one block explicitly stops on format/behavior drift rather than claiming success. No broader async/multi-clock/auxiliary semantics or product decoder.
+- Efficiency: keep narrow checkpoint, fuse private commands with proven independent context, re-use compiled originals only under receiving RC-13 qualification; no speculative cache or unmeasured speedup. No changed public contract, requirement, schema, tool pin or earlier test expectation.
+
+Disposition: **CONTINUE to native Step N only**. S1 blocked until reviewed native disposition and separate authority. FP-04 is not a product-fit conclusion.
