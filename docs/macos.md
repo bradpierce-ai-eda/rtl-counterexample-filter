@@ -114,6 +114,89 @@ Run the following block in Terminal on the actual Mac. It does not install anyth
 
 Paste the output into the working conversation; no need to open a GitHub issue, give remote access, install all the tools, or run additional commands independently. The maintainer will reconcile the output with H1/H7, document only sanitized host facts, then provide a host-specific next block. If Terminal is running translated x86-64 code, stop before installation and resolve native ARM64. An absent developer-tools selection needs a separate user-facing Apple installation step; don't invoke it through a hidden installer.
 
+
+
+### Step B: initial prerequisites on the physical Mac (prepared, not yet executed)
+
+**Sanitized Step A observation, 2026-12-31:** actual initial MacBook Neo, macOS 26.7.5, native ARM64, 8,589,934,592 bytes installed RAM (8 GiB), six logical CPUs, 62 GiB reported available disk at inventory time. Apple Command Line Tools selected, Apple clang 21.0.0 (clang-2100.1.1.101), Apple Git 2.50.1 (Apple Git-155), GNU Make 3.81; system Python 3, Bison, Flex and gperf present (versions not yet bound). Homebrew not on PATH and native Homebrew executable not detected by Step A; Go, Task, autoconf, gawk, pkg-config, gtimeout, Icarus/vvp, Yosys/ABC/witness, SBY and EQY absent from PATH. Host identity/resource starting conditions met, not H1/H7 tool closure, pressure or S0 exit acceptance. No reinstall of Apple tools, VM, Rosetta, paid service or global Go.
+
+**1. Install Homebrew** using its [official installation command](https://brew.sh/) ([installation documentation](https://docs.brew.sh/Installation)).
+
+```sh
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+```
+
+Review and confirm the official installer's actions; it installs at the standard ARM64 prefix `/opt/homebrew` and may ask for your Mac administrator password locally. Do not share the password. Do not follow optional shell-profile instructions for this project; we use the explicit native path. Stop if installation fails.
+
+**2. Install the missing base utilities, official exact Go archive and pinned Task.** Homebrew prerequisite versions are actual as-installed evidence, not substitutes for reviewed EDA pins. Serial formula installation with a conservative one-job build setting; no general upgrades. GNU Make is `gmake`, coreutils supplies `gtimeout`, pkgconf supplies `pkg-config`; modern Bison/Flex avoid the old Apple Bison issue. Defer optional feature libraries, SBY Python environment/Click and exact EDA source builds until the receipt. This is upstream installation only, not project build automation.
+
+```sh
+/bin/bash <<'S0_PREREQUISITES'
+set -euo pipefail
+test "$(uname -m)" = arm64
+brew=/opt/homebrew/bin/brew
+test -x "$brew"
+export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_UPGRADE=1
+export HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_MAKE_JOBS=1
+"$brew" --version
+for formula in make bison flex autoconf gawk pkgconf coreutils; do
+  "$brew" install --formula "$formula"
+done
+
+root="$HOME/.local/rtl-counterexample-filter"
+mkdir -p "$root/bin"
+go_dir="$root/go1.27.5"
+if [ -e "$go_dir" ] || [ -e "$root/bin/task" ]; then
+  printf '%s\n' 'Existing Go or Task prefix detected; stop rather than overwrite. Report this.'
+  exit 1
+fi
+tmp="$(mktemp -d "$root/.go-download.XXXXXX")"
+trap 'rm -rf -- "$tmp"' EXIT
+cd "$tmp"
+archive=go1.27.5.darwin-arm64.tar.gz
+curl --fail --location --retry 2 --max-time 300 \
+  "https://go.dev/dl/$archive" -o "$archive"
+printf '%s  %s\n' \
+  fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0 \
+  "$archive" | /usr/bin/shasum -a 256 -c -
+/usr/bin/tar -xzf "$archive"
+mv go "$go_dir"
+cd "$root"
+
+export PATH="$go_dir/bin:/opt/homebrew/opt/bison/bin:/opt/homebrew/opt/flex/bin:/opt/homebrew/bin:$PATH"
+export GOTOOLCHAIN=local GOENV=off GOWORK=off GOFLAGS=
+export GOPATH="$root/gopath" GOCACHE="$root/gocache"
+export GOMODCACHE="$root/gopath/pkg/mod" GOBIN="$root/bin"
+export GOMAXPROCS=2 CGO_ENABLED=1
+export GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
+export GOPRIVATE= GONOSUMDB= GONOPROXY=
+go version
+go env GOOS GOARCH CGO_ENABLED
+go install -p=1 github.com/go-task/task/v3/cmd/task@v3.45.5
+
+printf '\n== S0 base prerequisite receipt ==\n'
+"$brew" list --versions make bison flex autoconf gawk pkgconf coreutils
+gmake --version | sed -n '1p'
+bison --version | sed -n '1p'
+flex --version
+autoconf --version | sed -n '1p'
+gawk --version | sed -n '1p'
+pkg-config --version
+gtimeout --version | sed -n '1p'
+python3 --version
+gperf --version | sed -n '1p'
+/usr/bin/file "$go_dir/bin/go" "$GOBIN/task"
+go version
+go env GOOS GOARCH CGO_ENABLED
+"$GOBIN/task" --version
+go version -m "$GOBIN/task"
+printf '\n== Disk after prerequisites ==\n'
+df -h "$root"
+S0_PREREQUISITES
+```
+
+On failure, report the failing command and error. Do not rerun blindly or delete pre-existing prefixes. On success, paste the output beginning at the archive SHA-256 verification and including the final receipt. Redact personal paths; never paste passwords. Official [Go release table](https://go.dev/dl/) reconfirmed the selected ARM64 digest. Use the [official Task source-install method](https://taskfile.dev/docs/installation) at the reviewed exact version, never latest. The shell-local settings prevent automatic Go toolchain substitution and keep new Go and Task in the local project tool prefix. Source-level candidate Yosys CLI configuration may disable optional Tcl, plugins and interactive readline via its pinned Makefile; require scoped review and direct capability probes, including actual ABC flags, before relying on it. Do not install floating Homebrew Yosys, patched Icarus bottle, or unpinned SBY/ABC as substitutes. No install receipt, native EDA execution, S0 acceptance or project implementation yet.
+
 ### Source checks completed before host access
 
 The release identities below are the accepted D0 pins, not the newest package-manager versions. On 2026-12-31 the official [Go downloads table](https://go.dev/dl/) listed go1.27.5 as the stable featured version; its Darwin ARM64 archive is `go1.27.5.darwin-arm64.tar.gz`, SHA-256 `fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0`. Recheck availability/security and the published exact checksum before fetching. An isolated user-local archive install avoids overwriting an existing Go installation or requiring sudo. Record actual checksum, executable architecture and effective version; a checksum copied from the release page is not a download verification.
@@ -177,4 +260,4 @@ The existing [H1–H7 and T1–T8](d0-evidence.md#bounded-s0-probes-not-executed
 | 5 | H5 time actual direct stages, comparison and baseline under matched budgets on the fixed varied set; record raw versus independently replayed witness, time/memory unknowns, absent comparators and missing future Go/IPC/store costs. H6 optional independent compiled-reference reuse only if justified; otherwise fresh compile. |
 | 6 | Decide FP-04 continue/review/stop from observed support and cost reserve, record exact verified pins in `tools/versions.lock` and sanitized bounded receipts under `benchmarks/results/<run-id>/`. Do not write a lock file with intended-only/unverified effective versions or claim all 8 GB/two-worker tests ran. |
 
-Next blocking fact is the actual inventory. No test, install, project CLI, or native timing has executed. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
+The initial host inventory is now observed (Step B); next blocking fact is the base-prerequisite installation receipt. No install receipt, native EDA test, project CLI or native timing has been reported. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
