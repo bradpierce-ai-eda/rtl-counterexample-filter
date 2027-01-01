@@ -33,6 +33,8 @@ MISMATCH_CONFIRMED requires an immutable portable witness with every input/clock
 
 Reference `module dut(input [3:0] a, output y); assign y = &a; endmodule`; candidate same top, `assign y = 1'b0;`. Tests a=0,1,7,14 agree (ordinary weak testbench); a=15 differs (reference 1, candidate 0). Golden-as-candidate control has no mismatch, bounded search is NO_CONCLUSION, not equivalent. The known witness is a=1111, step 0, y bit 0; independent truth table (AND of all four bits) establishes expectations. Saved replay against changed source hash must refuse old evidence; a new current request may retry the input only. Both workers independently use same prepared reference on distinct candidate jobs in offline driver. A reader must eventually be able to install from a clean clone, run this example, inspect and replay its witness, see actual scope and failure reasons, and run the unchanged demo regression. No native invocation/installation command asserted working yet.
 
+Efficiency is a design-quality objective, not a weaker confirmation contract. Prefer candidate-independent preparation, fewer tool invocations and avoidable data traversals, independently compiled reuse with fresh replay state, and atomic durable publication where legal. Preserve current required independent original replay, legality, identities, exact deadlines, durability and conservative recovery. A bounded compatible saved witness may accelerate search but never bypass current replay. The [seven design and qualification obligations](architecture.md#efficiency-by-design) are traced through R21/R37/R39/R43/R48/R52–54/R57/R58; optional acceleration and default profile choices require scoped evidence or an explicit safe baseline choice.
+
 ## Requirement and verification map
 
 These are stable requirement groups for the retained detailed obligations; all detailed named designs in testing.md and plan.md remain normative, no new test supersedes a retained one. Actual qualification status NOT_RUN.
@@ -107,7 +109,7 @@ The identifiers below bind each existing plan requirement to the controlling des
 | R18 | Account for screening and applicability before selecting executable cases | Export sample, D0 evidence / EV-06 |
 | R19 | Compare ordering rather than assume filter-first | D0 evidence A/B/C / EV-07 |
 | R20 | Causal legality and required-output validity | R1, contract / RP-07 |
-| R21 | Opportunistic search effort | Architecture C, evidence H3/H5 / EV-08 |
+| R21 | Opportunistic search effort | Architecture C, evidence H3/H5 / EV-08, EF-06 |
 | R22 | Optional original-reference compilation reuse | Architecture C, evidence H6 / RC-13 fresh selected |
 | R23 | Early usability, setup and durable reproducibility | R2/R4, setup/demo / S1/S2/S6 early usability checks |
 | R24 | Prevent wasted investment, scope and maintenance growth | D0 evidence predeclared criteria / FP-04, EV-05/06, review |
@@ -123,9 +125,9 @@ The identifiers below bind each existing plan requirement to the controlling des
 | R34 | Four testing levels are mandatory | Testing four levels/baseline / L1–L4 S1–S6 |
 | R35 | A compatibility baseline is established in D0 | Testing v1 common fixture and receipt / D0-E7/E9 |
 | R36 | Same-contract replacements retain contract tests unchanged | Testing same-contract baseline / AD-10/12 plus unchanged L3/L4 |
-| R37 | Components work before application integration | Architecture A, testing readiness / S1–S6 component gates |
+| R37 | Components work before application integration | Architecture A, testing readiness / S1–S6 component gates, EF-01–07 scoped design/qualification |
 | R38 | Integration can improve boundaries through controlled iteration | Testing iteration/gates / requalify affected contracts before connection |
-| R39 | Adversarial code style review accompanies correctness | Architecture A, contribution rules / owned-style recheck |
+| R39 | Adversarial code style review accompanies correctness and unnecessary work | Architecture A/E, design principles, contribution rules / owned-style recheck, EF-01–07 |
 | R40 | Imported dependencies stay read-only and version-pinned | Architecture F,G, contribution rules / GP-10, pin/source checks |
 | R41 | Generated code comes from reviewed inputs | Architecture F, contribution rules / GP-02 conditional generation test |
 | R42 | Documentation, code, and tests remain synchronized | R5, plan synchronization, receipt / D0-E9 and each slice |
@@ -134,17 +136,17 @@ The identifiers below bind each existing plan requirement to the controlling des
 | R45 | Bootstrap and forwarding are qualified, not assumed from a sketch | Architecture F,G, testing Make / S1/S6 clean workflow |
 | R46 | Go packages chosen deliberately and qualified where used | Architecture F / GP-01–10 |
 | R47 | At least two actual workers immediately | Architecture A,B / AD-07/08, S1-E real overlap then S2 |
-| R48 | Fit the 8 GB Mac | Architecture B,G, Mac profile / GP-05, S5 actual target |
+| R48 | Fit the 8 GB Mac | Architecture B,G, Mac profile / GP-05, EF-04/05/07, S5 actual target |
 | R49 | Versioned JSON and published JSON Schemas | JSON v1 bundle and examples / IO-01–12 |
 | R50 | Exact RTL value encoding | R1/R2, JSON v1 / IO-03/04/05/09 |
 | R51 | Explicit data compatibility and canonical identity | JSON projections/reader matrix / IO-07/10/11 |
-| R52 | Reuse prepared references across candidates and both workers | Architecture C,E,G / RC-01–05 |
+| R52 | Reuse prepared references across candidates and both workers | Architecture C,E,G / RC-01–05, EF-01/02/05 |
 | R53 | Explicit cache identity, invalidation and recovery | Architecture E,G / RC-01–11 |
-| R54 | Cache qualification and measured benefit | Architecture E, evidence / RC-12, AD-11 |
+| R54 | Cache qualification and measured benefit | Architecture E, evidence / RC-12/13, AD-11, EF-01/03/05 |
 | R55 | Reject only with a concrete legal mismatch | R1/R3, contract rejection / RP-01–07, AD-05/06, S2/S3 |
 | R56 | No proof obligation | R3, contract public outcomes / AD-03/06, EV-08 |
-| R57 | Contain crashes and timeouts | Architecture B,G / DL-06/07, AD-08, GP-04 |
-| R58 | Useful search choices; direct sequential path qualified before implementation | Architecture C,F, D0 evidence H3/H5 / pre-S1 direct supplement PY-01/02, S0/S4 EV-05/08 |
+| R57 | Contain crashes and timeouts | Architecture B,D,G / DL-05–07, AD-08, GP-04, EF-04/07 |
+| R58 | Useful search choices; direct sequential path qualified before implementation | Architecture C,F, D0 evidence H3/H5 / pre-S1 direct supplement PY-01/02, S0/S4 EV-05/08, EF-02/06 |
 | R59 | Shareable public project | R4, README/LICENSE / S2 demo, S6 clean clone/provenance |
 | R60 | Continuity | Plan current block, architecture D,G / DB-05/10, S6 repo-only restart |
 | R61 | Independently maintained private adapters with reusable qualification and public documentation | R6, architecture H, PA-01–06 / S1–S4 and S6 |
