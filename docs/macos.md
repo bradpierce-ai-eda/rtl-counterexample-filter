@@ -483,6 +483,97 @@ The [pinned Yosys Makefile](https://github.com/YosysHQ/yosys/blob/26b51148a80ea5
 
 Paste only the output from `== Build receipt ==` onward on success, or the last relevant error if stopped. The local logs retain build measurements; `time -l` is not whole-tree peak or filter-runtime evidence. These are tool installation checks only, not a successful witness search. Verify Mach-O architecture and linked libraries against the native target, actual version/hash and source integrity before deciding the next probe.
 
+### Step G: first direct Yosys checkpoint and SAT witness probe (prepared, not yet executed)
+
+**Actual Step F observation (2026-12-31): native build and install passed.** Exact Yosys/ABC/cxxopts commits and all three clean source trees reverified (including ignored files). Installed Yosys and ABC are native Mach-O ARM64, witness launcher an executable ASCII Python script. Yosys banner: `0.59+0 (git sha1 26b51148a, clang++ 21.0.0 -fPIC -O3)`; ABC 1.01 compiled Dec 31 2026 18:15:06. Both native binaries link only the listed system libraries: libc++.1.dylib (2100.43.0), libSystem.B.dylib (1356.0.0), libz.1.dylib (1.2.12). Actual installed SHA-256:
+
+| Executable | SHA-256 |
+| --- | --- |
+| yosys | `2e643a79eea3292dd0a432ca5af97ddc7ffb6e4e72985bba71ccbf8607f8e6f4` |
+| yosys-abc | `b6f773cf04587df9ccf7862e551463ed552e21885a844810f69f663b4f8b14b8` |
+| yosys-witness | `7ae2a7eb64ff9e0cd0fd18640e79c6e1de50b5c78343284eb23f9adec433b229` |
+
+| Stage | Elapsed seconds | User/system seconds | Reported maximum resident set (bytes) | Reported peak memory footprint (bytes) | Reported swaps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Serial build | 934.23 | 813.97 / 53.03 | 1100513280 | 8749440 | 0 |
+| Install | 1.92 | 1.08 / 0.49 | 251740160 | 26542464 | 0 |
+
+Build output 1.2 GiB (as reported by du -sh), private installation 47 MiB, 59 GiB free. Native compile/install succeeded with about 1.03 GiB reported build maximum RSS; neither that measurement nor zero reported swaps establishes whole-tree peak, host pressure throughout, two-worker fit or search performance. The native Yosys and ABC executables ran their version commands. SBY and witness launcher dependencies/execution remain unqualified.
+
+Next test the inexpensive direct path in H2/H3, before adding another installed tool. The [pinned SAT pass source](https://github.com/YosysHQ/yosys/blob/26b51148a80ea546481cf4f0516be97e4ba251cc/passes/sat/sat.cc) advertises `-show-inputs`, `-show-outputs`, `-timeout` and `-dump_json`; the last writes model JSON on a SAT result. It is a tool-specific witness format, not the project's JSON format. The exact printed reference bytes match Step D's independent original RTL. The simple T2 handwritten mismatch miter is an inspected feasibility fixture, not yet an automatic comparison of independently prepared designs. Query the known input 15 and adjacent input 14 in both fresh and loaded designs, inspect RTLIL port/range metadata, then request only a satisfying mismatch vector without a proof objective. The expected model is a=1111, mismatch=1; Step D already independently observed y_ref=1 and y_cand=0 at exactly that input. The AND-versus-identical-AND control must return no model, not a filter proof verdict. The distinct evaluation, raw export and reference replay evidence are not interchangeable. A later probe must compose actual independently elaborated sources and qualify general mapping and replay.
+
+Use only the tiny fixed fixtures and actual selected Yosys binary. Each direct invocation has a 28s external limit plus 2s kill grace; each SAT search also has an internal timeout. Retain full logs locally; the displayed model lines, timing, RTLIL and JSON are only a short receipt. Process matching is a conservative snapshot, not a proof of descendant cleanup. Stop if there is unexpected pressure, output, process residue or failure. No native project harness, parallel application runtime, solver dependency or SBY installation in this step.
+
+```sh
+(
+  set -e
+  set -o pipefail
+  test "$(uname -m)" = arm64
+  root="$HOME/.local/rtl-counterexample-filter"
+  yosys="$root/eda/yosys-0.59.1/bin/yosys"
+  limiter=/opt/homebrew/bin/gtimeout
+  printf '%s  %s\n' \
+    2e643a79eea3292dd0a432ca5af97ddc7ffb6e4e72985bba71ccbf8607f8e6f4 "$yosys" \
+    | /usr/bin/shasum -a 256 -c -
+  probe="$(mktemp -d "${TMPDIR:-/tmp}/rtlcf-t2-yosys.XXXXXX")"
+  cd "$probe"
+  printf 'Probe files retained at %s\n' "$probe"
+  printf '%s\n' 'module dut(input [3:0] a, output y); assign y = &a; endmodule' > dut.sv
+  printf '%s\n' "module miter(input [3:0] a, output mismatch); assign mismatch = (&a) ^ 1'b0; endmodule" > miter.sv
+  printf '%s\n' 'module control(input [3:0] a, output mismatch); assign mismatch = (&a) ^ (&a); endmodule' > control.sv
+  printf '%s  %s\n' 114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14 dut.sv | /usr/bin/shasum -a 256 -c -
+  /usr/bin/shasum -a 256 dut.sv miter.sv control.sv
+
+  check_remaining() {
+    remaining="$(ps -axo pid,ppid,pgid,comm | /usr/bin/awk '$4 ~ /(^|\/)(yosys|yosys-abc|gtimeout)$/ {print}')"
+    if [ -n "$remaining" ]; then
+      printf 'Remaining matching processes; stop and inspect:\n%s\n' "$remaining"
+      return 1
+    fi
+  }
+  check_remaining
+  run_yosys() {
+    name="$1"
+    script="$2"
+    printf '\n== %s ==\n' "$name"
+    if "$limiter" --kill-after=2s 28s /usr/bin/time -l "$yosys" -Q -p "$script" > "$name.log" 2>&1; then
+      grep -A 9 'SAT solving finished' "$name.log" || :
+      grep -E '(^[[:space:]]*[0-9.]+ real|maximum resident set size|peak memory footprint|[[:space:]]swaps$)' "$name.log"
+    else
+      rc=$?
+      tail -n 45 "$name.log"
+      printf 'Command exited %s; stop and inspect.\n' "$rc"
+      return "$rc"
+    fi
+    check_remaining
+  }
+
+  run_yosys fresh 'read_verilog -sv dut.sv; hierarchy -check -top dut; proc; flatten; opt_clean; write_rtlil ref.il; sat -timeout 10 -show-inputs -show-outputs -set a 15; sat -timeout 10 -show-inputs -show-outputs -set a 14'
+  test "$(grep -c 'SAT solving finished - model found:' fresh.log)" = 2
+  printf '\n== Reference checkpoint contents ==\n'
+  /usr/bin/shasum -a 256 ref.il
+  cat ref.il
+  run_yosys loaded 'read_rtlil ref.il; dump dut; stat; sat -timeout 10 -show-inputs -show-outputs -set a 15; sat -timeout 10 -show-inputs -show-outputs -set a 14'
+  test "$(grep -c 'SAT solving finished - model found:' loaded.log)" = 2
+  run_yosys mismatch 'read_verilog -formal miter.sv; prep -top miter; sat -timeout 25 -set mismatch 1 -show a -show mismatch -dump_json witness.json'
+  printf '\n== Raw SAT witness (not a verdict) ==\n'
+  grep -qF 'SAT solving finished - model found:' mismatch.log
+  test -s witness.json
+  /usr/bin/shasum -a 256 witness.json
+  cat witness.json
+  run_yosys control 'read_verilog -formal control.sv; prep -top control; sat -timeout 25 -set mismatch 1 -show a -show mismatch -dump_json control-witness.json'
+  grep -qF 'SAT solving finished - no model found.' control.log
+  test ! -e control-witness.json
+  printf '\n== Remaining processes and probe disk use ==\n'
+  check_remaining
+  du -sk .
+  printf 'Direct commands finished; inspect actual models and control.\n'
+  printf 'Probe files retained at %s\n' "$probe"
+)
+```
+
+Paste the result, including model tables, checkpoint and raw JSON, or the last relevant error. We will check the displayed model values against the independent oracle, not treat a successful command exit or an absent JSON file as correctness. This is partial H2/H3 evidence, not a qualified cache or production engine.
+
 ### Source checks completed before host access
 
 The release identities below are the accepted D0 pins, not the newest package-manager versions. On 2026-12-31 the official [Go downloads table](https://go.dev/dl/) listed go1.27.5 as the stable featured version; its Darwin ARM64 archive is `go1.27.5.darwin-arm64.tar.gz`, SHA-256 `fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0`. Recheck availability/security and the published exact checksum before fetching. An isolated user-local archive install avoids overwriting an existing Go installation or requiring sudo. Record actual checksum, executable architecture and effective version; a checksum copied from the release page is not a download verification.
@@ -546,4 +637,4 @@ The existing [H1–H7 and T1–T8](d0-evidence.md#bounded-s0-probes-not-executed
 | 5 | H5 time actual direct stages, comparison and baseline under matched budgets on the fixed varied set; record raw versus independently replayed witness, time/memory unknowns, absent comparators and missing future Go/IPC/store costs. H6 optional independent compiled-reference reuse only if justified; otherwise fresh compile. |
 | 6 | Decide FP-04 continue/review/stop from observed support and cost reserve, record exact verified pins in `tools/versions.lock` and sanitized bounded receipts under `benchmarks/results/<run-id>/`. Do not write a lock file with intended-only/unverified effective versions or claim all 8 GB/two-worker tests ran. |
 
-The initial host inventory, base prerequisites, exact Icarus installation, native T2 fixed-vector observations/direct timings and exact Yosys/ABC source staging are recorded (Steps B–F); next blocking fact is the actual bounded native Yosys/ABC build/install receipt. No search, project CLI or full native resource/semantic qualification yet. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
+The initial host inventory, base prerequisites, exact Icarus installation, native T2 fixed-vector observations/direct timings, exact source staging and successful native Yosys/ABC build/install receipt are recorded (Steps B–G); next blocking fact is the actual direct Yosys checkpoint and SAT witness receipt. No search, project CLI or full native resource/semantic qualification yet. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
