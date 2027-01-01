@@ -59,6 +59,10 @@ Suppose a candidate ALU implements a rare input combination incorrectly while th
 
 Follow the [early setup and demo qualification](docs/testing.md#early-installation-and-user-facing-qualification): test published setup during S1 and after changes, not just release; ordinary build/test/run must not depend on an AI service. Native support and implementation progress remain limited to what the [plan](docs/plan.md) has actually qualified.
 
+## Efficiency by design
+
+The goal is to avoid repeating work when its true dependencies have not changed. The [architecture](docs/architecture.md#efficiency-by-design) now requires early decisions about deeper reference preparation, efficient native command grouping, independent compiled-reference reuse with fresh simulation state, transactional publication, immutable value/byte reuse, compatible saved stimuli before symbolic search and low-overhead monitoring. The [qualification designs](docs/testing.md#efficiency-by-design-qualification-designs) preserve correctness, durability, independence and original deadlines. These are design choices and hypotheses to qualify, not measured speedups; unsafe or unjustified optional paths stay disabled.
+
 ## Intended operation
 
 Testing has four required levels: core unit tests, adapter unit tests, shared contract tests and consumer compatibility tests. D0 reviews the compatibility baseline; same-contract implementation changes retain its contract/caller/domain-fixture checks unchanged. Components must pass their standalone qualification before application integration. Integration can reveal a needed boundary change, which follows scoped design review and requalification before retry. The first normal application assembly still uses two workers. See [the testing and readiness policy](docs/testing.md#four-required-testing-levels).

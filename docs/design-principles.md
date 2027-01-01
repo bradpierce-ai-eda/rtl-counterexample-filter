@@ -13,6 +13,12 @@ When a maintained, well-tested component solves a required problem well, prefer 
 
 Architectural beauty means clear responsibilities, explicit invariants, a small number of coherent mechanisms, and behavior that can be explained and tested. Favor one authoritative operational store, one rejection gate, and explicit interfaces. Avoid duplicated state, competing encodings, generic frameworks for hypothetical needs, or several storage backends maintained just to postpone a decision. Small, purpose-built adapters remain appropriate where established components do not implement our semantics.
 
+## Design out unnecessary work before implementation
+
+Do each expensive operation only as often as its true dependencies change. Treat travel through a process boundary, a disk or a durable transaction as a cost, not an automatic consequence of a logical stage boundary. Prefer one immutable dependency-complete calculation, one owned value, one necessary copy or traversal and one atomic durable transition where guarantees permit. Required independent replay, validation at trust/lifetime boundaries, resource supervision, provenance, durability and crash recovery are real dependencies and cannot be traded away to reduce work.
+
+In existing component/design/style reviews apply the seven concrete [architecture decisions](architecture.md#efficiency-by-design) and [EF-01–07](testing.md#efficiency-by-design-qualification-designs). Decide safe default mechanisms before coding, preserve the small baseline where an optional acceleration cannot be qualified or is disproportionately complex, and identify the exact workload/cost hypothesis to test later. Count launches, preparation, copies/bytes, validations, transactions, fixed overhead and optional prechecks in the existing stage/benchmark records rather than build a profiler, cache service, persistent solver or second telemetry system. Obvious duplication is a design/style finding even before profiling; later measurements decide uncertain profile choices and whether the cost of an optimization is justified. Never claim an unmeasured improvement.
+
 ## Make the cost exception inspectable
 
 For each consequential foundation choice, D0 records one concise decision in `docs/architecture.md`, alongside the mechanism it supports:
