@@ -1017,3 +1017,31 @@ Retained D0, original S0, existing normative contracts and all 61 requirements, 
 | Need to change shared core or select sim4 now? | No. Existing semantic/trace/lifecycle/failure/provenance capability contract, core legality/full independent replay and unchanged contract tests suffice; pin new tool/config separately, qualify actual adapter before use. Defer tool-specific profile/default/benefit decision to S4/S5; EQY only comparator. |
 
 All 61 requirements, 99 named test designs, 53 numbered exits, normative schemas and accepted D0/original S0 preserved. Positive supplement pre-S1 entry blocker resolved. S1 awaits separate user authorization, no implementation executed or extra immediate Mac work.
+
+## Revision 0.39: Python-free runtime and direct sequential path
+
+**Reviewed design amendment, no new empirical PASS.** Starting verified main `40ca9cc99281b4820f4927f23e29e670347f5da0`. Retain accepted D0, actual original S0 and native M1/M2 evidence at their original scope. The new mandatory pre-S1 supplement is NOT_RUN; S1 no longer eligible until an accepted disposition and separate execution authorization. Strengthen existing R43/R58 rather than change wire values, outcomes, correctness policy, or public APIs. The accepted prior version remains in Git.
+
+| Adversarial design challenge | Revised disposition |
+| --- | --- |
+| Does M2 direct bmc3 mean SBY can already be removed from the entire sequential route? | No. Native M2 ordinary bmc3 was on a plain initialized AIG; T4 used SBY and the Python converter for constrained reset/prefix processing. PY-01/02 require actual exact native direct lowering/export of that supported class, without pre-generated SBY models. Inspect relevant SBY source/generated passes rather than assume a command substitution. Preserve and verify constraint gating, initialization and observation frame vs real clocks; an unavailable faithful path blocks S1 pending reviewed alternative. |
+| Is this just porting SBY or the full Python witness package into Go? | No. Reuse existing native commands and the Go runner, support only the narrow export and map variants actually needed. Preserve exact identity, reject incomplete/unknown/ambiguous formats and use existing normalized domain interface. Independent original-RTL replay and core policy remain unchanged; no new public interface or solver. If necessary maintenance is disproportionate, ask user before accepting an explicit exception, with documented cost and reconsider trigger. |
+| Could both converters agree on a wrong mapping or the engine discard assumptions? | Yes. PY-02/03 use independent known legal prefix/observations, nontrivial constraint positive and illegal-only negative controls, named bit/cycle verification, malformed/stale/unsupported inputs and original separate replays. The upstream converter is a differential oracle, not an independent semantic verdict. No forced state, dropped constraints, silently inferred bits or compare-only equivalence result. |
+| Could Python remain a hidden runtime dependency through an executable, script, doctor or failure fallback? | PY-04 requires default dependency inventory, clean declared runtime environment and observed actual invocation closure, including absolute paths and delegated children. Separate optional development, comparison and private dependency graphs. Do not remove system Python or break existing SBY. Actual real default operations and clean release must pass; missing evidence withholds the claim. No silent fallback. |
+| Is the conversion cost measured enough to justify a rewrite or performance claim? | No. Small stage observations motivate investigating a narrow direct/native route, not assuming startup cost or speedup. Record comparable stage times, bounded native lifecycle/resource observations, oracle conversion separate from raw search and manual inspection. Later actual Go decoder cost and two-worker measurement remain required. |
+| Does another preflight bypass the D0 review or S1 implementation boundary? | No. This is upstream-only direct commands and tiny trusted fixtures, no project executable code until separately authorized S1. No new native installation, no mandatory new standalone engine, no change to the two-worker 8 GB constraint or EQY timing; preserve all prior receipts. PY-01/02 gate S1; PY-03/04 actual code and clean runtime gates remain later. |
+
+Same-maintainer adversarial document review, not independent agent or implementation review. Checked exact retained sets: 61 requirements (R43/R58 strengthened), 99 prior named tests plus PY-01–04 (103), all 53 numbered exits. Contract, normative schema/examples, tool lock and three original S0/sim4 evidence files unchanged byte-for-byte. No claim that a Go decoder, direct T4 path, Python-free execution, clean installation, native product, or performance has passed. Read the [current plan](plan.md#current-authority-and-state) for execution authority; record source findings and actual results in a later scoped receipt before advancing.
+
+**Reviewed amendment file identities** (Git blob SHA-1; this review and resulting commit bound by Git):
+
+- `AGENTS.md`: `fe3ce0979a3297987de4852f7c7628dd40c737e8`
+- `README.md`: `648d69c7d28292fa6cef02383cf3c8344cd098ab`
+- `docs/architecture.md`: `51532a5ec3c278be5bef5208360409910dd0f485`
+- `docs/go-packages.md`: `9cd4b50c1c5637f9f4d7224328958b1261079719`
+- `docs/interfaces.md`: `1c5c38191b3c3a959abbad3c117cc81eb0baac48`
+- `docs/macos.md`: `8a7b9987ac5ada720e066d37a36de5925c837650`
+- `docs/plan.md`: `fc4abb5bd5355850df00c0297d2e0dccc3c0329e`
+- `docs/spec.md`: `c3c60024b7eff3f3d76dcbc56d1d4854806af5fb`
+- `docs/testing.md`: `a6e9136a1e7b2b61c7ef1d6e23ef9ac6c25ccbcc`
+- `docs/toolchain.md`: `0b8e3bda7bb5413a99c9f98bb8bad1bd3f1b7bec`

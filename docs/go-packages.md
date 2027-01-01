@@ -5,6 +5,8 @@ D0 resolution: the exact supported initial choices, mechanisms, test designs and
 
 This is an accepted input to [D0](plan.md#d0-are-the-product-spec-and-architecture-reviewed-before-implementation), alongside the [interface brief](interfaces.md), [storage brief](storage.md) and [architectural principles](design-principles.md). It records the package investigation and the decisions/tests D0 must resolve. It does not select final dependency versions, install packages, implement a harness, or pass D0. Current authority and progress live in [plan.md](plan.md).
 
+The [Python-free runtime objective](architecture.md#c-search-and-replay) adds a narrow Go decoder for only the selected native witness exports; prefer suitable existing Go/standard-library facilities and qualify their exact semantics. No blanket dependency addition or general waveform-converter port. Retain the Python upstream converter for optional differential qualification; PY-03/04 test actual default decoding/dependency behavior.
+
 ## Reuse candidates and their boundaries
 
 Candidate discovery and source inspection: 2026-12-30. The recommendations below are provisional fit judgments, not Mac benchmarks or native qualification. D0 rechecks the exact releases it proposes to use, their APIs, licenses and minimum Go/platform requirements. Use one production implementation per required role initially; optional candidates need not become dependencies.
