@@ -1,5 +1,7 @@
 # Native 8 GB Mac setup and resource plan
 
+**Current status (2026-12-31):** S0 native upstream feasibility PASSED (see [receipt](../benchmarks/results/s0-2026-12-31-neo/README.md) and [tool lock](../tools/versions.lock)). Steps A–L below preserve the original prepared instructions and their actual scoped observations, not a to-do list to rerun. No further Terminal action is needed for the S0 receipt. Clean native setup, real components, two workers, deadlines/cleanup and resource qualification belong to receiving slices; see [plan](plan.md). No project application is implemented yet.
+
 
 D0 resolution: the exact supported initial choices, mechanisms, test designs and empirical prerequisites are in [architecture](architecture.md), [specification](spec.md), [v1 identity/schema profile](json-formats.md#frozen-v1-wire-and-identity-profile) and [D0 evidence](d0-evidence.md). This brief retains the design obligations and alternatives; do not mistake an unselected option for an initial dependency or a design choice for qualification. The [plan](plan.md) owns authority.
 
@@ -1414,6 +1416,10 @@ EOF
 )
 ```
 
+### Actual Step L observation and S0 closeout (2026-12-31)
+
+All six executable hashes and private Click version passed. T1 raw SAT easy mismatch input 0000 (gold 0, gate 1); T5 signed range metadata read-back preserved width, ascending `upto` and both expected bit outputs (1001 -> 10, 0010 -> 01). T6 a=1 hidden_q=x y=0, T7 source-declaration-order change yielded y=0 versus y=1, both ineligible; T8 separate same-name include contexts y=1 versus 0 at a=1111 matched expected. T2 direct simulation baseline including both original compile/run stages completed under all four pre-bound caps 0.25/1/5/30 s at 0.03 s reported elapsed each, both agreeing on 0/1/7/14 and missing the known a=15 mismatch. Go1.27.5 darwin/arm64, cgo enabled, clang/clang++, Task 3.45.5, C syntax check and all exact pinned module graph downloads/listing succeeded. Optional ABC `&sim4 -h` status 0 but unknown-command diagnostic, EQY absent, no comparative LEC claim. Post-command snapshots completed without matches; 59 GiB free and 340 KiB disposable probe at end. Detailed hashes/measurements, source/license checks, graph checksum snapshot and all exit dispositions are in [S0 receipt](../benchmarks/results/s0-2026-12-31-neo/README.md); [version lock](../tools/versions.lock) records observed native pins/limits. No S1 code or runtime tests yet.
+
 ### Source checks completed before host access
 
 The release identities below are the accepted D0 pins, not the newest package-manager versions. On 2026-12-31 the official [Go downloads table](https://go.dev/dl/) listed go1.27.5 as the stable featured version; its Darwin ARM64 archive is `go1.27.5.darwin-arm64.tar.gz`, SHA-256 `fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0`. Recheck availability/security and the published exact checksum before fetching. An isolated user-local archive install avoids overwriting an existing Go installation or requiring sudo. Record actual checksum, executable architecture and effective version; a checksum copied from the release page is not a download verification.
@@ -1432,7 +1438,7 @@ Installation ordering after the inventory: reconcile Apple developer tools and A
 
 The pinned [option reference](https://github.com/YosysHQ/sby/blob/11fd202f4cb09dad1d83840d0da584abbd3d7324/docs/source/reference.rst), [ABC engine](https://github.com/YosysHQ/sby/blob/11fd202f4cb09dad1d83840d0da584abbd3d7324/sbysrc/sby_engine_abc.py#L130-L152) and [AIGER conversion](https://github.com/YosysHQ/sby/blob/11fd202f4cb09dad1d83840d0da584abbd3d7324/sbysrc/sby_engine_aiger.py#L162-L200) establish a consequential configuration detail. With ordinary default VCD output, ABC's failed property can trigger SMT-based trace conversion (default solver Yices). Installing ABC alone would not establish the earlier illustrative SBY configuration's full export path. With `vcd_sim on` and no appended steps, the code instead invokes the AIGER-to-Yosys-witness converter and uses Yosys simulation for VCD. Test this intended witness-first profile before adding a solver; it is an upstream feasibility probe, not a change to the approved product semantics or a proven equivalent export. Never turn a missing witness/trace into a rejection.
 
-For H3/EV-08 the actual inspected T2 miter source and explicit candidate configuration are:
+For historical H3/EV-08 context, the inspected T2 miter and explicit initial candidate configuration below were executed in Step J and rejected by ABC bmc3 as unsupported combinational networks. Use direct bounded SAT for T2 instead; no need to rerun this failed combination:
 
 ```systemverilog
 module miter(input [3:0] a, output mismatch);
@@ -1477,4 +1483,4 @@ The existing [H1–H7 and T1–T8](d0-evidence.md#bounded-s0-probes-not-executed
 | 5 | H5 time actual direct stages, comparison and baseline under matched budgets on the fixed varied set; record raw versus independently replayed witness, time/memory unknowns, absent comparators and missing future Go/IPC/store costs. H6 optional independent compiled-reference reuse only if justified; otherwise fresh compile. |
 | 6 | Decide FP-04 continue/review/stop from observed support and cost reserve, record exact verified pins in `tools/versions.lock` and sanitized bounded receipts under `benchmarks/results/<run-id>/`. Do not write a lock file with intended-only/unverified effective versions or claim all 8 GB/two-worker tests ran. |
 
-The initial host inventory, native installations, T2 independent fixed-vector observations, direct Yosys checkpoint/SAT, actual separate-original composition/reuse and independent actual-witness replay, and successful isolated Click/SBY installation are recorded (Steps B–K). ABC bmc3 rejected the combinational network; direct Yosys SAT remains the separate combinational candidate. Step K observed the sequential T4 independently matched prefix and raw SBY/ABC witness export; Step L prepares the remaining native checks. No project CLI, generic witness mapping or full native resource/semantic qualification yet. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
+Steps A–L are now recorded in the S0 evidence and closeout above. Mode-specific bounded candidates remain direct Yosys SAT for combinational search and SBY/ABC bmc3 for sequential search. No project CLI, generic witness mapping or full native resource/semantic qualification yet. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
