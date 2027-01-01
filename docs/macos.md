@@ -333,13 +333,88 @@ Run the following native direct-tool probe (T2/H4 early smoke; partial H5 stage 
 
 Paste the output (personal paths may be redacted). A successful pair reports both expected sets of observations and the completion line. Check timing, remaining processes and disk usage before proceeding. Next: exact Yosys/ABC path preparation and its direct search/export probes; no project implementation until S0 acceptance.
 
+### Step E: pin and stage Yosys/ABC sources (prepared, not yet executed)
+
+**Actual Step D observation (2026-12-31): T2 fixed-vector smoke passed on the physical Mac.** Both pinned Icarus executable hashes rechecked OK. GNU timeout 9.13 returned 124 for the simple sleep smoke. The three actual fixture hashes match independently recalculated SHA-256 values for the exact printed source text:
+- Reference: `114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14`
+- Candidate: `d7d74aad6b7260552bee8a7e48418d61cc317283ea41ad44986657a602d20f8d`
+- Observer: `0bcb70c5bc80fe7615860097f7c82b0d4fffd509858784f6cd895a52b02276dc`
+
+Both processes emitted all five observations and DONE, and both independent expected-file comparisons passed.
+
+| Input (decimal) | Reference y | Candidate y |
+| --- | --- | --- |
+| 0 | 0 | 0 |
+| 1 | 0 | 0 |
+| 7 | 0 | 0 |
+| 14 | 0 | 0 |
+| 15 | 1 | 0 |
+
+| Direct stage | Real seconds (reported precision) | Maximum RSS (bytes) | Peak memory footprint (raw Darwin report) |
+| --- | --- | --- | --- |
+| Reference compilation | 0.27 | 3801088 | 983352 |
+| Reference simulation | 0.00 | 4882432 | 3424616 |
+| Candidate compilation | 0.01 | 4079616 | 983352 |
+| Candidate simulation | 0.00 | 4915200 | 3441000 |
+
+Each stage reported zero swaps; the final matching-process snapshot was empty and probe directory disk use was 36 KiB. Source-based RSS unit: [Darwin getrusage](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/man/man2/getrusage.2). Raw 0.00 is rounded, not zero duration. Single-run stage timings are not matched cold/warm measurements; the slower first compile is unexplained by these data. These are direct command observations, not aggregate process-tree peak or independent ownership/cleanup evidence. No search-generated witness, sequential/reset/context-negative/unknown/race qualification, two-worker run, complete replay adapter or S0 exit claim. Preserve all remaining H/RP/EV checks.
+
+**Scoped pin amendment:** prefer Yosys [v0.59.1](https://github.com/YosysHQ/yosys/releases/tag/v0.59.1) commit `26b51148a80ea546481cf4f0516be97e4ba251cc` to v0.59 (original commit 03eb2206d7b8a830dd32d0e1673986318111a4c3). Both releases were published 2025-11-11. The patch release includes a Liberty quoted-value parser memory-safety fix and a Pyosys build fix. The [complete comparison](https://github.com/YosysHQ/yosys/compare/v0.59...v0.59.1) changes only CHANGELOG, Makefile (development version bookkeeping), passes/techmap/libparse.cc and pyosys/generator.py; no changes to the selected RTL frontend/RTLIL/miter/SAT/ABC witness path in that delta. The native CLI subset uses neither Liberty input nor Pyosys, but knowingly installing the superseded patch level is unnecessary. The [ABC gitlink](https://github.com/YosysHQ/yosys/tree/26b51148a80ea546481cf4f0516be97e4ba251cc/abc) is unchanged at `1c5ed1ce378cc04beac30bb31abc4c37c8467042`; `libs/cxxopts` is pinned to `4bf61f08697b110d9e3991864650a405b3dd515d`. The release tag is annotated; check the resolved commit rather than just the tag or banner: this exact Git tree's Makefile says 0.59+0. SBY and EQY remain at their reviewed independent v0.59 versions; actual compatibility/export still requires the same native probes. No local changes to upstream code. See [scoped review](review.md#revision-026-yosys-patch-release-and-source-staging).
+
+**Packaging decision:** current Homebrew Yosys formula is 0.72, not the reviewed source. A historical 0.59.1 bottle requires reconciling old linked dependencies with today's Homebrew, and a 2025-11-12 official OSS CAD Suite nightly archive is about 505.5 MB compressed and not established to have the exact selected three source identities. Yosys main also advanced beyond v0.59.1 before that nightly release; the date alone is not provenance. Do not silently substitute either distribution. Use a shallow exact official checkout with both verified gitlinks and a separate build directory, rather than a whole distribution or custom source patch. An upstream release tarball also exists (official v0.59.1 asset SHA-256 `5d442ed3b8ba90147be3939953f5104f019b46dfee6472a904d46b7143fcec1a`); Git checkout preferred because it independently verifies all submodule identities and clean source byte provenance. This choice trades a one-time potentially substantial compilation for exact source/build control. No checkout/build on an alternate host is target evidence.
+
+For now stage only these exact sources and check the actual SDK and build tools. No heavy build, additional Homebrew dependency, system change or shell startup edit is required for this block. Do not delete or overwrite a partial/existing checkout if anything fails; report what happened. Before compiling, use actual prerequisite results to bind the [upstream documented Makefile](https://github.com/YosysHQ/yosys/blob/26b51148a80ea546481cf4f0516be97e4ba251cc/Makefile) configuration, with separate writable build/prefix, serial build initial job count, native clang, CLI ABC enabled, optional Tcl/plugin/readline/Pyosys disabled if supported, and recheck source/submodule integrity after build. No compilation-driven change to the two runtime worker requirement.
+
+```sh
+(
+  set -e
+  set -o pipefail
+  test "$(uname -m)" = arm64
+  export PATH="/opt/homebrew/opt/bison/bin:/opt/homebrew/opt/flex/bin:/opt/homebrew/bin:$PATH"
+  root="$HOME/.local/rtl-counterexample-filter"
+  src="$root/src/yosys-0.59.1"
+  mkdir -p "$root/src"
+  if [ -e "$src" ]; then
+    echo "Yosys source path already exists; stop and report."
+    exit 1
+  fi
+  export GIT_TERMINAL_PROMPT=0
+  git clone --depth 1 --branch v0.59.1 --single-branch \
+    https://github.com/YosysHQ/yosys.git "$src"
+  test "$(git -C "$src" rev-parse HEAD)" = 26b51148a80ea546481cf4f0516be97e4ba251cc
+  git -C "$src" submodule update --init --recursive --depth 1 --jobs 1
+  test "$(git -C "$src/abc" rev-parse HEAD)" = 1c5ed1ce378cc04beac30bb31abc4c37c8467042
+  test "$(git -C "$src/libs/cxxopts" rev-parse HEAD)" = 4bf61f08697b110d9e3991864650a405b3dd515d
+  test -z "$(git -C "$src" status --porcelain --untracked-files=all --ignore-submodules=none)"
+  test -z "$(git -C "$src/abc" status --porcelain --untracked-files=all)"
+  test -z "$(git -C "$src/libs/cxxopts" status --porcelain --untracked-files=all)"
+  printf '\n== Verified Yosys source and submodules ==\n'
+  git -C "$src" rev-parse HEAD
+  git -C "$src" submodule status --recursive
+  printf 'Verified all three exact commits and clean source trees.\n'
+  printf '\n== Native build prerequisites ==\n'
+  xcrun --show-sdk-path
+  clang++ --version | sed -n '1p'
+  gmake --version | sed -n '1p'
+  bison --version | sed -n '1p'
+  flex --version
+  pkg-config --version
+  python3 --version
+  printf '\n== Free disk and source size ==\n'
+  df -h "$root"
+  du -sh "$src"
+)
+```
+
+Paste the short source/prerequisite receipt. After reconciling it, prepare the bounded serial Yosys/ABC compilation and installation separately. This command stages dependencies only, not the project or a project harness.
+
 ### Source checks completed before host access
 
 The release identities below are the accepted D0 pins, not the newest package-manager versions. On 2026-12-31 the official [Go downloads table](https://go.dev/dl/) listed go1.27.5 as the stable featured version; its Darwin ARM64 archive is `go1.27.5.darwin-arm64.tar.gz`, SHA-256 `fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0`. Recheck availability/security and the published exact checksum before fetching. An isolated user-local archive install avoids overwriting an existing Go installation or requiring sudo. Record actual checksum, executable architecture and effective version; a checksum copied from the release page is not a download verification.
 
 | Item | Reviewed source identity / build constraint | S0 disposition |
 | --- | --- | --- |
-| Yosys v0.59 and ABC | [Yosys exact README](https://github.com/YosysHQ/yosys/blob/03eb2206d7b8a830dd32d0e1673986318111a4c3/README.md), [Makefile](https://github.com/YosysHQ/yosys/blob/03eb2206d7b8a830dd32d0e1673986318111a4c3/Makefile); ABC gitlink 1c5ed1ce378cc04beac30bb31abc4c37c8467042. Requires C++17, GNU parser/build tools; Darwin Makefile detects Homebrew/MacPorts. Supports separate build directory with clean source. | Use a private prefix and serial build (`-j1`), exact checkout + submodule, separate output directory. Prefer verified existing matching binary/source provenance when available. Check actual linked dependencies, gitlink and selected `yosys-abc`/witness utilities; don't substitute floating ABC. |
+| Yosys v0.59.1 and ABC | [Yosys exact README](https://github.com/YosysHQ/yosys/blob/26b51148a80ea546481cf4f0516be97e4ba251cc/README.md), [Makefile](https://github.com/YosysHQ/yosys/blob/26b51148a80ea546481cf4f0516be97e4ba251cc/Makefile); reviewed patch-release amendment in Step E supersedes v0.59; ABC gitlink 1c5ed1ce378cc04beac30bb31abc4c37c8467042. Requires C++17, GNU parser/build tools; Darwin Makefile detects Homebrew/MacPorts. Supports separate build directory with clean source. | Use a private prefix and serial build (`-j1`), exact checkout + submodule, separate output directory. Prefer verified existing matching binary/source provenance when available. Check actual linked dependencies, gitlink and selected `yosys-abc`/witness utilities; don't substitute floating ABC. |
 | Icarus v13_0 | [Exact README](https://github.com/steveicarus/iverilog/blob/dfeee909ed9f20b4870dd93423156c0170c0e1ff/README.md) describes autoconf for git checkout, Bison/Flex/gperf and `configure --prefix`; specifically warns about old macOS Bison. | Original source-build approach superseded on the Mac by the exact upstream-backport bottle reviewed in Step C. Do not create a local patch. |
 | SBY v0.59 | [Exact Makefile](https://github.com/YosysHQ/sby/blob/11fd202f4cb09dad1d83840d0da584abbd3d7324/Makefile) installs Python files and launcher under PREFIX. [Engine source](https://github.com/YosysHQ/sby/blob/11fd202f4cb09dad1d83840d0da584abbd3d7324/sbysrc/sby_engine_abc.py) invokes selected ABC and writes an AIGER witness. | Use same private Yosys prefix, actual Python and SBY dependencies recorded. Verify no unexpected external ABC. |
 | Go, Task and selected libraries | go1.27.5, Task v3.45.5 and exact reviewed [package pins](architecture.md#f-tool-pins-and-developerci-choices). | Verify compiler/cgo, Task's Go module identity, dependency closure and checksums; no Go project build before S1. |
@@ -396,4 +471,4 @@ The existing [H1–H7 and T1–T8](d0-evidence.md#bounded-s0-probes-not-executed
 | 5 | H5 time actual direct stages, comparison and baseline under matched budgets on the fixed varied set; record raw versus independently replayed witness, time/memory unknowns, absent comparators and missing future Go/IPC/store costs. H6 optional independent compiled-reference reuse only if justified; otherwise fresh compile. |
 | 6 | Decide FP-04 continue/review/stop from observed support and cost reserve, record exact verified pins in `tools/versions.lock` and sanitized bounded receipts under `benchmarks/results/<run-id>/`. Do not write a lock file with intended-only/unverified effective versions or claim all 8 GB/two-worker tests ran. |
 
-The initial host inventory, base prerequisites and exact Icarus installation are observed (Steps B–D); next blocking fact is the first independent T2 fixed-vector replay receipt. No native RTL compilation/simulation, project CLI or native timing has been reported. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
+The initial host inventory, base prerequisites, exact Icarus installation and native T2 fixed-vector observations/direct timings are recorded (Steps B–E); next blocking fact is the exact Yosys/ABC source and native build-prerequisite receipt. No search, project CLI or full native resource/semantic qualification yet. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
