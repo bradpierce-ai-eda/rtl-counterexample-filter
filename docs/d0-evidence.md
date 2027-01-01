@@ -91,3 +91,8 @@ Independent controlled A/B/C example, elapsed microseconds (not measured; one jo
 ## Design-only structural and identity validation
 
 The disposable authoring-host schema check on final candidate confirms Draft 2020-12 schema syntax, 21 structural accepts, 14 structural rejects, and 17 deliberately structurally valid domain/caller rejects. Source text and exact illustrative byte/hash projections are checked independently as documented in the final receipt. Lexical negatives are design data, not a tested production parser. A schema valid witness, inspection or result is not real evidence. The synthetic test data is clearly marked and has no qualified host/tool readiness. All 93 named tests are preserved; no runtime tests or CI have executed.
+
+
+## S0 packaging amendment (r0.24)
+
+The r0.21 source observations above remain historical. The initial Mac Icarus release is now bound to the exact separately installed official Homebrew v13_0 bottle with only the upstream Apple header-include backport, rather than locally building the original tag. See [Step C](macos.md#step-c-pinned-icarus-binary-installation-prepared-not-yet-executed) for source/formula/patch/bottle identities and [scoped review](review.md#revision-024-mac-icarus-build-selection). No evidence of native Icarus behavior yet. All H1–H7 and T1–T8 obligations and independent original replay unchanged.

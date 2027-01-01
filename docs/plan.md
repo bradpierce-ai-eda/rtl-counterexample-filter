@@ -4,19 +4,19 @@
 
 | Field | Current value |
 | --- | --- |
-| Plan revision | 0.23, 2026-12-31; starts from verified main f43ffbde18a96c0b21e600a5faecb61fc540e897. |
+| Plan revision | 0.24, 2026-12-31; starts from verified main 2161cc40be6e1a3fabb34fa530f35b3c5ed1a4a9. |
 | Authorized now | User authorized S0 continuation after r0.21. Bounded upstream-only preparation, inventory and selected native qualification; no project implementation before S0 passes. |
 | Implementation authority | D0 design acceptance retained at r0.21. S0 authorized and started; S1 implementation is not authorized or unblocked at this checkpoint. |
 | Target | Initial qualification unchanged: native Darwin/ARM64 A18 Pro MacBook Neo, 8 GB, at least two normal workers. Free hosted portable CI complements, never replaces physical Mac qualification. |
-| Completed in this revision | Actual Mac inventory received and sanitized: macOS 26.7.5, native ARM64, 8 GiB, six logical CPUs, 62 GiB free at observation, Apple developer tools present. [Step B](macos.md#step-b-initial-prerequisites-on-the-physical-mac-prepared-not-yet-executed) prepared for serial prerequisite installation with exact verified Go distribution and Task version. No install results, native EDA or project execution. Existing 61 requirements, 99 test designs and 53 numbered exits unchanged. |
-| Design gate D0 | PASSED (reviewed design only). r0.20 acceptance retained except affected r0.21 design amendment reviewed and rebound in [receipt](review.md#revision-021-private-adapter-design-amendment). No actual proprietary/native/runtime support claim. |
+| Completed in this revision | Physical Mac base utilities installed; exact Go 1.27.5 archive verified OK and native Go/Task v3.45.5 build metadata observed. [Step C](macos.md#step-c-pinned-icarus-binary-installation-prepared-not-yet-executed) records the receipt and selects the exact official native Icarus 13.0 bottle with sole upstream macOS header backport, checksum pinned. No EDA install or project execution yet. Existing 61 requirements, 99 test designs and 53 numbered exits unchanged. |
+| Design gate D0 | PASSED (reviewed design only). r0.20 acceptance retained except affected r0.21 design amendment reviewed and rebound in [receipt](review.md#revision-021-private-adapter-design-amendment). Scoped S0 Icarus packaging amendment source-reviewed in [r0.24 receipt](review.md#revision-024-mac-icarus-build-selection). No actual proprietary/native/runtime support claim. |
 | Repository setup | Public canonical GitHub repository; setup/provenance history preserved below. |
 | Not yet demonstrated | Private-module build, reusable contract-test surface, native seam demonstration, native preflight and all implementation/Go/worker/SQLite/engine/replay/parser/caller tests, real measurements, hosted Actions and clean-install checks NOT_RUN. No company tool, training-effect or scientific advantage claim. |
 | Canonical project home | [bradpierce-ai-eda/rtl-counterexample-filter](https://github.com/bradpierce-ai-eda/rtl-counterexample-filter). This file owns current progress and next-action state. |
-| Next permitted action | Receive actual Step B base-prerequisite installation and version receipt; bind missing support/dependency/tool/build facts, then provide bounded pinned EDA installation/probes. S0 is IN_PROGRESS; S0-E1–E5 not passed. No implementation until S0 gate. |
+| Next permitted action | Receive actual Step C Icarus bottle checksum/install/native binary receipt, then bounded independent original-RTL replay and additional tool installations/probes. S0 IN_PROGRESS; S0-E1–E5 not passed. No implementation until S0 gate. |
 | Stop boundary | No S1, executable project code/harness/automation, CI, rented VM, paid service or private/uninspected RTL. Native installation/probes require inventory, verified source/build identities, resource bounds and actual host access. |
 
-Revision 0.23 records the first actual native host inventory and prepares the next S0 prerequisite step only. The accepted r0.21 D0 baseline, v1 schemas, 53 numbered exits and all additive PA obligations remain unchanged. The source-level SBY witness-path finding is not an empirical qualification or a selected native adapter; review affected decisions before implementation if the proposed probe forces a changed design.
+Revision 0.24 records actual base-prerequisite installation and reviews the exact Icarus packaging amendment. The accepted r0.21 D0 baseline, v1 schemas, 53 numbered exits and all additive PA obligations remain unchanged. The source-level SBY witness-path finding is not an empirical qualification or a selected native adapter; review affected decisions before implementation if the proposed probe forces a changed design.
 
 ## What completion should make possible
 
@@ -686,3 +686,8 @@ Starting verified main `4a7bfe2ca062f1491d4cb8f254ad71f9f49381a5`. User authoriz
 ### Revision 0.23: native inventory and prerequisite handoff (2026-12-31)
 
 Actual Step A Terminal output confirms native ARM64 macOS 26.7.5, 8 GiB, six logical CPUs, 62 GiB free disk at observation and selected Apple developer tools. H1/H7 host facts partially observed, not qualification. [Step B](macos.md#step-b-initial-prerequisites-on-the-physical-mac-prepared-not-yet-executed) records sanitized inventory and exact initial commands: official ARM64 Homebrew, serial GNU build prerequisites, SHA-256-checked reviewed Go archive and pinned upstream Task. No installer/probe results yet; pinned EDA tools and direct bounded witness/replay/resource checks pending. No changes to D0 acceptance, contracts, requirements, test designs or numbered exits. S0 IN_PROGRESS; no S1.
+
+
+### Revision 0.24: base prerequisites observed; exact Icarus package (2026-12-31)
+
+Go archive checksum and Go/Task version/build receipt received from the physical host; Homebrew support utilities installed. [Step C](macos.md#step-c-pinned-icarus-binary-installation-prepared-not-yet-executed) binds the exact official prebuilt Icarus variant with one upstream Apple header-only backport and provides a bounded installation command. No local source edits. No actual EDA runtime or S0 acceptance; all requirements, test designs and numbered exits retained. Independent replay still required. No S1.

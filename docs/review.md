@@ -885,3 +885,17 @@ Reviewed affected D0-E1/E3/E6/E7/E9 requirements: actual R61 requirement/design 
 - `docs/plan.md`: `409b2cdc75190924c70d8cbcba6cd0515b2bf728`
 - `docs/spec.md`: `399c32d2a1e2b6c4660b3be991f59c65a528c161`
 - `docs/testing.md`: `3276d3aff9fb39bc37db03a8d9022a5fd27077d6`
+
+
+## Revision 0.24: Mac Icarus build selection
+
+Scoped source-level adversarial review, starting main 2161cc40be6e1a3fabb34fa530f35b3c5ed1a4a9. Selected exact external Icarus 13.0 Homebrew bottle rebuild 1, not a floating package or local patch. The [exact pinned release](https://github.com/steveicarus/iverilog/blob/dfeee909ed9f20b4870dd93423156c0170c0e1ff/driver/main.c) uses the Apple executable-path API; [upstream patch](https://github.com/steveicarus/iverilog/commit/f20865a5ea4ea7f5cdcbb6d19b0751a9390a8978) adds only the Apple conditional header, and the [fixed formula](https://github.com/Homebrew/homebrew-core/blob/21f55144655ba7cd5622d0782006e5a80d73883a/Formula/i/icarus-verilog.rb) backports exactly that change. The precise source, patch, formula and native bottle identities are bound in [Step C](macos.md#step-c-pinned-icarus-binary-installation-prepared-not-yet-executed).
+
+| Challenge | Disposition |
+| --- | --- |
+| A patch violates read-only dependencies. | Use the official published binary, no modification to imported source; explicit scoped pin change, retain source/patch provenance and separate license. |
+| Package manager silently selects different build or source. | Require exact release/revision/rebuild and native bottle SHA-256, verify downloaded bytes before install; disable updates/upgrades and stop on mismatch. Record actual native binaries and poured receipt. |
+| A header change proves behavioral compatibility. | It does not. No runtime claim; unchanged native probe, independent replay, shared-core behavior, common contract/caller tests and all qualification obligations. |
+| Mac bottle becomes a universal assumption or prematurely passes S0. | Only initial Darwin ARM64 selected; other hosts independently qualified. Original Go/Task receipt is partial prerequisite evidence; EDA/native performance/two-worker/S0 gate still unpassed. |
+
+Affected source/tool selection reviewed; accepted correctness, schemas, ownership, interface and test scope unchanged. Source-level acceptance of this exact package, not acceptance of the installed binary. Documentation-only amendment; no implementation or project code.
