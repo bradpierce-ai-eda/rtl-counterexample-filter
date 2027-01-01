@@ -954,6 +954,175 @@ Per the existing [SBY witness finding](#important-sby-witness-export-finding), u
 
 Send the actual install, executable identity, SBY status, witness artifacts and displayed values (or last relevant error); no success is inferred in advance. Static shell syntax checked using Bash on the authoring host, not an actual Mac invocation.
 
+### Step K: sequential original replay and ABC witness-export probe (prepared, not yet executed)
+
+**Actual Step J observation (2026-12-31): installation passed; combinational ABC bmc3 probe failed as an unsupported network type.** The three existing executable hashes passed. Private venv installed hash-pinned Click 8.1.8, confirmed native Python 3.9.6 arm64/SQLite 3.51.0, package import from private venv, pip check reported no broken requirements. Upstream make install succeeded in the same private prefix with exact clean SBY v0.59 source; SBY banner and yosys-witness help succeeded, installed witness hash unchanged. Installed SBY launcher SHA-256 `b958c8c8ce668e233ded55035c4a1b6e9f004ae0aca154db9d334eeac5fa6547`. T2 miter SHA-256 `26dd151a054654072edd893daa9a09df45dd2dd24e40cfe23814c895ca781c3d`; config SHA-256 `348c502a82ce14474efb69d0206d32f07961c62a44ced8b215daade17f26bea8`. All three Yosys base/prep/AIG phases returned 0; ABC invoked explicit pinned binary with `read_aiger model/design_aiger.aig; fold; strash; bmc3 -F 1 -v; write_cex -a engine_0/trace.aiw`. ABC explicitly reported that combinational networks are unsupported, no counterexample available, even though ABC's child process returned 0. SBY correctly reported ERROR/no traces, external rc=16; terminal stopped. Direct invocation elapsed 0.14 s, maximum RSS 23937024 bytes, footprint 19202336 bytes, 0 swaps; post-run process snapshot passed. Not a timeout, not a proof, not an invalid candidate, and not an independently replayable witness. No general or aggregate resource claim.
+
+Resolve the previously conditional combinational search choice: direct bounded Yosys SAT on composed miter is the simpler established T2 candidate, not SBY ABC bmc3 on a combinational network. Keep SBY/ABC as sequential-only candidate pending actual T4 trace export/replay. No artificial state in original designs, no tool source patch, no new dependency, no change to shared domain semantics or common tests. [Scoped review](review.md#revision-032-combinational-engine-limitation-and-mode-specific-search) and [architecture](architecture.md) reflect the observed limitation. Engine error must never become a confirmation even if a child exits zero.
+
+**Next bounded probe:** use the predeclared T4 original pair (synchronous active-high reset and zero-latency required sampled q). Verify the two originals separately under exact proposed legal prefix: step 0 rst=1,d=0 -> q=0 on both; step 1 rst=0,d=1 -> q=1 versus 0. Repeat with all-zero d control (both q=0). The trusted observer follows 0,+2,+3,+5 ns and 10,+2,+3,+5 ns (i.e. 0/2/3/5 and 10/12/13/15), separate same-named original compilation units and fresh simulation process each prefix. This is fixed expected-prefix replay, not automatic ingestion. Then test the inspected standalone sequential miter formal harness with initialized phase monitor (only the trusted harness, not original DUT), one clock, phase 0 reset assumption, phase 1 deasserted reset, phase 2 assertion on state after two edges. Phase-2 inputs are constrained for the extra formal observation; they do not become an invented third replay edge. The mismatch must follow the full reset/data prefix rather than arbitrary initial state. BMC depth 4, internal 25s/external 28+2s, direct AIGER-to-Yosys witness path with vcd_sim; inspect actual raw trace, bit mapping/clock and sampled state before binding any observed prefix. If raw input is incomplete, timing/mapping ambiguous or different from the independently observed prefix, do not claim replay; separately establish the exact legal prefix or review the simpler direct sequential SAT alternative. No automatic fallback, no proof credit. The phase monitor and standalone miter are probe-only; actual generic sequential composition and mapping qualification remain S3.
+
+#### Step K terminal commands
+
+**Copy only the complete shell block below.** It needs no earlier variables or temporary paths. Do not reinstall SBY; check the existing executable identities. Stop and report any unexpected status or mismatch. Display the witness through a redirected file to avoid an interactive pager.
+
+```sh
+(
+  set -e
+  set -o pipefail
+  test "$(uname -m)" = arm64
+  root="$HOME/.local/rtl-counterexample-filter"
+  prefix="$root/eda/yosys-0.59.1"
+  venv="$root/venvs/sby-0.59"
+  icarus=/opt/homebrew/opt/icarus-verilog/bin
+  limiter=/opt/homebrew/bin/gtimeout
+  unset PYTHONPATH PYTHONHOME VIRTUAL_ENV
+  export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
+  export PATH="$venv/bin:$prefix/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+  printf '%s  %s\n' \
+    2e643a79eea3292dd0a432ca5af97ddc7ffb6e4e72985bba71ccbf8607f8e6f4 "$prefix/bin/yosys" \
+    b6f773cf04587df9ccf7862e551463ed552e21885a844810f69f663b4f8b14b8 "$prefix/bin/yosys-abc" \
+    7ae2a7eb64ff9e0cd0fd18640e79c6e1de50b5c78343284eb23f9adec433b229 "$prefix/bin/yosys-witness" \
+    b958c8c8ce668e233ded55035c4a1b6e9f004ae0aca154db9d334eeac5fa6547 "$prefix/bin/sby" \
+    9ef7463c91ae7045fe1a1f93e9a9a57c37bde96b9501ed962e4acad5a923011a "$icarus/iverilog" \
+    b5887b691e5ddacedeb05719e07803b853a8ed98328f540f066179021ec20e6d "$icarus/vvp" \
+    | /usr/bin/shasum -a 256 -c -
+  "$venv/bin/python3" -I -B -c 'import importlib.metadata as m; assert m.version("click") == "8.1.8"'
+  check_remaining() {
+    remaining="$(ps -axo pid,ppid,pgid,comm,args | /usr/bin/awk -v root="$root" '$4 !~ /(^|\/)(awk|ps)$/ && ($4 ~ /(^|\/)(yosys|yosys-abc|sby|yosys-witness|iverilog|ivl|ivlpp|vvp|gtimeout)$/ || (index($0, root) && $0 ~ /\/(sby|yosys-witness|yosys-abc|yosys)( |$)/)) {print}')"
+    if [ -n "$remaining" ]; then
+      printf 'Remaining matching processes; stop and inspect:\n%s\n' "$remaining"
+      return 1
+    fi
+  }
+  check_remaining
+  probe="$(mktemp -d "${TMPDIR:-/tmp}/rtlcf-t4-seq.XXXXXX")"
+  cd "$probe"
+  printf 'Probe files retained at %s\n' "$probe"
+  mkdir reference candidate
+  printf '%s\n' \
+    'module dut(input clk, rst, input d, output reg q);' \
+    '  always @(posedge clk) if (rst) q<=0; else q<=d;' \
+    'endmodule' > reference/dut.sv
+  printf '%s\n' \
+    'module dut(input clk, rst, input d, output reg q);' \
+    '  always @(posedge clk) if (rst) q<=0; else q<=0;' \
+    'endmodule' > candidate/dut.sv
+  cat > trusted_tb.sv <<'EOF'
+`timescale 1ns/1ps
+module trusted_tb;
+  reg clk, rst, d;
+  wire q;
+  dut u(.clk(clk), .rst(rst), .d(d), .q(q));
+  initial begin
+    clk=0; rst=1; d=0;
+    #2 clk=1; #1;
+    $display("step=0 rst=%b d=%b q=%b",rst,d,q);
+    #2 clk=0; #5;
+    rst=0; d=$test$plusargs("one");
+    #2 clk=1; #1;
+    $display("step=1 rst=%b d=%b q=%b",rst,d,q);
+    #2 clk=0;
+    $display("DONE");
+  end
+endmodule
+EOF
+  /usr/bin/shasum -a 256 reference/dut.sv candidate/dut.sv trusted_tb.sv
+  cat reference/dut.sv candidate/dut.sv trusted_tb.sv
+  run_stage() {
+    label="$1"
+    shift
+    printf '\n== %s ==\n' "$label"
+    if "$limiter" --kill-after=2s 28s /usr/bin/time -l "$@" > "$label.out" 2> "$label.time"; then
+      grep -E '(^[[:space:]]*[0-9.]+ real|maximum resident set size|peak memory footprint|[[:space:]]swaps$)' "$label.time"
+    else
+      rc=$?
+      tail -n 50 "$label.out" "$label.time"
+      return "$rc"
+    fi
+    check_remaining
+  }
+  printf '\n== Independent original T4 replay and zero control ==\n'
+  for side in reference candidate; do
+    (
+      cd "$side"
+      run_stage compile "$icarus/iverilog" -g2012 -s trusted_tb -o sim.vvp dut.sv ../trusted_tb.sv
+      run_stage one "$icarus/vvp" sim.vvp +one
+      run_stage zero "$icarus/vvp" sim.vvp
+      cat one.out zero.out
+      if [ "$side" = reference ]; then
+        expected=1
+      else
+        expected=0
+      fi
+      printf '%s\n' 'step=0 rst=1 d=0 q=0' "step=1 rst=0 d=1 q=$expected" DONE > expected-one.txt
+      printf '%s\n' 'step=0 rst=1 d=0 q=0' 'step=1 rst=0 d=0 q=0' DONE > expected-zero.txt
+      cmp expected-one.txt one.out
+      cmp expected-zero.txt zero.out
+    )
+  done
+  printf 'Both original fixed-prefix simulations and all-zero controls matched.\n'
+
+  printf '\n== Sequential SBY/ABC witness probe ==\n'
+  cat > miter.sv <<'EOF'
+module miter(input clk, rst, d, output mismatch);
+  reg gold_q, gate_q;
+  reg [1:0] phase = 2'd0;
+  assign mismatch = gold_q ^ gate_q;
+  always @(posedge clk) begin
+    if (rst) begin gold_q <= 0; gate_q <= 0; end
+    else begin gold_q <= d; gate_q <= 0; end
+    if (phase < 2) phase <= phase + 2'd1;
+  end
+  always @* begin
+    if (phase == 0) begin assume(rst); assume(!d); end
+    else if (phase == 1) assume(!rst);
+    else begin
+      assume(!rst); assume(!d);
+      assert(!mismatch);
+    end
+  end
+endmodule
+EOF
+  printf '%s\n' \
+    '[options]' 'mode bmc' 'depth 4' 'timeout 25' 'append 0' 'vcd on' 'vcd_sim on' 'aigsmt none' \
+    '[engines]' 'abc bmc3' \
+    '[script]' 'read_verilog -formal miter.sv' 'prep -top miter' \
+    '[files]' 'miter.sv' > t4.sby
+  /usr/bin/shasum -a 256 miter.sv t4.sby
+  cat miter.sv t4.sby
+
+  rc=0
+  "$limiter" --kill-after=2s 28s /usr/bin/time -l "$prefix/bin/sby" -j 1 \
+    --yosys "$prefix/bin/yosys" --abc "$prefix/bin/yosys-abc" \
+    --witness "$prefix/bin/yosys-witness" -d run t4.sby > sby.out 2> sby.time || rc=$?
+  tail -n 100 sby.out
+  tail -n 35 sby.time
+  printf 'SBY external exit status: %s\n' "$rc"
+  check_remaining
+  if [ "$rc" -ne 2 ]; then
+    echo "Expected SBY property-failure status 2; stop and report."
+    exit 1
+  fi
+  cat run/status
+  grep -q '^FAIL 2 ' run/status
+  for f in run/engine_0/trace.aiw run/model/design_aiger.ywa run/engine_0/trace.yw run/engine_0/trace.vcd; do
+    test -s "$f"
+    /usr/bin/shasum -a 256 "$f"
+  done
+  printf '\n== Raw witness and converter display (not a verdict) ==\n'
+  cat run/engine_0/trace.aiw run/model/design_aiger.ywa run/engine_0/trace.yw
+  "$limiter" --kill-after=2s 28s "$prefix/bin/yosys-witness" display run/engine_0/trace.yw > witness-display.txt
+  cat witness-display.txt
+  cat run/engine_0/trace.vcd
+  check_remaining
+  du -sk .
+  printf 'Probe files retained at %s\n' "$probe"
+)
+```
+
+Send the complete result or last relevant error. Static Bash syntax checked on authoring host only; not executed here.
+
 ### Source checks completed before host access
 
 The release identities below are the accepted D0 pins, not the newest package-manager versions. On 2026-12-31 the official [Go downloads table](https://go.dev/dl/) listed go1.27.5 as the stable featured version; its Darwin ARM64 archive is `go1.27.5.darwin-arm64.tar.gz`, SHA-256 `fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0`. Recheck availability/security and the published exact checksum before fetching. An isolated user-local archive install avoids overwriting an existing Go installation or requiring sudo. Record actual checksum, executable architecture and effective version; a checksum copied from the release page is not a download verification.
@@ -1017,4 +1186,4 @@ The existing [H1–H7 and T1–T8](d0-evidence.md#bounded-s0-probes-not-executed
 | 5 | H5 time actual direct stages, comparison and baseline under matched budgets on the fixed varied set; record raw versus independently replayed witness, time/memory unknowns, absent comparators and missing future Go/IPC/store costs. H6 optional independent compiled-reference reuse only if justified; otherwise fresh compile. |
 | 6 | Decide FP-04 continue/review/stop from observed support and cost reserve, record exact verified pins in `tools/versions.lock` and sanitized bounded receipts under `benchmarks/results/<run-id>/`. Do not write a lock file with intended-only/unverified effective versions or claim all 8 GB/two-worker tests ran. |
 
-The initial host inventory, native installations, T2 independent fixed-vector observations, direct Yosys checkpoint/SAT, actual separate-original composition/reuse and independent actual-witness replay are recorded (Steps B–J). Python diagnostic and exact SBY source staging passed. Step J prepares private SBY/Click installation and the first ABC witness-export probe. No project CLI, actual SBY search, or full native resource/semantic qualification yet. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
+The initial host inventory, native installations, T2 independent fixed-vector observations, direct Yosys checkpoint/SAT, actual separate-original composition/reuse and independent actual-witness replay, and successful isolated Click/SBY installation are recorded (Steps B–K). ABC bmc3 rejected the combinational network; direct Yosys SAT remains the separate combinational candidate. Step K prepares the sequential T4 independent expected-prefix observations and ABC witness-export probe. No project CLI, successful SBY witness export, or full native resource/semantic qualification yet. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
