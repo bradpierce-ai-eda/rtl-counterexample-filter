@@ -990,3 +990,16 @@ No change to public semantics, JSON Schemas, normative contract tests, 61 requir
 | Style/restart risk in native handoff. | M1 single self-contained fresh bash block, exact private prefix, source-before/after checks, explicit external timeout and separate logs, no global upgrades or imported edits, static Bash syntax check only. Physical operator observes pressure and can interrupt; direct resource measurements and snapshots are not hard aggregate containment. M2 binds actual artifact identity; stop rather than blind retry. |
 
 No change to 61 requirements, 99 named test designs, 53 numbered exits, accepted original D0/S0 or common contract tests; pre-S1 hold unchanged until native disposition and separately authorized S1.
+
+## Revision 0.37: native sim4 M1 and M2 handoff
+
+Starting main `587dfdd1b5eff67bd8c84ecb545db4e9661a76ba`. Actual operator-supplied M1 receipt reviewed against exact prepared prior recipe: private native arm64 ABC build and real help succeeded, preserved six baseline hashes and clean source checks, 295.95s serial build, no reported swaps. The new private executable identity is bound in the observed lock; no witness qualification claimed. M2 prepared and self-reviewed; portable substantive subset through T2 SAT rerun successfully with Linux rehearsal tools, Bash syntax checked, native T4 copied from prior successful Step K with named prefix and clock checks. No physical M2 receipt yet.
+
+| Adversarial challenge | Disposition |
+| --- | --- |
+| Tool help or zero exit can masquerade as a valid counterexample. | Exact binary hash bound; actual SAT status and new nonempty complete trace, independent map and converter comparison, actual separate original replay with exact observations. Undecided or refusal must not create an artifact. |
+| A favorable constrained AIG, unknown latch state, guessed PI or wrong frame can manufacture a hit. | Exact binary/ASCII header shape and zero latch init, map bijection and clock metadata, raw full bit rows and end marker, independently reconstructed named complete prefix, replay only actual first three legal edges; constrained control retains real B/C counts and must refuse. |
+| Replacing baseline or silently changing tools undermines comparison. | Hashes and clean source checks before/after; standalone explicit path; repeat prior T2 and T4 with original selected paths after experimental profiles. No EQY or global settings. |
+| A long handoff becomes a hidden project implementation or fragile shell state. | Single fresh Bash heredoc, tiny inspected RTL and fixture-specific Python checks only; separate private dirs and explicit external cutoff, source hashes, no installs, no imported edits, stop on mismatch. Timings and process snapshots not aggregate enforcement; no reuse of temporary paths or prior session variables. |
+
+Retained D0, original S0, existing normative contracts and all 61 requirements, 99 named tests and 53 numbered exits. S1 held pending actual native M2 disposition and separately authorized execution.

@@ -246,5 +246,53 @@
       "witness_py_sha256": "9b7895d8dc9d9b4a781bbf5545a697de51ae97e9c69eec5e2a7c76d0c089822d",
       "ywio_py_sha256": "17757e9409fb18d0250e1f283b756d2c96d07772f0259cabab7aa36555bf03fe"
     }
+  },
+  "sim4_native_m1": {
+    "scope": "Observed physical Mac operator receipt; standalone build and help PASS; M2 export/replay/controls NOT_RUN. Baseline unchanged.",
+    "commit": "f53b0162cdf382f6e504949431fb3a4b3503427e",
+    "binary_sha256": "305db6376ed5bd8d43c3540dd0c3ccf59b7bf1be3e91d66975cb73f29ffa7163",
+    "private_executable": "$HOME/.local/rtl-counterexample-filter/eda/abc-f53b0162/bin/abc",
+    "architecture": "Mach-O arm64",
+    "version": "ABC 1.01 (compiled Dec 31 2026 22:39:00)",
+    "compiler": "Apple clang 21.0.0 (clang-2100.1.1.101)",
+    "make": "4.4.1",
+    "build_jobs": 1,
+    "optflags": "-O1",
+    "build_options": {
+      "ABC_USE_STDINT_H": 1,
+      "ABC_USE_NO_READLINE": 1,
+      "ABC_USE_SLANG": 0,
+      "ABC_MAKE_NO_DEPS": 1
+    },
+    "linked_libraries": [
+      "libSystem.B 1356.0.0",
+      "libc++.1 2100.43.0"
+    ],
+    "elapsed_seconds": 295.95,
+    "maximum_direct_rss_bytes": 971685888,
+    "reported_swaps": 0,
+    "memory_free_percent_snapshots": [
+      55,
+      49
+    ],
+    "available_disk_kib_snapshots": [
+      62324152,
+      62171804
+    ],
+    "help_exit_status": 0,
+    "source_clean": true,
+    "baseline_hashes_verified": true,
+    "help_defaults": {
+      "T": 60,
+      "F": 128,
+      "W": 64,
+      "B": 16,
+      "C": 1000,
+      "M": 512,
+      "N": 1,
+      "R": 0
+    },
+    "evidence": "docs/macos.md#step-m2-native-search-export-replay-and-baseline-controls",
+    "native_witness_qualification": "PENDING"
   }
 }
