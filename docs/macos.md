@@ -831,6 +831,129 @@ Then inspect Python (read-only) and stage exact SBY v0.59 source independently. 
 
 Send the replay outputs, Python diagnostic and exact SBY source receipt, or the last relevant error. If the old temporary directory is no longer present, report that fact; do not silently substitute newly generated witness bytes.
 
+### Step J: isolated SBY install and first ABC witness-export probe (prepared, not yet executed)
+
+**Actual Step I observation (2026-12-31): independent original replay passed.** All retained Step H witness/miter/reference-checkpoint and three original source SHA-256 checks passed; both Icarus executable hashes matched. The same trusted observer (SHA-256 `d6e13615f72dfe14fc73956f5e1baa229b35de11b5fb49f0995149b4892906c1`) applied the previously inspected actual witness, original primary input `a=1111`, after a fresh separate compilation for each original. All three expected output files matched: reference `y=1`, candidate `y=0`, identical control `y=1`, all with DONE. This independently confirms the T2 reference mismatch on the actual exported input, within the inspected single-fixture scope. No application verdict, generic mapping/eligibility/cache qualification or aggregate resource guarantee.
+
+| Invocation | Displayed elapsed seconds | Maximum RSS (bytes) | Peak memory footprint (bytes) | Swaps |
+| --- | ---: | ---: | ---: | ---: |
+| Reference compile | 0.07 | 3686400 | 983352 | 0 |
+| Reference simulate | 0.01 | 4882432 | 3424616 | 0 |
+| Candidate compile | 0.00 | 3981312 | 983352 | 0 |
+| Candidate simulate | 0.00 | 4882432 | 3424640 | 0 |
+| Control compile | 0.00 | 3719168 | 983352 | 0 |
+| Control simulate | 0.00 | 4866048 | 3424640 | 0 |
+
+Replay disk 76 KiB; cleanup check completed with no matching processes reported. Observed native Apple Python 3.9.6 arm64, SQLite 3.51.0, Click absent in isolated interpreter, venv and ensurepip available. SBY v0.59 checked out at exact `11fd202f4cb09dad1d83840d0da584abbd3d7324`, clean (including ignored paths), 1.7 MiB, not installed. Annotated-tag warning and detached HEAD are consistent with the verified target commit.
+
+**Scoped source review before Step J:** native Python 3.9.6 is suitable only for this bounded trusted-fixture probe if the actual SBY invocation works; it is not a production Python support or security qualification. Click 8.1.8 is selected for that interpreter: [exact upstream metadata](https://github.com/pallets/click/blob/934813e4d421071a1b3db3973c02fe2721359a6e/pyproject.toml) requires Python >=3.7, with no additional dependencies on this platform/version; [PyPI wheel and SHA-256](https://pypi.org/project/click/8.1.8/#files) bind the actual wheel. Review note: [CVE-2026-7246](https://www.cve.org/CVERecord?id=CVE-2026-7246) is disputed by the project and concerns Click's editor-launch API with uncontrolled filenames; this tiny inspected probe uses fixed trusted paths, not that editor API, and no untrusted RTL. Do not extend this temporary selection to an arbitrary-input service; review supported Python and dependency versions before broader use. The selected upstream make install target only copies or generates installed Python/launcher files under PREFIX. Use its official rule, no source patch, and a dedicated venv on PATH for both `#!/usr/bin/env python3` launchers. Check actual source cleanliness afterward.
+
+Per the existing [SBY witness finding](#important-sby-witness-export-finding), use the pinned `abc bmc3` profile and direct witnessed conversion with `vcd_sim on`, no SMT conversion. Explicit executable flags are supported by the [pinned command-line parser](https://github.com/YosysHQ/sby/blob/11fd202f4cb09dad1d83840d0da584abbd3d7324/sbysrc/sby_cmdline.py). Expected SBY property-failure process status is 2; the [pinned core](https://github.com/YosysHQ/sby/blob/11fd202f4cb09dad1d83840d0da584abbd3d7324/sbysrc/sby_core.py) uses separate descendant process groups, so its internal 25s timeout and external 28s+2s bound plus process snapshot are **not** proof of hard whole-tree containment. If unexpected status, timeout, incomplete trace or suspicious residual process occurs, stop and inspect; do not dispatch another probe. Status 2 and trace existence do not establish a valid input, which must be inspected and independently replayed. Combinational support of this exact ABC path is still an empirical question. No automatic engine fallback. Private install/download steps have separate bounded timeouts. No system Python changes, no expensive compilation, no project code or harness.
+
+#### Step J terminal commands
+
+**Copy only this complete shell block (starts with an opening parenthesis).** No retained temporary directory or earlier shell variables are required. If any step fails, send the error rather than rerun over partially installed files.
+
+```sh
+(
+  set -e
+  set -o pipefail
+  test "$(uname -m)" = arm64
+  root="$HOME/.local/rtl-counterexample-filter"
+  prefix="$root/eda/yosys-0.59.1"
+  src="$root/src/sby-0.59"
+  venv="$root/venvs/sby-0.59"
+  limiter=/opt/homebrew/bin/gtimeout
+  makebin=/opt/homebrew/bin/gmake
+  test -x "$makebin"
+  test -x "$limiter"
+  test "$(git -C "$src" rev-parse HEAD)" = 11fd202f4cb09dad1d83840d0da584abbd3d7324
+  test -z "$(git -C "$src" status --porcelain --untracked-files=all --ignored)"
+  printf '%s  %s\n' \
+    2e643a79eea3292dd0a432ca5af97ddc7ffb6e4e72985bba71ccbf8607f8e6f4 "$prefix/bin/yosys" \
+    b6f773cf04587df9ccf7862e551463ed552e21885a844810f69f663b4f8b14b8 "$prefix/bin/yosys-abc" \
+    7ae2a7eb64ff9e0cd0fd18640e79c6e1de50b5c78343284eb23f9adec433b229 "$prefix/bin/yosys-witness" \
+    | /usr/bin/shasum -a 256 -c -
+  if [ -e "$venv" ] || [ -L "$venv" ] || [ -e "$prefix/bin/sby" ] || [ -L "$prefix/bin/sby" ]; then
+    echo "Existing SBY installation or venv; stop and inspect."
+    exit 1
+  fi
+  probe="$(mktemp -d "${TMPDIR:-/tmp}/rtlcf-t2-sby.XXXXXX")"
+  cd "$probe"
+  printf 'Probe files retained at %s\n' "$probe"
+  unset PYTHONPATH PYTHONHOME VIRTUAL_ENV
+  export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
+  export PIP_CONFIG_FILE=/dev/null
+  check_remaining() {
+    remaining="$(ps -axo pid,ppid,pgid,comm,args | /usr/bin/awk -v root="$root" '$4 !~ /(^|\/)(awk|ps)$/ && ($4 ~ /(^|\/)(yosys|yosys-abc|sby|yosys-witness|gtimeout)$/ || (index($0, root) && $0 ~ /\/(sby|yosys-witness|yosys-abc|yosys)( |$)/)) {print}')"
+    if [ -n "$remaining" ]; then
+      printf 'Remaining matching processes; stop and inspect:\n%s\n' "$remaining"
+      return 1
+    fi
+  }
+  check_remaining
+  printf '\n== Isolated Python and Click ==\n'
+  mkdir -p "$root/venvs"
+  "$limiter" --kill-after=2s 118s /usr/bin/python3 -m venv "$venv"
+  export PATH="$venv/bin:$prefix/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+  printf '%s\n' 'click==8.1.8 --hash=sha256:63c132bbbed01578a06712a2d1f497bb62d9c1c0d329b7903a866228027263b2' > click-requirements.txt
+  "$limiter" --kill-after=2s 118s "$venv/bin/python3" -m pip --isolated install --disable-pip-version-check --no-cache-dir --no-deps --only-binary=:all: --require-hashes --index-url https://pypi.org/simple -r click-requirements.txt
+  "$venv/bin/python3" -I -B -c 'import sys, platform, sqlite3, click, importlib.metadata as m; assert m.version("click") == "8.1.8"; print(sys.version.split()[0], platform.machine(), "SQLite", sqlite3.sqlite_version, "Click", m.version("click")); print(click.__file__)'
+  "$venv/bin/python3" -m pip --isolated check
+
+  printf '\n== Install pinned SBY (unchanged upstream) ==\n'
+  "$limiter" --kill-after=2s 28s "$makebin" -C "$src" -j1 PREFIX="$prefix" install
+  test "$(git -C "$src" rev-parse HEAD)" = 11fd202f4cb09dad1d83840d0da584abbd3d7324
+  test -z "$(git -C "$src" status --porcelain --untracked-files=all --ignored)"
+  /usr/bin/shasum -a 256 "$prefix/bin/sby" "$prefix/bin/yosys-witness"
+  "$limiter" --kill-after=2s 28s "$prefix/bin/sby" --version
+  "$limiter" --kill-after=2s 28s "$prefix/bin/yosys-witness" --help
+  check_remaining
+
+  printf '\n== Prepare tiny ABC witness probe ==\n'
+  printf '%s\n' \
+    'module miter(input [3:0] a, output mismatch);' \
+    "  assign mismatch = (&a) ^ 1'b0;" \
+    '  always @* assert (!mismatch);' \
+    'endmodule' > miter.sv
+  printf '%s\n' \
+    '[options]' 'mode bmc' 'depth 1' 'timeout 25' 'append 0' 'vcd on' 'vcd_sim on' 'aigsmt none' \
+    '[engines]' 'abc bmc3' \
+    '[script]' 'read_verilog -formal miter.sv' 'prep -top miter' \
+    '[files]' 'miter.sv' > t2.sby
+  /usr/bin/shasum -a 256 miter.sv t2.sby
+  cat miter.sv t2.sby
+
+  printf '\n== Run bounded SBY/ABC ==\n'
+  rc=0
+  "$limiter" --kill-after=2s 28s /usr/bin/time -l "$prefix/bin/sby" -j 1 \
+    --yosys "$prefix/bin/yosys" --abc "$prefix/bin/yosys-abc" \
+    --witness "$prefix/bin/yosys-witness" -d run t2.sby > sby.out 2> sby.time || rc=$?
+  tail -n 100 sby.out
+  grep -E '(^[[:space:]]*[0-9.]+ real|maximum resident set size|peak memory footprint|[[:space:]]swaps$)' sby.time || true
+  printf 'SBY external exit status: %s\n' "$rc"
+  check_remaining
+  if [ "$rc" -ne 2 ]; then
+    echo "Expected SBY property-failure status 2; stop and report."
+    exit 1
+  fi
+  cat run/status
+  grep -q '^FAIL 2 ' run/status
+  for f in run/engine_0/trace.aiw run/model/design_aiger.ywa run/engine_0/trace.yw run/engine_0/trace.vcd; do
+    test -s "$f"
+    /usr/bin/shasum -a 256 "$f"
+  done
+  printf '\n== Raw witness and converter display (not a verdict) ==\n'
+  cat run/engine_0/trace.aiw run/model/design_aiger.ywa run/engine_0/trace.yw
+  "$limiter" --kill-after=2s 28s "$prefix/bin/yosys-witness" display run/engine_0/trace.yw
+  check_remaining
+  du -sk .
+  printf 'Probe files retained at %s\n' "$probe"
+)
+```
+
+Send the actual install, executable identity, SBY status, witness artifacts and displayed values (or last relevant error); no success is inferred in advance. Static shell syntax checked using Bash on the authoring host, not an actual Mac invocation.
+
 ### Source checks completed before host access
 
 The release identities below are the accepted D0 pins, not the newest package-manager versions. On 2026-12-31 the official [Go downloads table](https://go.dev/dl/) listed go1.27.5 as the stable featured version; its Darwin ARM64 archive is `go1.27.5.darwin-arm64.tar.gz`, SHA-256 `fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0`. Recheck availability/security and the published exact checksum before fetching. An isolated user-local archive install avoids overwriting an existing Go installation or requiring sudo. Record actual checksum, executable architecture and effective version; a checksum copied from the release page is not a download verification.
@@ -894,4 +1017,4 @@ The existing [H1–H7 and T1–T8](d0-evidence.md#bounded-s0-probes-not-executed
 | 5 | H5 time actual direct stages, comparison and baseline under matched budgets on the fixed varied set; record raw versus independently replayed witness, time/memory unknowns, absent comparators and missing future Go/IPC/store costs. H6 optional independent compiled-reference reuse only if justified; otherwise fresh compile. |
 | 6 | Decide FP-04 continue/review/stop from observed support and cost reserve, record exact verified pins in `tools/versions.lock` and sanitized bounded receipts under `benchmarks/results/<run-id>/`. Do not write a lock file with intended-only/unverified effective versions or claim all 8 GB/two-worker tests ran. |
 
-The initial host inventory, native installations, T2 independent fixed-vector observations, direct Yosys checkpoint/SAT and actual separate-original composition/reuse observations are recorded (Steps B–I); next blocking facts are the direct replay of the actual inspected composed witness and SBY source/Python prerequisites. No project CLI, SBY search, or full native resource/semantic qualification yet. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
+The initial host inventory, native installations, T2 independent fixed-vector observations, direct Yosys checkpoint/SAT, actual separate-original composition/reuse and independent actual-witness replay are recorded (Steps B–J). Python diagnostic and exact SBY source staging passed. Step J prepares private SBY/Click installation and the first ABC witness-export probe. No project CLI, actual SBY search, or full native resource/semantic qualification yet. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
