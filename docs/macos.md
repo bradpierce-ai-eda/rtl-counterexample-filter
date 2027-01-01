@@ -1,6 +1,6 @@
 # Native 8 GB Mac setup and resource plan
 
-**Current status (2026-12-31):** S0 native upstream feasibility PASSED (see [receipt](../benchmarks/results/s0-2026-12-31-neo/README.md) and [tool lock](../tools/versions.lock)). Steps A–L below preserve the original prepared instructions and their actual scoped observations, not a to-do list to rerun. No rerun is needed for the original S0 receipt. The r0.35 separate preimplementation [Step M](#step-m-separate-abc-sim4-preimplementation-qualification-planned) is pending, not yet a Terminal command block. Clean native setup, real components, two workers, deadlines/cleanup and resource qualification belong to receiving slices; see [plan](plan.md). No project application is implemented yet.
+**Current status (2026-12-31):** S0 native upstream feasibility PASSED (see [receipt](../benchmarks/results/s0-2026-12-31-neo/README.md) and [tool lock](../tools/versions.lock)). Steps A–L below preserve the original prepared instructions and their actual scoped observations, not a to-do list to rerun. No rerun is needed for the original S0 receipt. The separate preimplementation supplement remains native PENDING; [independent Linux rehearsal](../benchmarks/results/s0-sim4-2026-12-31-linux/README.md) was positive. The next prepared fresh-Terminal command block is [Step M1](#step-m1-bounded-native-standalone-abc-build-prepared-not-executed). Clean native setup, real components, two workers, deadlines/cleanup and resource qualification belong to receiving slices; see [plan](plan.md). No project application is implemented yet.
 
 
 D0 resolution: the exact supported initial choices, mechanisms, test designs and empirical prerequisites are in [architecture](architecture.md), [specification](spec.md), [v1 identity/schema profile](json-formats.md#frozen-v1-wire-and-identity-profile) and [D0 evidence](d0-evidence.md). This brief retains the design obligations and alternatives; do not mistake an unselected option for an initial dependency or a design choice for qualification. The [plan](plan.md) owns authority.
@@ -1487,9 +1487,124 @@ Steps A–L are now recorded in the S0 evidence and closeout above. Mode-specifi
 
 ## Step M: separate ABC sim4 preimplementation qualification (planned)
 
-**Not executed; not a Terminal command block.** The original S0 acceptance and its A–L results remain valid at their scope. The source-reviewed candidate and native pass/stop criteria are in the [plan supplement](plan.md#s0-supplement-preimplementation-sim4-qualification) and [toolchain](toolchain.md#preimplementation-sim4-source-investigation). When authorized, prepare a fresh-Terminal self-contained reviewed command block per bounded stage, without relying on live shell variables or ambiguous copied output. No project harness or implementation. Stop at the receipt for review.
+**Historical planning outline; not a Terminal command block.** The independent Linux rehearsal is now recorded, while the physical Neo supplement remains unexecuted. The original S0 acceptance and its A–L results remain valid at their scope. The source-reviewed candidate and native pass/stop criteria are in the [plan supplement](plan.md#s0-supplement-preimplementation-sim4-qualification) and [toolchain](toolchain.md#preimplementation-sim4-source-investigation). When authorized, prepare a fresh-Terminal self-contained reviewed command block per bounded stage, without relying on live shell variables or ambiguous copied output. No project harness or implementation. Stop at the receipt for review.
 
 - Stage exact standalone Berkeley ABC commit `f53b0162cdf382f6e504949431fb3a4b3503427e` as a new source directory (e.g. `$root/src/abc-f53b0162`), separate build directory and private executable under `$root/eda/abc-f53b0162/bin/abc`. Choose/review exact compiler and Make options after checking the pinned build recipe; never repoint `yosys-abc`, modify source, alter the SBY prefix, add experimental binary to the global PATH or change global settings. Record baseline hashes against the observed lock before and after, check clean exact source and matching native architecture, version/linkage/build provenance, and rerun baseline tiny T2/T4 controls.
 - Review a serial build (one job) with explicit bounded external timeout, disk headroom/pressure checks, process cleanup and stop on repeated fault/unsupported source. Separate build/setup from per-job costs; no simultaneous heavy work. Use exact selected paths, current host inventory and practical limits, no blind retry.
 - Verify actual help (not merely rc=0), native search status and exported artifact. Use reviewed inspected fixtures from T1/T2/T4 as applicable plus a small rare legal sequential mismatch with independent expected observations and bounded matching/unsupported controls. Predeclare exact parameters, seed/budget, AIG legality and mapping and expected result classes. Use direct Yosys AIGER export/map and standalone ABC only where compatible, independent witness conversion/readback and separate original Icarus replays. Include complete legal reset/data prefix and known output observations, no forced initial state. Unsupported assertions/constraints cannot be deleted to make the profile succeed. No stale artifacts (fresh private directory per invocation); record actual trace presence, status, wall/RSS, memory pressure/descendant snapshots and external cutoff; no proof or whole-process-tree guarantee from snapshots.
 - Record measured setup/stage costs, controls and original replay and review the thin boundaries, exact witnessed scope and limitations; no claim about held-out yield/relative speed or actual two-worker fit. Report PASS or explicit blocker before S1; no automatic implementation or backend activation. Keep new observed tool facts separate in the lock from the preserved baseline. EQY remains uninstalled in this stage; prepare it only for S4 comparative evaluation.
+
+### Step M1: bounded native standalone ABC build (prepared, not executed)
+
+Do not run until the independent rehearsal receipt has been reviewed and the native step is requested. This fresh-Terminal block checks the existing exact baseline, builds only a new standalone binary, and stops for review. Allow up to 45 minutes for the serial build; stop with Control-C if Activity Monitor reports sustained yellow/red memory pressure, the machine becomes unresponsive, or free space approaches 5 GiB. No other heavy builds. The build timeout is a wall bound, not a memory sandbox. If the block stops, retain the logs and report; do not blindly retry or delete existing files.
+
+```bash
+/bin/bash <<'RTLCF_M1'
+set -euo pipefail
+umask 077
+root="$HOME/.local/rtl-counterexample-filter"
+base="$root/eda/yosys-0.59.1/bin"
+ivl=/opt/homebrew/opt/icarus-verilog/bin
+src="$root/src/abc-f53b0162"
+build="$root/build/abc-f53b0162"
+dest="$root/eda/abc-f53b0162/bin"
+commit=f53b0162cdf382f6e504949431fb3a4b3503427e
+make=/opt/homebrew/bin/gmake
+timeout=/opt/homebrew/bin/gtimeout
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin
+export LC_ALL=C
+unset MAKEFLAGS MFLAGS
+test "$(uname -m)" = arm64
+test "$(sysctl -n hw.memsize)" = 8589934592
+test -x "$make"
+test -x "$timeout"
+"$make" --version | sed -n '1p'
+/usr/bin/clang --version | sed -n '1p'
+check_source() {
+  test "$(git -C "$1" rev-parse HEAD)" = "$2"
+  test -z "$(git -C "$1" status --porcelain --untracked-files=all --ignored=matching)"
+}
+check_baseline() {
+  printf '%s  %s\n' \
+    2e643a79eea3292dd0a432ca5af97ddc7ffb6e4e72985bba71ccbf8607f8e6f4 "$base/yosys" \
+    b6f773cf04587df9ccf7862e551463ed552e21885a844810f69f663b4f8b14b8 "$base/yosys-abc" \
+    7ae2a7eb64ff9e0cd0fd18640e79c6e1de50b5c78343284eb23f9adec433b229 "$base/yosys-witness" \
+    b958c8c8ce668e233ded55035c4a1b6e9f004ae0aca154db9d334eeac5fa6547 "$base/sby" \
+    9ef7463c91ae7045fe1a1f93e9a9a57c37bde96b9501ed962e4acad5a923011a "$ivl/iverilog" \
+    b5887b691e5ddacedeb05719e07803b853a8ed98328f540f066179021ec20e6d "$ivl/vvp" |
+    /usr/bin/shasum -a 256 -c -
+  check_source "$root/src/yosys-0.59.1" 26b51148a80ea546481cf4f0516be97e4ba251cc
+  check_source "$root/src/yosys-0.59.1/abc" 1c5ed1ce378cc04beac30bb31abc4c37c8467042
+  check_source "$root/src/yosys-0.59.1/libs/cxxopts" 4bf61f08697b110d9e3991864650a405b3dd515d
+  check_source "$root/src/sby-0.59" 11fd202f4cb09dad1d83840d0da584abbd3d7324
+}
+check_space() {
+  df -Pk "$root"
+  test "$(df -Pk "$root" | awk 'NR==2 {print $4}')" -ge 5242880
+}
+printf '\n== Baseline before experiment ==\n'
+check_baseline
+check_space
+/usr/bin/memory_pressure -Q
+for p in "$src" "$build" "$dest"; do
+  test ! -e "$p" && test ! -L "$p" || { echo "Existing candidate path; stop: $p"; exit 1; }
+done
+mkdir -p "$src" "$build"
+git -C "$src" init -q
+git -C "$src" remote add origin https://github.com/berkeley-abc/abc.git
+"$timeout" --kill-after=5s 180s git -C "$src" fetch --depth 1 origin "$commit"
+git -C "$src" checkout --detach FETCH_HEAD
+check_source "$src" "$commit"
+printf '\n== Standalone build (serial, log in build directory) ==\n'
+printf '%s\n' "$build"
+cd "$build"
+if /usr/bin/time -l "$timeout" --kill-after=15s 2700s "$make" -f "$src/Makefile" \
+  ABCSRC="$src" -j1 CC=/usr/bin/clang CXX=/usr/bin/clang++ \
+  ABC_USE_STDINT_H=1 ABC_USE_NO_READLINE=1 ABC_USE_SLANG=0 \
+  ABC_MAKE_NO_DEPS=1 OPTFLAGS=-O1 abc >build.log 2>build.time; then
+  status=0
+else
+  status=$?
+fi
+tail -12 build.log
+tail -40 build.time
+printf '\n== Baseline after build ==\n'
+check_baseline
+check_source "$src" "$commit"
+check_space
+/usr/bin/memory_pressure -Q
+printf '\n== Matching process snapshot (inspect before installing) ==\n'
+remaining=$(ps -axo pid,ppid,rss,command | grep -F "$src" | grep -v '[g]rep -F' || :)
+printf '%s\n' "$remaining"
+test -z "$remaining" || { echo "Unresolved process snapshot; stop."; exit 1; }
+test "$status" -eq 0 || { echo "Build did not finish successfully (status $status); stop."; exit 1; }
+test -x abc
+file abc
+file abc | grep -q 'Mach-O.*arm64'
+mkdir -p "$dest"
+cp abc "$dest/abc"
+/usr/bin/shasum -a 256 abc "$dest/abc"
+otool -L "$dest/abc"
+"$timeout" --kill-after=1s 5s "$dest/abc" -c 'version'
+set +e
+"$timeout" --kill-after=1s 5s "$dest/abc" -c '&sim4 -h' >sim4-help.log 2>&1
+help_status=$?
+set -e
+cat sim4-help.log
+printf 'Help status: %s\n' "$help_status"
+grep -q -- '-B' sim4-help.log
+grep -q -- '-M' sim4-help.log
+grep -q -- '-R' sim4-help.log
+if grep -qi 'unknown command' sim4-help.log; then
+  echo "Unexpected command absence; stop."
+  exit 1
+fi
+test "$help_status" -le 1
+check_baseline
+du -sh "$src" "$build" "$dest"
+echo 'M1 build and help completed; stop and report the entire receipt, not native qualification.'
+RTLCF_M1
+```
+
+
+M2 follows only after review of actual M1 receipt and standalone binary hash. Repeat the inspected Linux fixtures, exact named AIG map and pure/combined/negative controls using the observed native Yosys and Icarus. Recreate actual T2/T4 baseline smoke with pinned binaries after the experiment; report independent replay and resource/cleanup evidence, not merely help or status. No EQY installation, no project implementation.
