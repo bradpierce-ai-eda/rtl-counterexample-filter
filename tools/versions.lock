@@ -1,0 +1,220 @@
+{
+  "format_version": 1,
+  "recorded_on": "2026-12-31",
+  "evidence": "benchmarks/results/s0-2026-12-31-neo/README.md",
+  "scope": "Observed native S0 upstream feasibility, not product qualification or a portable binary lock. Future go.mod/go.sum own application dependency requirements.",
+  "host": {
+    "target": "MacBook Neo A18 Pro",
+    "os": "macOS 26.7.5",
+    "goos": "darwin",
+    "architecture": "arm64",
+    "installed_ram_bytes": 8589934592,
+    "logical_cpus": 6,
+    "available_disk_gib_at_last_probe": 59
+  },
+  "layout": {
+    "root": "$HOME/.local/rtl-counterexample-filter",
+    "go": "$root/go1.27.5/bin/go",
+    "task": "$root/bin/task",
+    "eda_prefix": "$root/eda/yosys-0.59.1",
+    "sby_venv": "$root/venvs/sby-0.59",
+    "source": "$root/src",
+    "build": "$root/build",
+    "icarus_prefix": "/opt/homebrew/opt/icarus-verilog/bin",
+    "note": "Root is an observed setup convention; no user-specific absolute home path; actual future runtime discovery is adapter configuration."
+  },
+  "developer": {
+    "go": {
+      "version": "go1.27.5",
+      "archive": "go1.27.5.darwin-arm64.tar.gz",
+      "archive_sha256": "fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0",
+      "archive_checksum_verified": true,
+      "reported_target": "darwin/arm64",
+      "effective_environment": {
+        "GOTOOLCHAIN": "local",
+        "GOENV": "off",
+        "GOWORK": "off",
+        "GOMAXPROCS": "2",
+        "CGO_ENABLED": "1",
+        "CC": "clang",
+        "CXX": "clang++"
+      },
+      "license": "BSD-3-Clause"
+    },
+    "task": {
+      "version": "3.45.5",
+      "module": "github.com/go-task/task/v3",
+      "module_version": "v3.45.5",
+      "module_h1": "h1:yRBbHYnhviveUFuMiNkF99tyHha6QvhNbDEUrQlST1M=",
+      "command": "github.com/go-task/task/v3/cmd/task",
+      "compiled_with": "go1.27.5 darwin/arm64 CGO_ENABLED=1 GOARM64=v8.0",
+      "minimum_go": "1.24.0",
+      "license": "MIT",
+      "role": "developer-only external executable",
+      "dependency_record": "S0 evidence; upstream go.sum plus locally reported build-list versions"
+    },
+    "clang": "Apple clang 21.0.0 (clang-2100.1.1.101)",
+    "apple_git": "2.50.1 (Apple Git-155)",
+    "system_make": "GNU Make 3.81",
+    "homebrew_utilities": {
+      "make": "4.4.1",
+      "bison": "3.8.2",
+      "flex": "2.7.29",
+      "autoconf": "2.73",
+      "gawk": "5.4.2",
+      "pkgconf": "3.0.11",
+      "coreutils": "9.13"
+    },
+    "shell": "Terminal zsh (exact version not captured); bash and zsh static syntax checked on authoring host; actual shell blocks executed on native host"
+  },
+  "native": {
+    "yosys": {
+      "release": "v0.59.1",
+      "commit": "26b51148a80ea546481cf4f0516be97e4ba251cc",
+      "banner": "0.59+0 (git sha1 26b51148a, clang++ 21.0.0 -fPIC -O3)",
+      "binary_sha256": "2e643a79eea3292dd0a432ca5af97ddc7ffb6e4e72985bba71ccbf8607f8e6f4",
+      "architecture": "Mach-O ARM64",
+      "license": "ISC",
+      "cxxopts": {
+        "commit": "4bf61f08697b110d9e3991864650a405b3dd515d",
+        "license": "MIT"
+      },
+      "build": {
+        "config": "clang",
+        "jobs": 1,
+        "flags": {
+          "ENABLE_TCL": 0,
+          "ENABLE_PLUGINS": 0,
+          "ENABLE_READLINE": 0,
+          "ENABLE_EDITLINE": 0,
+          "ENABLE_PYOSYS": 0,
+          "ENABLE_LIBYOSYS": 0,
+          "ENABLE_ABC": 1,
+          "LINK_ABC": 0,
+          "ENABLE_ZLIB": 1,
+          "ENABLE_THREADS": 1,
+          "ENABLE_LTO": 0
+        },
+        "libs": "-lc++ -lm -ldl -lpthread -lz",
+        "linked_dylibs": {
+          "libc++.1.dylib": "2100.43.0",
+          "libSystem.B.dylib": "1356.0.0",
+          "libz.1.dylib": "1.2.12"
+        },
+        "clean_source_before_and_after": true
+      }
+    },
+    "abc": {
+      "commit": "1c5ed1ce378cc04beac30bb31abc4c37c8467042",
+      "banner": "UC Berkeley ABC 1.01",
+      "binary_sha256": "b6f773cf04587df9ccf7862e551463ed552e21885a844810f69f663b4f8b14b8",
+      "architecture": "Mach-O ARM64",
+      "license": "UC Berkeley permissive copyright.txt",
+      "bmc3": "sequential tiny T4 observed; combinational unsupported",
+      "optional_sim4": "unknown command in actual installed invocation; no experiment qualified"
+    },
+    "yosys_witness": {
+      "sha256": "7ae2a7eb64ff9e0cd0fd18640e79c6e1de50b5c78343284eb23f9adec433b229",
+      "kind": "upstream Python launcher",
+      "observed": "aiw2yw and display, tiny sequential trace"
+    },
+    "sby": {
+      "release": "v0.59",
+      "commit": "11fd202f4cb09dad1d83840d0da584abbd3d7324",
+      "launcher_sha256": "b958c8c8ce668e233ded55035c4a1b6e9f004ae0aca154db9d334eeac5fa6547",
+      "kind": "upstream Python launcher",
+      "license": "ISC",
+      "clean_source_staged": true,
+      "python": {
+        "version": "3.9.6",
+        "architecture": "arm64",
+        "python_sqlite_diagnostic": "3.51.0",
+        "scope": "private trusted-fixture upstream probe only; supported interpreter and security posture require review before broader scope"
+      },
+      "click": {
+        "version": "8.1.8",
+        "wheel_sha256": "63c132bbbed01578a06712a2d1f497bb62d9c1c0d329b7903a866228027263b2",
+        "isolated_pip_check": "passed",
+        "license": "BSD-3-Clause"
+      }
+    },
+    "icarus": {
+      "version": "13.0 stable v13_0",
+      "base_commit": "dfeee909ed9f20b4870dd93423156c0170c0e1ff",
+      "upstream_header_backport_commit": "f20865a5ea4ea7f5cdcbb6d19b0751a9390a8978",
+      "formula_commit": "21f55144655ba7cd5622d0782006e5a80d73883a",
+      "formula_blob": "f385ade7a28e21fb097aaf0da44f4fbe3f982a86",
+      "source_sha256": "c897bbfa9848688982c6d5c30529fc29d68df0b9ff22ffa73bad89db73a7ce49",
+      "patch_sha256": "a56837d524f2a7f6bc05435601d7951cd1bdb94fb7ce3c0d43aa774475da6d52",
+      "bottle": "13.0 revision 0 arm64_tahoe rebuild 1",
+      "bottle_sha256": "0c26b4d54f2a1264a7b9105345192f303ffaa79e7e164cf705baa3c2df275871",
+      "manifest_sha256": "31cceb01d66d5ce7f919ed7d64584878b017e07caeaef342b9124d16e6411ad6",
+      "iverilog_sha256": "9ef7463c91ae7045fe1a1f93e9a9a57c37bde96b9501ed962e4acad5a923011a",
+      "vvp_sha256": "b5887b691e5ddacedeb05719e07803b853a8ed98328f540f066179021ec20e6d",
+      "bottle_checksum_verified": true,
+      "architecture": "Mach-O ARM64",
+      "licenses": [
+        "GPL-2.0-or-later",
+        "LGPL-2.1-or-later"
+      ]
+    }
+  },
+  "profiles": {
+    "combinational": {
+      "preparation": "sv-hierarchy-proc-flatten-opt_clean-write_rtlil/1",
+      "search": "bounded direct Yosys SAT on composed miter",
+      "witness": "WaveJSON SAT proposal; tiny T1/T2 and T3 control",
+      "replay": "fresh separate original Icarus compile/simulate"
+    },
+    "sequential": {
+      "search": "SBY ABC bmc3",
+      "observed_depth": 4,
+      "options": {
+        "mode": "bmc",
+        "timeout": 25,
+        "append": 0,
+        "vcd": "on",
+        "vcd_sim": "on",
+        "aigsmt": "none"
+      },
+      "witness": "AIGER to Yosys witness with named input mapping; tiny T4 two-edge prefix; third frame observes prior transition",
+      "replay": "fresh separate original Icarus compile/simulate; independent predeclared prefix matching raw trace"
+    },
+    "eqy": "absent; optional conventional comparator not run",
+    "rc13": "fresh compile retained; optional independent compiled-reference reuse not qualified"
+  },
+  "go_prerequisite_metadata": {
+    "status": "observed metadata-only disposable graph; no product compilation",
+    "direct": [
+      {
+        "module": "github.com/mattn/go-sqlite3",
+        "version": "v1.14.32",
+        "min_go": "1.19",
+        "license": "MIT",
+        "bundled_sqlite_source_version": "3.50.4",
+        "bundled_sqlite_source_id": "2025-07-30 19:33:53 4d8adfb30e03f9cf27f800a2c1ba3c48fb4ca1b08b0f5ed59a4d5ecbf45e20a3",
+        "actual_go_linked_sqlite_version": null,
+        "build": "default bundled SQLite, cgo; no libsqlite3 tag"
+      },
+      {
+        "module": "github.com/santhosh-tekuri/jsonschema/v6",
+        "version": "v6.0.2",
+        "min_go": "1.21",
+        "license": "Apache-2.0"
+      },
+      {
+        "module": "github.com/gowebpki/jcs",
+        "version": "v1.0.1",
+        "min_go": "1.15",
+        "license": "Apache-2.0"
+      }
+    ],
+    "full_observed_graph": "S0 evidence; effective S1 build and license notices rechecked against actual packages"
+  },
+  "limitations": [
+    "No product Go build, adapter, two-worker runtime, store or caller qualification.",
+    "Individual command timings/RSS and post-command process snapshots are not aggregate containment or throughput.",
+    "Go archive checksum and Task module/build metadata observed; standalone Go and Task executable SHA-256 not captured. Rebind when S1 builds/qualifies actual tools.",
+    "Native setup not yet repeated from clean clone; no cross-platform qualification. No proof or superiority claim."
+  ]
+}
