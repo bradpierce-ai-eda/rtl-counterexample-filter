@@ -408,6 +408,81 @@ For now stage only these exact sources and check the actual SDK and build tools.
 
 Paste the short source/prerequisite receipt. After reconciling it, prepare the bounded serial Yosys/ABC compilation and installation separately. This command stages dependencies only, not the project or a project harness.
 
+### Step F: bounded native Yosys/ABC compilation and installation (prepared, not yet executed)
+
+**Actual Step E observation (2026-12-31): exact source staging passed.** The physical Darwin/ARM64 Mac reported all three full commits in Step E and clean Git source trees; checkout size 94 MiB, 61 GiB free on the data volume. The annotated-tag warning and detached HEAD are expected because the tag resolves to the verified commit. Actual SDK was `/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk`; Apple clang 21.0.0 (clang-2100.1.1.101), GNU Make 4.4.1, Bison 3.8.2, Flex 2.7.29, pkgconf 3.0.11 and Python 3.9.6. No build yet.
+
+The [pinned Yosys Makefile](https://github.com/YosysHQ/yosys/blob/26b51148a80ea546481cf4f0516be97e4ba251cc/Makefile) derives its source directory from the Makefile path and builds ABC in a separate subdirectory using its [pinned Makefile](https://github.com/YosysHQ/abc/blob/1c5ed1ce378cc04beac30bb31abc4c37c8467042/Makefile). Pass CONFIG=clang directly instead of a configuration/clean target; select standalone ABC, CLI and compression/thread support, without optional Tcl, plugins, readline or Pyosys. Both upstream Makefiles can explicitly request libstdc++; use the ordinary command-line LIBS override for native libc++ and the selected system libraries, inherited by recursive make. A C++17/zlib link check must pass before heavy compilation. No source modification. The [witness launcher](https://github.com/YosysHQ/yosys/blob/26b51148a80ea546481cf4f0516be97e4ba251cc/backends/smt2/Makefile.inc) is a Python script; install and hash it here, but its Python dependencies and execution are a later qualification step.
+
+**Before running:** connect power, keep the Mac awake, and avoid other heavy tasks. The build can take substantial time; one compile job is intentional on 8 GiB. The 2-hour build and 10-minute install limits are wall-clock bounds with 15-second kill grace, not hard memory containment. Monitor Activity Monitor's Memory Pressure; stop with Ctrl-C if sustained yellow/red or the host becomes unresponsive. Do not start another build if cleanup is uncertain. If any command fails, report the error and last visible lines; retain local build/logs, do not blindly rerun or delete them. No sudo, global installation, or new dependency. Serial compilation does not change the required two runtime workers.
+
+```sh
+(
+  set -e
+  set -o pipefail
+  test "$(uname -m)" = arm64
+  export PATH="/opt/homebrew/opt/bison/bin:/opt/homebrew/opt/flex/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+  unset MAKEFLAGS MFLAGS GNUMAKEFLAGS MAKEOVERRIDES CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LINKFLAGS LIBS SDKROOT MACOSX_DEPLOYMENT_TARGET
+  export SDKROOT="$(xcrun --show-sdk-path)"
+  test "$SDKROOT" = /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk
+  root="$HOME/.local/rtl-counterexample-filter"
+  src="$root/src/yosys-0.59.1"
+  build="$root/build/yosys-0.59.1"
+  prefix="$root/eda/yosys-0.59.1"
+  limiter=/opt/homebrew/bin/gtimeout
+  verify_sources() {
+    test "$(git -C "$src" rev-parse HEAD)" = 26b51148a80ea546481cf4f0516be97e4ba251cc || return 1
+    test "$(git -C "$src/abc" rev-parse HEAD)" = 1c5ed1ce378cc04beac30bb31abc4c37c8467042 || return 1
+    test "$(git -C "$src/libs/cxxopts" rev-parse HEAD)" = 4bf61f08697b110d9e3991864650a405b3dd515d || return 1
+    test -z "$(git -C "$src" status --porcelain --untracked-files=all --ignored --ignore-submodules=none)" || return 1
+    test -z "$(git -C "$src/abc" status --porcelain --untracked-files=all --ignored)" || return 1
+    test -z "$(git -C "$src/libs/cxxopts" status --porcelain --untracked-files=all --ignored)" || return 1
+  }
+  verify_sources
+  if [ -e "$build" ] || [ -L "$build" ] || [ -e "$prefix" ] || [ -L "$prefix" ]; then
+    echo "Build directory or install prefix already exists; stop and report."
+    exit 1
+  fi
+  mkdir -p "$root/build" "$root/eda"
+  mkdir "$build"
+  cd "$build"
+  printf '%s\n' '#include <string>' '#include <zlib.h>' 'int main() { return std::string(zlibVersion()).empty(); }' > link-check.cc
+  "$limiter" --kill-after=2s 30s /usr/bin/clang++ -std=c++17 link-check.cc -o link-check -lc++ -lm -ldl -lpthread -lz
+  "$limiter" --kill-after=2s 10s ./link-check
+  echo "Native C++17/zlib link check passed."
+  run_make() {
+    "$limiter" --kill-after=15s "$1" /usr/bin/time -l /opt/homebrew/bin/gmake \
+      -j1 -f "$src/Makefile" CONFIG=clang CXX=/usr/bin/clang++ \
+      ENABLE_TCL=0 ENABLE_PLUGINS=0 ENABLE_READLINE=0 ENABLE_EDITLINE=0 \
+      ENABLE_PYOSYS=0 ENABLE_LIBYOSYS=0 ENABLE_ABC=1 LINK_ABC=0 \
+      ENABLE_ZLIB=1 ENABLE_THREADS=1 ENABLE_LTO=0 \
+      PYTHON_EXECUTABLE=/usr/bin/python3 'LIBS=-lc++ -lm -ldl -lpthread -lz' \
+      "PREFIX=$prefix" DESTDIR= INSTALL_SUDO= "$2"
+  }
+  run_make 2h all 2>&1 | tee "$build/build.log"
+  verify_sources
+  run_make 10m install 2>&1 | tee "$build/install.log"
+  verify_sources
+  printf '\n== Build receipt ==\n'
+  printf 'All three commits still match; no tracked, untracked or ignored source changes.\n'
+  git -C "$src" rev-parse HEAD
+  git -C "$src" submodule status --recursive
+  file "$prefix/bin/yosys" "$prefix/bin/yosys-abc" "$prefix/bin/yosys-witness"
+  shasum -a 256 "$prefix/bin/yosys" "$prefix/bin/yosys-abc" "$prefix/bin/yosys-witness"
+  otool -L "$prefix/bin/yosys" "$prefix/bin/yosys-abc"
+  "$limiter" --kill-after=2s 10s "$prefix/bin/yosys" -V
+  "$limiter" --kill-after=2s 10s "$prefix/bin/yosys-abc" -c 'version'
+  printf '\n== Build and install measurement tails ==\n'
+  tail -n 22 "$build/build.log"
+  tail -n 22 "$build/install.log"
+  printf '\n== Disk use ==\n'
+  df -h "$root"
+  du -sh "$build" "$prefix"
+)
+```
+
+Paste only the output from `== Build receipt ==` onward on success, or the last relevant error if stopped. The local logs retain build measurements; `time -l` is not whole-tree peak or filter-runtime evidence. These are tool installation checks only, not a successful witness search. Verify Mach-O architecture and linked libraries against the native target, actual version/hash and source integrity before deciding the next probe.
+
 ### Source checks completed before host access
 
 The release identities below are the accepted D0 pins, not the newest package-manager versions. On 2026-12-31 the official [Go downloads table](https://go.dev/dl/) listed go1.27.5 as the stable featured version; its Darwin ARM64 archive is `go1.27.5.darwin-arm64.tar.gz`, SHA-256 `fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0`. Recheck availability/security and the published exact checksum before fetching. An isolated user-local archive install avoids overwriting an existing Go installation or requiring sudo. Record actual checksum, executable architecture and effective version; a checksum copied from the release page is not a download verification.
@@ -420,7 +495,7 @@ The release identities below are the accepted D0 pins, not the newest package-ma
 | Go, Task and selected libraries | go1.27.5, Task v3.45.5 and exact reviewed [package pins](architecture.md#f-tool-pins-and-developerci-choices). | Verify compiler/cgo, Task's Go module identity, dependency closure and checksums; no Go project build before S1. |
 | EQY v0.59 | [Exact source](https://github.com/YosysHQ/eqy/tree/91b2178dc5b141aba3794d1d088740f9d1a48a54) only for bounded conventional comparison. | If feasible in the selected install, probe it separately. No production EQY dependency; explicitly report comparator unavailable otherwise. |
 
-Installation ordering after the inventory: reconcile Apple developer tools and ARM64 package-manager prerequisites; verify existing exact versions before installing missing support. Use only needed build prerequisites, one install/build at a time; no global upgrades or automated shell-profile changes. Clone/check out the exact reviewed commits and verify gitlinks. A prospective Yosys out-of-tree invocation is `make -f /absolute/pinned/yosys/Makefile config-clang`, then `make -f /absolute/pinned/yosys/Makefile -j1 PREFIX=/absolute/private/prefix` and corresponding `install` from the separate build directory; exact GNU Make binary, dependency flags, feature configuration and upstream-source integrity checks are bound to the actual inventory first. For the Mac, Step C supersedes the proposed Icarus source build; SBY's upstream make install uses the private Yosys prefix. If a tool cannot build without changes to pinned tracked source, stop and select/review a supported alternative rather than patch it. No simultaneous heavy build, no runtime performance measures during builds. This is source-derived ordering, not a command block to run unreviewed.
+Installation ordering after the inventory: reconcile Apple developer tools and ARM64 package-manager prerequisites; verify existing exact versions before installing missing support. Use only needed build prerequisites, one install/build at a time; no global upgrades or automated shell-profile changes. Clone/check out the exact reviewed commits and verify gitlinks. Step F binds the exact GNU Make binary, native compiler/linked library configuration, separate build/prefix and serial compilation/install to the observed inventory, without invoking a clean/configuration target on imported source. For the Mac, Step C supersedes the proposed Icarus source build; SBY's upstream make install uses the private Yosys prefix. If a tool cannot build without changes to pinned tracked source, stop and select/review a supported alternative rather than patch it. No simultaneous heavy build, no runtime performance measures during builds. This is source-derived ordering, not a command block to run unreviewed.
 
 ### Important SBY witness-export finding
 
@@ -471,4 +546,4 @@ The existing [H1–H7 and T1–T8](d0-evidence.md#bounded-s0-probes-not-executed
 | 5 | H5 time actual direct stages, comparison and baseline under matched budgets on the fixed varied set; record raw versus independently replayed witness, time/memory unknowns, absent comparators and missing future Go/IPC/store costs. H6 optional independent compiled-reference reuse only if justified; otherwise fresh compile. |
 | 6 | Decide FP-04 continue/review/stop from observed support and cost reserve, record exact verified pins in `tools/versions.lock` and sanitized bounded receipts under `benchmarks/results/<run-id>/`. Do not write a lock file with intended-only/unverified effective versions or claim all 8 GB/two-worker tests ran. |
 
-The initial host inventory, base prerequisites, exact Icarus installation and native T2 fixed-vector observations/direct timings are recorded (Steps B–E); next blocking fact is the exact Yosys/ABC source and native build-prerequisite receipt. No search, project CLI or full native resource/semantic qualification yet. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
+The initial host inventory, base prerequisites, exact Icarus installation, native T2 fixed-vector observations/direct timings and exact Yosys/ABC source staging are recorded (Steps B–F); next blocking fact is the actual bounded native Yosys/ABC build/install receipt. No search, project CLI or full native resource/semantic qualification yet. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
