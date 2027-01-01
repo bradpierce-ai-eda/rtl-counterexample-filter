@@ -216,5 +216,35 @@
     "Individual command timings/RSS and post-command process snapshots are not aggregate containment or throughput.",
     "Go archive checksum and Task module/build metadata observed; standalone Go and Task executable SHA-256 not captured. Rebind when S1 builds/qualifies actual tools.",
     "Native setup not yet repeated from clean clone; no cross-platform qualification. No proof or superiority claim."
-  ]
+  ],
+  "sim4_independent_rehearsal": {
+    "scope": "Independent Linux/x86-64 upstream-only rehearsal, NOT native target qualification; original host/native/profile fields above remain unchanged.",
+    "evidence": "benchmarks/results/s0-sim4-2026-12-31-linux/README.md",
+    "native_supplement": "PENDING",
+    "abc": {
+      "commit": "f53b0162cdf382f6e504949431fb3a4b3503427e",
+      "binary_sha256": "be2199e20f091382bd86c3bcd6bde36dbf7b4102e43b7204fe3310cc9b927ced",
+      "architecture": "ELF x86-64",
+      "compiler": "GCC 14.2.0",
+      "make": "4.4.1",
+      "build_jobs": 3,
+      "optflags": "-O1",
+      "source_clean": true,
+      "elapsed_seconds": 522.44,
+      "observed_sim4": "pure easy complete witness; combined rare complete witness seeds 7 and 19; rare pure and matching undecided; constraint refused; independent original replay for all positives"
+    },
+    "preparer": {
+      "version": "Yosys 0.52-2",
+      "package_sha256": "c950e58a1f554546a91602e5124eb05019a92040e57b0aaa43cf33b032ee9c40"
+    },
+    "simulator": {
+      "version": "Icarus 12.0-2+b1",
+      "package_sha256": "febe027d2d3f5a7e570844d55758339ab5490acc09f404f214a8719d89d07056"
+    },
+    "converter": {
+      "source_commit": "26b51148a80ea546481cf4f0516be97e4ba251cc",
+      "witness_py_sha256": "9b7895d8dc9d9b4a781bbf5545a697de51ae97e9c69eec5e2a7c76d0c089822d",
+      "ywio_py_sha256": "17757e9409fb18d0250e1f283b756d2c96d07772f0259cabab7aa36555bf03fe"
+    }
+  }
 }
