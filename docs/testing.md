@@ -8,7 +8,7 @@ D0 first gathers bounded upstream-only feasibility evidence or records exact rev
 
 ## Python-free runtime qualification designs
 
-These are additive to the unchanged compatibility baseline, FP/RP/IO/AD/RC/DL and all existing numbered exits. The [ordered pre-S1 direct-path supplement](plan.md#s0-supplement-python-free-direct-sequential-path) owns native upstream acceptance; the real implementation receives its own L1–L4 readiness evidence. All four designs are NOT_RUN for r0.39; native T4/M2 historical evidence is only a scoped input.
+These are additive to the unchanged compatibility baseline, FP/RP/IO/AD/RC/DL and all existing numbered exits. The [ordered pre-S1 direct-path supplement](plan.md#s0-supplement-python-free-direct-sequential-path) owns native upstream acceptance; the real implementation receives its own L1–L4 readiness evidence. r0.41 [independent Linux rehearsal](direct-sequential.md) is scoped feasibility evidence for PY-01/02; required native execution remains NOT_RUN. PY-03/04 remain NOT_RUN; historical native T4/M2 evidence is only a scoped input.
 
 | ID and receiving stage | Independent expectations and required evidence |
 | --- | --- |
