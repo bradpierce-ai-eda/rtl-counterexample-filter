@@ -4,19 +4,19 @@
 
 | Field | Current value |
 | --- | --- |
-| Plan revision | 0.25, 2026-12-31; starts from verified main 01257d34c6dfaf59887207678943efd379238555. |
+| Plan revision | 0.26, 2026-12-31; starts from verified main f57234995aa337a78e37a550c271952b315cf19f. |
 | Authorized now | User authorized S0 continuation after r0.21. Bounded upstream-only preparation, inventory and selected native qualification; no project implementation before S0 passes. |
 | Implementation authority | D0 design acceptance retained at r0.21. S0 authorized and started; S1 implementation is not authorized or unblocked at this checkpoint. |
 | Target | Initial qualification unchanged: native Darwin/ARM64 A18 Pro MacBook Neo, 8 GB, at least two normal workers. Free hosted portable CI complements, never replaces physical Mac qualification. |
-| Completed in this revision | Exact reviewed Icarus 13.0 native Homebrew bottle checksum verified and poured on the physical Mac; actual ARM64 executable hashes and versions observed. [Step D](macos.md#step-d-tiny-independent-icarus-replay-probe-prepared-not-yet-executed) records sanitized receipt and prepares bounded separate original-source T2 fixed-vector compile/simulation with independent expected outputs. No native RTL compile/simulation or project execution yet. Existing 61 requirements, 99 test designs and 53 numbered exits unchanged. |
-| Design gate D0 | PASSED (reviewed design only). r0.20 acceptance retained except affected r0.21 design amendment reviewed and rebound in [receipt](review.md#revision-021-private-adapter-design-amendment). Scoped S0 Icarus packaging amendment source-reviewed in [r0.24 receipt](review.md#revision-024-mac-icarus-build-selection). No actual proprietary/native/runtime support claim. |
+| Completed in this revision | Actual T2 fixed-vector independent native original-source Icarus compile/replay passed; hashes, observations, timeout smoke, timings and limited resource snapshot recorded. [Step E](macos.md#step-e-pin-and-stage-yosysabc-sources-prepared-not-yet-executed) selects reviewed Yosys v0.59.1 patch release with unchanged ABC and prepares exact source staging. No native search or project execution yet. Existing 61 requirements, 99 test designs and 53 numbered exits unchanged. |
+| Design gate D0 | PASSED (reviewed design only). r0.20 acceptance retained except affected r0.21 design amendment reviewed and rebound in [receipt](review.md#revision-021-private-adapter-design-amendment). Scoped S0 Icarus packaging amendment source-reviewed in [r0.24 receipt](review.md#revision-024-mac-icarus-build-selection); scoped Yosys same-day patch-release amendment source-reviewed in [r0.26 receipt](review.md#revision-026-yosys-patch-release-and-source-staging). No actual proprietary/native/runtime support claim. |
 | Repository setup | Public canonical GitHub repository; setup/provenance history preserved below. |
-| Not yet demonstrated | Private-module build, reusable contract-test surface, native seam demonstration, native preflight and all implementation/Go/worker/SQLite/engine/replay/parser/caller tests, real measurements, hosted Actions and clean-install checks NOT_RUN. No company tool, training-effect or scientific advantage claim. |
+| Not yet demonstrated | Native search/export and full replay/semantic/resource qualification, private-module build, reusable contract-test surface, native seam demonstration, all implementation/Go/worker/SQLite/engine/replay/parser/caller tests, hosted Actions and clean-install checks NOT_RUN. Only the limited upstream Icarus T2 smoke/direct-stage measurements are observed. No company tool, training-effect or scientific advantage claim. |
 | Canonical project home | [bradpierce-ai-eda/rtl-counterexample-filter](https://github.com/bradpierce-ai-eda/rtl-counterexample-filter). This file owns current progress and next-action state. |
-| Next permitted action | Receive actual Step D independent T2 fixed-vector Icarus compile/simulate receipt, timeout smoke and direct-stage timing observations; reconcile them, then prepare exact search tools. S0 IN_PROGRESS; S0-E1–E5 not passed. No implementation until S0 gate. |
+| Next permitted action | Receive actual Step E verified exact Yosys/ABC/cxxopts source and native build prerequisite receipt, then bind separate serial upstream compilation and install. S0 IN_PROGRESS; S0-E1–E5 not passed. No implementation until S0 gate. |
 | Stop boundary | No S1, executable project code/harness/automation, CI, rented VM, paid service or private/uninspected RTL. Native installation/probes require inventory, verified source/build identities, resource bounds and actual host access. |
 
-Revision 0.25 records actual Icarus installation and prepares the first independent native replay smoke probe; no change to the reviewed packaging choice. The accepted r0.21 D0 baseline, v1 schemas, 53 numbered exits and all additive PA obligations remain unchanged. The source-level SBY witness-path finding is not an empirical qualification or a selected native adapter; review affected decisions before implementation if the proposed probe forces a changed design.
+Revision 0.26 records actual T2 independent Icarus smoke/direct timings and selects the exact upstream Yosys same-day patch release after scoped source review. The accepted r0.21 D0 baseline, v1 schemas, 53 numbered exits and all additive PA obligations remain unchanged. The source-level SBY witness-path finding is not an empirical qualification or a selected native adapter; review affected decisions before implementation if the proposed probe forces a changed design.
 
 ## What completion should make possible
 
@@ -696,3 +696,8 @@ Go archive checksum and Go/Task version/build receipt received from the physical
 ### Revision 0.25: Icarus installation observed; first replay probe (2026-12-31)
 
 Actual Step C receipt: pinned bottle checksum OK, native arm64_tahoe bottle poured, executable ARM64 identities and Icarus/vvp 13.0 stable confirmed. [Step D](macos.md#step-d-tiny-independent-icarus-replay-probe-prepared-not-yet-executed) records the executable hashes and prepares the first bounded independent fixed-vector T2 original-source simulation. This is partial H1/H7 observation, not replay, resource or S0 qualification. All requirements, tests and numbered gates unchanged; no S1.
+
+
+### Revision 0.26: first native replay smoke passed; select Yosys patch release (2026-12-31)
+
+Observed T2 result matches both independent expected files. Exact fixture hashes, executable rechecks, timeout 124, raw direct stages and limited post-run process/disk observation recorded in [Step E](macos.md#step-e-pin-and-stage-yosysabc-sources-prepared-not-yet-executed). Selected Yosys v0.59.1 exact commit after review of same-day upstream bugfixes, unchanged ABC/cxxopts gitlinks and unchanged qualification gates. Source staging prepared, no build/search nor S0 pass. No S1.

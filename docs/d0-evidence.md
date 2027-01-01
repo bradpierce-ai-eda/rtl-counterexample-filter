@@ -96,3 +96,8 @@ The disposable authoring-host schema check on final candidate confirms Draft 202
 ## S0 packaging amendment (r0.24)
 
 The r0.21 source observations above remain historical. The initial Mac Icarus release is now bound to the exact separately installed official Homebrew v13_0 bottle with only the upstream Apple header-include backport, rather than locally building the original tag. See [Step C](macos.md#step-c-pinned-icarus-binary-installation-prepared-not-yet-executed) for source/formula/patch/bottle identities and [scoped review](review.md#revision-024-mac-icarus-build-selection). No evidence of native Icarus behavior yet. All H1–H7 and T1–T8 obligations and independent original replay unchanged.
+
+
+## S0 Yosys patch-release amendment and first replay observation (r0.26)
+
+The original v0.59 source observations above remain historical. Initial native Yosys selection changes to exact v0.59.1 commit 26b51148a80ea546481cf4f0516be97e4ba251cc after [scoped review](review.md#revision-026-yosys-patch-release-and-source-staging); ABC gitlink unchanged, SBY and EQY pins unchanged, no weakening of H1–H7/T1–T8 or contract tests. [Step E](macos.md#step-e-pin-and-stage-yosysabc-sources-prepared-not-yet-executed) contains the first actual T2 fixed-vector Icarus compile/replay and direct-stage observations, matching expected source identities and results, and prepares exact Yosys/ABC/cxxopts source staging. Neither native search nor complete native replay qualification has been demonstrated.

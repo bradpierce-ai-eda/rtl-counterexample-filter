@@ -899,3 +899,17 @@ Scoped source-level adversarial review, starting main 2161cc40be6e1a3fabb34fa530
 | Mac bottle becomes a universal assumption or prematurely passes S0. | Only initial Darwin ARM64 selected; other hosts independently qualified. Original Go/Task receipt is partial prerequisite evidence; EDA/native performance/two-worker/S0 gate still unpassed. |
 
 Affected source/tool selection reviewed; accepted correctness, schemas, ownership, interface and test scope unchanged. Source-level acceptance of this exact package, not acceptance of the installed binary. Documentation-only amendment; no implementation or project code.
+
+
+## Revision 0.26: Yosys patch release and source staging
+
+Scoped upstream source and packaging review starting main f57234995aa337a78e37a550c271952b315cf19f. The [upstream v0.59.1 release](https://github.com/YosysHQ/yosys/releases/tag/v0.59.1) documents same-day Pyosys and Liberty quoted-value memory-safety fixes. Tag resolves to 26b51148a80ea546481cf4f0516be97e4ba251cc. [Exact comparison](https://github.com/YosysHQ/yosys/compare/v0.59...v0.59.1) shows five commits and four changed files (CHANGELOG, Makefile version bookkeeping, Liberty parser, Pyosys generator), with no ABC/cxxopts gitlink or selected formal/synthesis frontend/export source changes. See [Step E](macos.md#step-e-pin-and-stage-yosysabc-sources-prepared-not-yet-executed) for identities, actual replay receipt, packaging alternatives and next commands.
+
+| Challenge | Disposition |
+| --- | --- |
+| Why knowingly install the unpatched earlier release? | Choose exact same-day upstream patch release rather than local source modification. Liberty and Pyosys outside initial selected path; no semantic or safety claim based only on that fact. |
+| Release tag or banner could mask different source or compiler behavior. | Resolve tag to full Git SHA; verify both exact submodule gitlinks, clean trees and later actual binary/build provenance. This Git Makefile version string is 0.59+0. Keep unchanged native search/export/replay tests. |
+| A current or historical prebuilt package could be quicker. | Current Homebrew is different; historical bottle has old dependency closure and nightly suite has unbound commits. Select verified shallow source with separate build output, one-time build cost disclosed. No floating substitution. |
+| A passing fixed-vector simulation proves native filter readiness. | Actual observed smoke only: two isolated original-language compilations, deterministic predetermined points, expected-file/sentinel match, one timeout status, limited direct timing/RSS and process snapshot. Full H/RP/EV checks, actual witness export, S0 exit and S1 still pending. |
+
+Affected tool-pin/build premise reviewed; contract, legal/required behavior, schema, interface, ownership, all numbered exits and test designs unchanged. Source-level selection acceptance only; no native Yosys build or behavior yet. No implementation.
