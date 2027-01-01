@@ -928,3 +928,18 @@ Scoped review of actual S0 evidence starting main `944b9a0c08f8d13562033ed771241
 | Change of engine can move validity policy into an adapter or change external contracts. | No. Mode-specific capability/profile below thin seam, no format/API or required test change. Existing exact required-bit, legal prefix, independently replayed original and publication contract including all deadlines remains authoritative. |
 
 No new project code, dependency patch, required tool, schema, supported original RTL semantics or S0–S6 gate; 61 requirements and 99 named test designs unchanged. Only native prerequisite/search-candidate selection and preflight evidence refined. S0 stays IN_PROGRESS; no S1. Authoring-only static command syntax check; no Step K execution yet.
+
+
+## Revision 0.33: sequential witness and remaining native checks
+
+Scoped review starting main `984facd5f4a3b199bc7465152fc76d4f1a29ec43`; [native Step K evidence and Step L preparation](macos.md#step-l-remaining-native-feasibility-and-prerequisite-checks-prepared-not-yet-executed). Pinned ABC bmc3 works on the inspected sequential network, with actual FAIL rc=2, AIG witness, map, converted Yosys witness and trace VCD. Independently observed original q values and zero controls agree with the mapped two-edge prefix. No general support claim.
+
+| Challenge | Disposition |
+| --- | --- |
+| ABC's initial internal q bits are enough to make a mismatch. | Do not force them. The actual reset edge independently sets both originals' q=0; the next legal input d=1 establishes q=1 versus 0. Initial internal values are not stimuli. |
+| Three formal frames mean three replay edges; all raw clk values are zero. | Named posedge metadata and phase state determine the two transition inputs and third observation. Replay the full two-edge prefix on the independently specified actual clock/sampling schedule, not raw clk levels or an extra edge. |
+| The observed independent original Icarus run proves an automatic sequential adapter. | Only the exact matching expected prefix was run independently, before the raw result. Generic independently prepared sequential composition, full-width decoding, binding, legality, eligibility and actual replay/publication gates remain S3. |
+| The limited direct timings demonstrate the filter's advantage. | They establish only toy-stage headroom; Step L adds a pre-bound narrow T2 fixed-stimulus differential baseline at four budgets and more semantic probes. Comparator unavailable pending separately qualified EQY; no proof credit, relative speed or training efficacy claim. |
+| S0 is complete because both search candidates launch and find something. | Remaining source/context/mapping checks, prerequisites and FP-04 evidence/manifest review must be bound to the exits; no S1 yet. Step L is upstream-only, no project Go, tests or harness. Optional original compile reuse stays deferred. |
+
+All 61 requirements, 99 named designs and 53 numbered exits retained; no new runtime dependency or product-design change. The new shell block is authoring-only until physical-host output arrives.

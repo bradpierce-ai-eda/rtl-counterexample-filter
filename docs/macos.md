@@ -1123,6 +1123,297 @@ EOF
 
 Send the complete result or last relevant error. Static Bash syntax checked on authoring host only; not executed here.
 
+### Step L: remaining native feasibility and prerequisite checks (prepared, not yet executed)
+
+**Actual Step K observation (2026-12-31): sequential raw witness export and independently observed matching legal prefix.** All six installed executable checksums passed. Inspected original T4 reference/candidate and trusted observer SHA-256 respectively `bbb64da2baef52a0cc9e3b86679630c32842a34bc5cb8eaf2b80a6895bfd4b61`, `04a7500c2bdba559ef7330215adda8b165dd1b41100702e113b81468e46c49d4`, `25ffb4fa01656552b991cb0dbf9e7a639313372ac604d7c34ebc0250d9b13ea6`. Separate compile/run of each original, both fixed-prefix observations and all-zero controls matched exactly: reset edge q=0 on both; second edge (rst=0,d=1) reference q=1, candidate q=0; all-zero d control q=0 both. Compile times 0.02/0.00 s at displayed precision, simulations 0.00 s, maximum direct RSS 4,980,736 bytes, zero reported swaps.
+
+The standalone sequential miter and SBY config hashes were `4e16e0df71b9e63d26edb6c2cfe013e7ed70eb2c6f605d47f8e6388805b6b1a8` and `c4cfe1955d773024dae11548cee9dfb6b797a577a4dabcc322c9ee4f59558505`. SBY invoked ABC bmc3 depth 4; ABC reported output 0 asserted in frame 2, returned 0; SBY FAIL rc=2 and status file `FAIL 2 0`. Converter produced three formal time steps, Yosys trace simulation reported the expected assertion failure, no SMT solver was invoked. Observed hashes:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| trace.aiw | `101dd2ba83d118ff63fb866e42445aa48952d1fec99471cd11c5c7341fb1fb41` |
+| design_aiger.ywa | `f640271ad94e523c6ecc3ed48696643c28cf1bc2946f1b5a3583a929194e3e92` |
+| trace.yw | `f1b26f1cb7548654732999c0c5556fd8fcc3234d1000bb55ab5280b36831bf99` |
+| trace.vcd | `80e9b90e8ed75f514e34a1547451568d60ef5079fe00d0cd44e35511626e3cca` |
+
+Independent inspection of the converter's named input mapping, posedge clock declaration, phase monitor and VCD:
+
+| Formal frame | rst | d | Observed meaning |
+| --- | --- | --- | --- |
+| 0 | 1 | 0 | Input for first reset edge; init-only values in raw trace NOT forced into original DUT |
+| 1 | 0 | 1 | Input for second data edge; original q differs at the post-edge sample |
+| 2 | 0 | 0 | Formal observation of mismatch from the preceding edge, NOT a third original replay edge |
+
+The independently predeclared and already executed Icarus prefix agrees exactly with the two input steps in the actual exported trace; independent expected and actual original q values establish this toy discrepancy after reset regardless of arbitrary pre-reset q. VCD shows phase 2, gold_q=1, gate_q=0 and mismatch=1 at its formal observation; raw clk value does not encode physical replay clock transitions, which come from explicit clock/schedule metadata. No generic decoder, separate-original sequential composition, state forcing, automatic replay binding, core verdict or full semantic qualification. SBY 0.23 s direct elapsed, 23,953,408 bytes maximum RSS, 19,218,720 bytes footprint, 0 swaps, whole disposable probe 300 KiB; process snapshot check completed with no matches. Direct command accounting is not an aggregate resource guarantee. No tool change; sequential candidate retains successful tiny upstream evidence, unlike combinational ABC bmc3. See [scoped evidence review](review.md#revision-033-sequential-witness-and-remaining-native-checks).
+
+**Next:** combine remaining tiny supported and unsupported-scope probes in one fresh Terminal block: T1 raw easy SAT proposal, T5 range/sign/bit significance readback (expected y=10 at 1001 and y=01 at 0010 in each declared variant; inspect RTLIL attributes rather than assume source numbering), T6 hidden-X observation (explicit a transition triggers the predeclared uninitialized-control pattern), T7 race with two process-declaration orders (unsupported even if observed outputs coincide), T8 separate same-name include contexts, fixed T2 differential baseline at four total invocation budgets including both original compilations. No claim that this limited T2 baseline covers all variants or is an all-budget accepted-confirmation comparison. Existing T2/T4 actual direct-stage timing remains the preliminary headroom evidence; optional EQY comparator not installed in the selected environment, so no comparative LEC claim; optional ABC help-only check does not qualify a profile; retain fresh independent original compilation (RC-13 deferred). Finally check native Go/cgo/compiler/Task and download metadata for the exact three selected library pins and their graph in a disposable metadata-only module via official Go proxy/checksum DB. No Go package build, executable project files or integration; final effective project build list, actual package/cgo/SQLite/schema API tests belong to S1. Download cache is user-local; no shell profile edits, sudo or additional EDA installations. Each tiny native stage is serial and externally bounded; baseline caps apply to both compilations/simulations together, with separately bounded cleanup grace. An unexpected result stops the block and must be reviewed. Step L static shell checks are authoring-only; not executed yet.
+
+#### Step L terminal commands
+
+**Copy only this entire shell block.** It is self-contained in a fresh Terminal; all results are retained in a new temporary directory. Send the complete output or last relevant error. If an unexpected status stops the block, don't rerun blindly.
+
+```sh
+(
+  set -e
+  set -o pipefail
+  test "$(uname -m)" = arm64
+  root="$HOME/.local/rtl-counterexample-filter"
+  prefix="$root/eda/yosys-0.59.1"
+  venv="$root/venvs/sby-0.59"
+  icarus=/opt/homebrew/opt/icarus-verilog/bin
+  limiter=/opt/homebrew/bin/gtimeout
+  unset PYTHONPATH PYTHONHOME VIRTUAL_ENV
+  export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
+  export PATH="$venv/bin:$prefix/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+  printf '%s  %s\n' \
+    2e643a79eea3292dd0a432ca5af97ddc7ffb6e4e72985bba71ccbf8607f8e6f4 "$prefix/bin/yosys" \
+    b6f773cf04587df9ccf7862e551463ed552e21885a844810f69f663b4f8b14b8 "$prefix/bin/yosys-abc" \
+    7ae2a7eb64ff9e0cd0fd18640e79c6e1de50b5c78343284eb23f9adec433b229 "$prefix/bin/yosys-witness" \
+    b958c8c8ce668e233ded55035c4a1b6e9f004ae0aca154db9d334eeac5fa6547 "$prefix/bin/sby" \
+    9ef7463c91ae7045fe1a1f93e9a9a57c37bde96b9501ed962e4acad5a923011a "$icarus/iverilog" \
+    b5887b691e5ddacedeb05719e07803b853a8ed98328f540f066179021ec20e6d "$icarus/vvp" \
+    | /usr/bin/shasum -a 256 -c -
+  "$venv/bin/python3" -I -B -c 'import importlib.metadata as m; assert m.version("click") == "8.1.8"'
+  check_remaining() {
+    remaining="$(ps -axo pid,ppid,pgid,comm,args | /usr/bin/awk -v root="$root" '$4 !~ /(^|\/)(awk|ps)$/ && ($4 ~ /(^|\/)(yosys|yosys-abc|sby|yosys-witness|iverilog|ivl|ivlpp|vvp|gtimeout)$/ || (index($0, root) && $0 ~ /\/(sby|yosys-witness|yosys-abc|yosys)( |$)/)) {print}')"
+    if [ -n "$remaining" ]; then
+      printf 'Remaining matching processes; stop and inspect:\n%s\n' "$remaining"
+      return 1
+    fi
+  }
+  check_remaining
+  probe="$(mktemp -d "${TMPDIR:-/tmp}/rtlcf-s0-final.XXXXXX")"
+  cd "$probe"
+  printf 'Probe files retained at %s\n' "$probe"
+  run_stage() {
+    label="$1"
+    shift
+    printf '\n== %s ==\n' "$label"
+    if "$limiter" --kill-after=2s 28s /usr/bin/time -l "$@" > "$label.out" 2> "$label.time"; then
+      grep -E '(^[[:space:]]*[0-9.]+ real|maximum resident set size|peak memory footprint|[[:space:]]swaps$)' "$label.time"
+    else
+      rc=$?
+      tail -n 50 "$label.out" "$label.time"
+      return "$rc"
+    fi
+    check_remaining
+  }
+  printf '\n== T1 easy mismatch, separate preparation ==\n'
+  mkdir t1
+  (
+    cd t1
+    printf '%s\n' 'module dut(input [3:0] a, output y); assign y=a[0]; endmodule' > ref.sv
+    printf '%s\n' 'module dut(input [3:0] a, output y); assign y=~a[0]; endmodule' > cand.sv
+    run_stage prepare-ref "$prefix/bin/yosys" -p 'read_verilog -sv ref.sv; hierarchy -check -top dut; proc; flatten; opt_clean; write_rtlil ref.il'
+    run_stage prepare-cand "$prefix/bin/yosys" -p 'read_verilog -sv cand.sv; hierarchy -check -top dut; proc; flatten; opt_clean; write_rtlil cand.il'
+    run_stage easy-search "$prefix/bin/yosys" -p 'read_rtlil ref.il; rename dut gold; read_rtlil cand.il; rename dut gate; miter -equiv -make_outputs -flatten gold gate compare; hierarchy -check -top compare; opt_clean; sat -timeout 25 -set trigger 1 -show in_a -show gold_y -show gate_y -show trigger -dump_json easy.json'
+    grep -qF 'SAT solving finished - model found:' easy-search.out
+    cat easy.json
+    /usr/bin/shasum -a 256 ref.sv cand.sv ref.il cand.il easy.json
+  )
+
+  printf '\n== T5 ascending/descending signed range and mapping ==\n'
+  mkdir t5
+  (
+    cd t5
+    printf '%s\n' 'module dut(input signed [0:3] a, output [1:0] y); assign y={a[3],a[2]}; endmodule' > ascending.sv
+    printf '%s\n' 'module dut(input signed [3:0] a, output [1:0] y); assign y={a[0],a[1]}; endmodule' > descending.sv
+    for variant in ascending descending; do
+      run_stage "$variant-prepare" "$prefix/bin/yosys" -p "read_verilog -sv $variant.sv; hierarchy -check -top dut; proc; flatten; opt_clean; write_rtlil $variant.il"
+      run_stage "$variant-load" "$prefix/bin/yosys" -p "read_rtlil $variant.il; dump dut; sat -set a 4'b1001 -show a -show y; sat -set a 4'b0010 -show a -show y"
+      cat "$variant.il"
+      grep -A 7 'SAT solving finished - model found:' "$variant-load.out"
+    done
+    /usr/bin/shasum -a 256 ascending.sv descending.sv ascending.il descending.il
+  )
+
+  printf '\n== T6 hidden-X observation (not eligible) ==\n'
+  mkdir t6
+  (
+    cd t6
+    cat > hidden.sv <<'EOF'
+module dut(input a, output reg y);
+  reg q;
+  always @* begin
+    if (!a) y=0;
+    else if(q) y=1;
+    else if(!q) y=1;
+    else y=0;
+  end
+endmodule
+module trusted_tb;
+  reg a; wire y;
+  dut u(a,y);
+  initial begin
+    a=0; #2; a=1; #2;
+    $display("a=%b hidden_q=%b y=%b",a,u.q,y);
+    $display("DONE");
+  end
+endmodule
+EOF
+    run_stage compile "$icarus/iverilog" -g2012 -s trusted_tb -o sim.vvp hidden.sv
+    run_stage simulate "$icarus/vvp" sim.vvp
+    cat simulate.out
+    printf '%s\n' 'a=1 hidden_q=x y=0' DONE > expected.txt
+    cmp expected.txt simulate.out
+    /usr/bin/shasum -a 256 hidden.sv
+  )
+
+  printf '\n== T7 same-edge race, both declaration orders (unsupported) ==\n'
+  mkdir t7
+  (
+    cd t7
+    for variant in writer-first reader-first; do
+      printf '%s\n' 'module dut(input clk,d, output reg y); reg q=0;' > "$variant.sv"
+      if [ "$variant" = writer-first ]; then
+        printf '%s\n' 'always @(posedge clk) q=d;' 'always @(posedge clk) y=q;' >> "$variant.sv"
+      else
+        printf '%s\n' 'always @(posedge clk) y=q;' 'always @(posedge clk) q=d;' >> "$variant.sv"
+      fi
+      printf '%s\n' 'endmodule' >> "$variant.sv"
+    done
+    cat > trusted_tb.sv <<'EOF'
+module trusted_tb;
+  reg clk,d; wire y;
+  dut u(clk,d,y);
+  initial begin
+    clk=0; d=1; #2; clk=1; #2;
+    $display("d=%b q=%b y=%b",d,u.q,y);
+    $display("DONE");
+  end
+endmodule
+EOF
+    for variant in writer-first reader-first; do
+      run_stage "$variant-compile" "$icarus/iverilog" -g2012 -s trusted_tb -o "$variant.vvp" "$variant.sv" trusted_tb.sv
+      run_stage "$variant-simulate" "$icarus/vvp" "$variant.vvp"
+      cat "$variant-simulate.out"
+      grep -qx DONE "$variant-simulate.out"
+    done
+    /usr/bin/shasum -a 256 writer-first.sv reader-first.sv trusted_tb.sv
+  )
+
+  printf '\n== T8 same-name original contexts, separate include directories ==\n'
+  mkdir -p t8/reference/inc t8/candidate/inc
+  (
+    cd t8
+    for side in reference candidate; do
+      printf '%s\n' '`include "defs.vh"' 'module dut(input [3:0] a, output y); assign y=(&a) & `VAL; endmodule' > "$side/dut.sv"
+    done
+    printf '%s\n' "\`define VAL 1'b1" > reference/inc/defs.vh
+    printf '%s\n' "\`define VAL 1'b0" > candidate/inc/defs.vh
+    cat > trusted_tb.sv <<'EOF'
+module trusted_tb;
+  reg [3:0] a; wire y;
+  dut u(a,y);
+  initial begin
+    a=15; #2; $display("a=%b y=%b",a,y);
+    $display("DONE");
+  end
+endmodule
+EOF
+    for side in reference candidate; do
+      (
+        cd "$side"
+        run_stage compile "$icarus/iverilog" -g2012 -I inc -s trusted_tb -o sim.vvp dut.sv ../trusted_tb.sv
+        run_stage simulate "$icarus/vvp" sim.vvp
+        cat simulate.out
+        if [ "$side" = reference ]; then expected=1; else expected=0; fi
+        printf '%s\n' "a=1111 y=$expected" DONE > expected.txt
+        cmp expected.txt simulate.out
+      )
+    done
+    /usr/bin/shasum -a 256 reference/dut.sv candidate/dut.sv reference/inc/defs.vh candidate/inc/defs.vh trusted_tb.sv
+  )
+
+  printf '\n== T2 direct differential simulation baseline, four whole-invocation budgets ==\n'
+  mkdir -p t2/reference t2/candidate
+  (
+    cd t2
+    printf '%s\n' 'module dut(input [3:0] a, output y); assign y=&a; endmodule' > reference/dut.sv
+    printf '%s\n' "module dut(input [3:0] a, output y); assign y=1'b0; endmodule" > candidate/dut.sv
+    cat > trusted_tb.sv <<'EOF'
+module trusted_tb;
+  reg [3:0] a; wire y;
+  dut u(a,y);
+  initial begin
+    a=0; #2; $display("a=%0d y=%b",a,y);
+    a=1; #2; $display("a=%0d y=%b",a,y);
+    a=7; #2; $display("a=%0d y=%b",a,y);
+    a=14; #2; $display("a=%0d y=%b",a,y);
+    $display("DONE");
+  end
+endmodule
+EOF
+    printf '%s\n' 'a=0 y=0' 'a=1 y=0' 'a=7 y=0' 'a=14 y=0' DONE > expected.txt
+    for budget in 0.25 1 5 30; do
+      mkdir "budget-$budget"
+      (
+        cd "budget-$budget"
+        rc=0
+        "$limiter" --kill-after=2s "${budget}s" /usr/bin/time -l /bin/sh -c '
+          set -e
+          for side in reference candidate; do
+            "$1" -g2012 -s trusted_tb -o "$side.vvp" "../$side/dut.sv" ../trusted_tb.sv
+            "$2" "$side.vvp" > "$side.out"
+            cmp ../expected.txt "$side.out"
+          done
+          cmp reference.out candidate.out
+        ' probe "$icarus/iverilog" "$icarus/vvp" > baseline.out 2> baseline.time || rc=$?
+        printf 'Budget %ss: external status %s\n' "$budget" "$rc"
+        grep -E '(^[[:space:]]*[0-9.]+ real|maximum resident set size|peak memory footprint|[[:space:]]swaps$)' baseline.time || true
+        if [ "$rc" -eq 0 ]; then cat reference.out candidate.out; elif [ "$rc" -ne 124 ]; then cat baseline.out baseline.time; exit "$rc"; fi
+        check_remaining
+      )
+    done
+    /usr/bin/shasum -a 256 reference/dut.sv candidate/dut.sv trusted_tb.sv
+  )
+
+  printf '\n== Native Go prerequisite and exact module-graph metadata ==\n'
+  go_dir="$root/go1.27.5"
+  export PATH="$go_dir/bin:$root/bin:/opt/homebrew/opt/bison/bin:/opt/homebrew/opt/flex/bin:$PATH"
+  export GOTOOLCHAIN=local GOENV=off GOWORK=off GOFLAGS=
+  export GOPATH="$root/gopath" GOCACHE="$root/gocache" GOMODCACHE="$root/gopath/pkg/mod" GOBIN="$root/bin"
+  export GOMAXPROCS=2 CGO_ENABLED=1 GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
+  unset GOPRIVATE GONOPROXY GONOSUMDB GOOS GOARCH CC CXX CGO_CFLAGS CGO_CPPFLAGS CGO_CXXFLAGS CGO_LDFLAGS
+  "$go_dir/bin/go" version
+  "$go_dir/bin/go" env GOOS GOARCH CGO_ENABLED CC CXX GOTOOLCHAIN
+  "$root/bin/task" --version
+  test "$("$go_dir/bin/go" env GOOS)" = darwin
+  test "$("$go_dir/bin/go" env GOARCH)" = arm64
+  test "$("$go_dir/bin/go" env CGO_ENABLED)" = 1
+  printf '%s\n' '#include <stdint.h>' '#include <pthread.h>' 'int main(void) { return 0; }' | /usr/bin/clang -x c -fsyntax-only -
+  mkdir go-metadata
+  (
+    cd go-metadata
+    cat > go.mod <<'EOF'
+module example.invalid/rtlcf-s0-metadata
+
+go 1.27.5
+
+require (
+    github.com/mattn/go-sqlite3 v1.14.32
+    github.com/santhosh-tekuri/jsonschema/v6 v6.0.2
+    github.com/gowebpki/jcs v1.0.1
+)
+EOF
+    run_stage download "$go_dir/bin/go" mod download all
+    run_stage graph "$go_dir/bin/go" list -m -f '{{.Path}} {{.Version}} {{.GoVersion}}' all
+    cat graph.out go.mod go.sum
+  )
+  printf '\n== Optional experiment availability, no install ==\n'
+  rc=0
+  "$limiter" --kill-after=2s 5s "$prefix/bin/yosys-abc" -c '&sim4 -h' > abc-sim4.out 2>&1 || rc=$?
+  printf 'Optional ABC &sim4 help status %s\n' "$rc"
+  cat abc-sim4.out
+  if command -v eqy; then printf 'EQY discovered; not run or assumed pinned.\n'; else printf 'EQY comparator absent; no comparative LEC claim.\n'; fi
+  check_remaining
+  printf '\n== Final disk and probe size ==\n'
+  df -h /System/Volumes/Data
+  du -sk .
+  printf 'Probe files retained at %s\n' "$probe"
+)
+```
+
 ### Source checks completed before host access
 
 The release identities below are the accepted D0 pins, not the newest package-manager versions. On 2026-12-31 the official [Go downloads table](https://go.dev/dl/) listed go1.27.5 as the stable featured version; its Darwin ARM64 archive is `go1.27.5.darwin-arm64.tar.gz`, SHA-256 `fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0`. Recheck availability/security and the published exact checksum before fetching. An isolated user-local archive install avoids overwriting an existing Go installation or requiring sudo. Record actual checksum, executable architecture and effective version; a checksum copied from the release page is not a download verification.
@@ -1181,9 +1472,9 @@ The existing [H1–H7 and T1–T8](d0-evidence.md#bounded-s0-probes-not-executed
 | --- | --- |
 | 1 | H1/H7 native toolchain and support libraries; record native architectures, exact hashes, Go/compiler/cgo settings, SBY/ABC/witness paths, source/ABI/configuration and pinned dependency closure. |
 | 2 | H2 T2 original reference is `module dut(input [3:0] a, output y); assign y=&a; endmodule`. Prepare with the approved hierarchy/proc/flatten/opt_clean recipe and read back RTLIL. Fresh and loaded evaluation yields y=1 at 15, y=0 at 14; check T5 bit/range/sign separately. |
-| 3 | H3 T2 SAT without assertion and SBY with assertion above; expected a=15. Easy T1 and identical T3 controls; T3 bounded no witness is not a proof. In T4 sequential case independently bind reset/full-prefix and pre/post-edge sampling per D0 oracle before treating an export as usable. |
+| 3 | H3 T2 direct SAT with composed miter, actual a=15; combinational SBY/ABC bmc3 unsupported. T3 identical control observed no model (not proof). T4 sequential raw trace binds to actual independently observed reset/data prefix; easy T1 and further mapping checks staged in Step L. |
 | 4 | H4 isolated original Icarus compile/run: same-named `dut` modules in separate roots with trusted identical observer, separate macro/include paths. T2 testbench 0/1/7/14 misses; a=15 actually distinguishes. T8 context differences, T6 hidden X and T7 race demonstrate scope/refusal reasons, not supported counterexamples. |
 | 5 | H5 time actual direct stages, comparison and baseline under matched budgets on the fixed varied set; record raw versus independently replayed witness, time/memory unknowns, absent comparators and missing future Go/IPC/store costs. H6 optional independent compiled-reference reuse only if justified; otherwise fresh compile. |
 | 6 | Decide FP-04 continue/review/stop from observed support and cost reserve, record exact verified pins in `tools/versions.lock` and sanitized bounded receipts under `benchmarks/results/<run-id>/`. Do not write a lock file with intended-only/unverified effective versions or claim all 8 GB/two-worker tests ran. |
 
-The initial host inventory, native installations, T2 independent fixed-vector observations, direct Yosys checkpoint/SAT, actual separate-original composition/reuse and independent actual-witness replay, and successful isolated Click/SBY installation are recorded (Steps B–K). ABC bmc3 rejected the combinational network; direct Yosys SAT remains the separate combinational candidate. Step K prepares the sequential T4 independent expected-prefix observations and ABC witness-export probe. No project CLI, successful SBY witness export, or full native resource/semantic qualification yet. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
+The initial host inventory, native installations, T2 independent fixed-vector observations, direct Yosys checkpoint/SAT, actual separate-original composition/reuse and independent actual-witness replay, and successful isolated Click/SBY installation are recorded (Steps B–K). ABC bmc3 rejected the combinational network; direct Yosys SAT remains the separate combinational candidate. Step K observed the sequential T4 independently matched prefix and raw SBY/ABC witness export; Step L prepares the remaining native checks. No project CLI, generic witness mapping or full native resource/semantic qualification yet. No change to the approved 61 requirements, 99 named test designs or S0–S6 acceptance checks.
