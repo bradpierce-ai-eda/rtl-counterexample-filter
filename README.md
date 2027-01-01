@@ -2,7 +2,7 @@
 
 A Go tool under development for finding concrete differences between reference and candidate RTL under a short resource budget.
 
-**Status:** Design and original native upstream feasibility (D0/S0) complete at their scoped acceptance; a separate preimplementation ABC `&sim4` candidate has passed a narrow [Linux rehearsal](benchmarks/results/s0-sim4-2026-12-31-linux/README.md); native Neo qualification is pending. Tiny original RTL probes have demonstrated direct combinational SAT and sequential bounded counterexample export, with independent Icarus observations. No runnable Go application or two-worker runtime qualification yet. See the [S0 receipt](benchmarks/results/s0-2026-12-31-neo/README.md) and [current plan](docs/plan.md).
+**Status:** Design and original native upstream feasibility (D0/S0) complete at their scoped acceptance; the separate preimplementation ABC `&sim4` candidate has passed its bounded [native Neo qualification](benchmarks/results/s0-sim4-2026-12-31-neo/README.md) following a [Linux rehearsal](benchmarks/results/s0-sim4-2026-12-31-linux/README.md). No automatic runtime backend selection. Tiny original RTL probes have demonstrated direct combinational SAT and sequential bounded counterexample export, with independent Icarus observations. No runnable Go application or two-worker runtime qualification yet. See the [S0 receipt](benchmarks/results/s0-2026-12-31-neo/README.md) and [current plan](docs/plan.md).
 
 It is an opportunistic bug filter. One legal input sequence that produces a required-output mismatch is enough. When the budget expires without a confirmed witness, the result is **no conclusion**.
 
@@ -35,7 +35,7 @@ Our [Apache-2.0 license](LICENSE) permits private and commercial adaptations sub
 - [Comparison and witness contract](docs/contract.md)
 - [Test and benchmark design](docs/testing.md)
 - [Mac setup and resource plan](docs/macos.md)
-- [S0 native feasibility receipt](benchmarks/results/s0-2026-12-31-neo/README.md) and [observed native toolchain lock](tools/versions.lock)
+- [S0 native feasibility receipt](benchmarks/results/s0-2026-12-31-neo/README.md), [native sim4 supplement](benchmarks/results/s0-sim4-2026-12-31-neo/README.md) and [observed native toolchain lock](tools/versions.lock)
 - [Tool choices, source evidence, and licenses](docs/toolchain.md)
 - [Architectural principles](docs/design-principles.md)
 - [SQLite storage design brief for D0](docs/storage.md)
