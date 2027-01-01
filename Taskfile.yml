@@ -1,0 +1,42 @@
+version: '3'
+
+tasks:
+  help:
+    desc: List development commands and current S1 limits
+    cmds:
+      - 'printf "%s\n" "make install-task  Verify/install pinned Task" "make test          Run existing component tests" "make test-portable Run portable component tests (S1 gate remains incomplete)" "make check         Vet/test/build (fails until command exists)" "make build         Compile the filter command" "make demo          Reserved for S2 (not authorized in S1)" "make clean         Remove owned build output"'
+  test:
+    desc: Run actual component tests (not overall S1 acceptance)
+    cmds:
+      - go test -count=1 -parallel=2 -p=1 ./...
+  test-portable:
+    desc: Run actual portable foundation checks and fail while required retained acceptance is incomplete
+    vars:
+      PACKAGES: ./docs ./adapterapi ./internal/core ./internal/wire ./internal/runner ./internal/store/sqlite ./internal/artifact/local
+    cmds:
+      - 'test -z "$(gofmt -l docs/schema.go adapterapi internal)"'
+      - go vet -p=1 {{.PACKAGES}}
+      - go test -count=1 -parallel=2 -p=1 {{.PACKAGES}}
+      - go test -race -count=1 -parallel=2 -p=1 {{.PACKAGES}}
+      - go build -p=1 {{.PACKAGES}}
+      - go mod verify
+      - 'printf "%s\n" "S1 portable gate incomplete: retained L3/L4 caller/adapter, independent private module and assembled acceptance not yet complete" >&2; exit 1'
+  check:
+    desc: Vet, test and build in order; failure cannot be ignored
+    cmds:
+      - 'test -z "$(gofmt -l docs/schema.go adapterapi internal)"'
+      - go vet -p=1 ./...
+      - task: test
+      - task: build
+  build:
+    desc: Build the actual CLI (no substitute diagnostic success stub)
+    cmds:
+      - go build -p=1 -o bin/rtlfilter ./cmd/rtlfilter
+  demo:
+    desc: Refuse the deferred S2 real RTL demo
+    cmds:
+      - 'printf "%s\n" "S2 demo not implemented or authorized" >&2; exit 1'
+  clean:
+    desc: Remove the owned command build output
+    cmds:
+      - rm -f bin/rtlfilter
