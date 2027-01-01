@@ -4,7 +4,7 @@ Status: D0 reviewed and accepted design, not implemented or runtime-qualified. [
 
 ## S1–S6 product and users
 
-The primary user is a hardware engineer or evaluator with a trusted original reference, trusted inspected candidate and known comparison obligations. The secondary user is a developer composing a bounded verification workflow or an RL evaluator (initially offline only). Neither needs a proof of equivalence: a legal, replayed mismatch against a required output can justify rejection under declared authority. No witness is not acceptance. No service, model, GUI, VM, network or training integration is required to run a released binary. A reference-specific rejection is permitted only under an exact-reference requirement; for a spec-based decision the caller needs independent authority that the observed bit/event is required by the spec. An incidental implementation choice is not such authority.
+The primary user is a hardware engineer or evaluator with a trusted original reference, trusted inspected candidate and known comparison obligations. The secondary user is a developer composing a bounded verification workflow or an RL evaluator (initially offline only). Neither needs a proof of equivalence: a legal, replayed mismatch against a required output can justify rejection under declared authority. No witness is not acceptance. No service, model, GUI, VM, network or training integration is required to run a released binary. The architectural objective for the default public release is a Python-free runtime, including sequential and combinational search, witness decoding, independent replay and diagnostics; optional development, private-adapter and comparative/oracle tools may declare separate dependencies. No implicit Python-based fallback. A failed feasibility premise requires an explicitly reviewed, user-approved exception or a blocked release claim, not weaker verification semantics. See R43/R58 and PY-01–04. A reference-specific rejection is permitted only under an exact-reference requirement; for a spec-based decision the caller needs independent authority that the observed bit/event is required by the spec. An incidental implementation choice is not such authority.
 
 ### R1. Scope and comparison eligibility
 
@@ -129,7 +129,7 @@ The identifiers below bind each existing plan requirement to the controlling des
 | R40 | Imported dependencies stay read-only and version-pinned | Architecture F,G, contribution rules / GP-10, pin/source checks |
 | R41 | Generated code comes from reviewed inputs | Architecture F, contribution rules / GP-02 conditional generation test |
 | R42 | Documentation, code, and tests remain synchronized | R5, plan synchronization, receipt / D0-E9 and each slice |
-| R43 | Go integration | Architecture A,F / S1 native compile/worker protocol |
+| R43 | Go integration and Python-free default runtime objective | Architecture A,C,F / PY-01–04; S1 native compile/worker protocol, S2/S3 actual Go decoding and direct tools, S6 clean runtime |
 | R44 | Make is the developer entry point; Task owns recipes | Architecture F,G / S1 Make shim/Task tests |
 | R45 | Bootstrap and forwarding are qualified, not assumed from a sketch | Architecture F,G, testing Make / S1/S6 clean workflow |
 | R46 | Go packages chosen deliberately and qualified where used | Architecture F / GP-01–10 |
@@ -144,7 +144,7 @@ The identifiers below bind each existing plan requirement to the controlling des
 | R55 | Reject only with a concrete legal mismatch | R1/R3, contract rejection / RP-01–07, AD-05/06, S2/S3 |
 | R56 | No proof obligation | R3, contract public outcomes / AD-03/06, EV-08 |
 | R57 | Contain crashes and timeouts | Architecture B,G / DL-06/07, AD-08, GP-04 |
-| R58 | Useful search choices | Architecture C,F, H3/H5 / S0/S4 EV-05/08 |
+| R58 | Useful search choices; direct sequential path qualified before implementation | Architecture C,F, D0 evidence H3/H5 / pre-S1 direct supplement PY-01/02, S0/S4 EV-05/08 |
 | R59 | Shareable public project | R4, README/LICENSE / S2 demo, S6 clean clone/provenance |
 | R60 | Continuity | Plan current block, architecture D,G / DB-05/10, S6 repo-only restart |
 | R61 | Independently maintained private adapters with reusable qualification and public documentation | R6, architecture H, PA-01–06 / S1–S4 and S6 |
