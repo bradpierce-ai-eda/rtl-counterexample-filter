@@ -36,13 +36,13 @@ func TestNativeFixtureChild(t *testing.T) {
 	}
 	// Touch a small explicit allocation; actual hierarchical charges need not
 	// equal the requested Go allocation.
-	allocation := 2 << 20
-	if os.Getenv("RTLFILTER_FIXTURE_MEMORY_HIGH") == "1" {
-		allocation = 12 << 20
-	}
-	b := make([]byte, allocation)
-	for i := 0; i < len(b); i += 4096 {
-		b[i] = 1
+	memoryNegative := os.Getenv("RTLFILTER_FIXTURE_MEMORY_HIGH") == "1"
+	var b []byte
+	if !memoryNegative {
+		b = make([]byte, 2<<20)
+		for i := 0; i < len(b); i += 4096 {
+			b[i] = 1
+		}
 	}
 	if e = os.WriteFile(ready+".tmp", []byte(path), 0600); e != nil {
 		t.Fatal(e)
@@ -52,6 +52,10 @@ func TestNativeFixtureChild(t *testing.T) {
 	}
 	fmt.Println("ready", path)
 	deadline := time.Now().Add(5 * time.Second)
+	if memoryNegative {
+		b = stagedPressure(t, ready, deadline)
+		defer syscall.Munmap(b)
+	}
 	for time.Now().Before(deadline) {
 		if _, e := os.Stat(ready + ".finish"); e == nil {
 			fmt.Println("finished", b[0])
@@ -61,6 +65,53 @@ func TestNativeFixtureChild(t *testing.T) {
 		time.Sleep(2 * time.Millisecond)
 	}
 	t.Fatal("fixture deadline, no completion gate")
+}
+
+func stagedPressure(t *testing.T, ready string, deadline time.Time) []byte {
+	t.Helper()
+	// Membership readiness precedes additional pressure. If the private high
+	// event occurs during startup, the parent never arms this stimulus.
+	for {
+		if !time.Now().Before(deadline) {
+			t.Fatal("fixture deadline, no pressure gate")
+		}
+		if _, e := os.Stat(ready + ".arm"); e == nil {
+			break
+		} else if !os.IsNotExist(e) {
+			t.Fatal(e)
+		}
+		time.Sleep(time.Millisecond)
+	}
+	// Demand-page at most the original allocation using the same ordinary
+	// or instrumented Go test executable. No additional baseline allocation.
+	b, e := syscall.Mmap(-1, 0, 12<<20, syscall.PROT_READ|syscall.PROT_WRITE, syscall.MAP_PRIVATE|syscall.MAP_ANONYMOUS)
+	if e != nil {
+		t.Fatal(e)
+	}
+	keep := false
+	defer func() {
+		if !keep {
+			syscall.Munmap(b)
+		}
+	}()
+	// Bound touch increments even when transparent huge pages are enabled.
+	// This is advice for this mapping, not a host configuration change.
+	if e = syscall.Madvise(b, syscall.MADV_NOHUGEPAGE); e != nil {
+		t.Fatal(e)
+	}
+	const chunk = 64 << 10
+	page := os.Getpagesize()
+	for offset := 0; offset < len(b); offset += chunk {
+		if !time.Now().Before(deadline) {
+			t.Fatal("fixture deadline during bounded pressure stimulus")
+		}
+		for i := offset; i < min(offset+chunk, len(b)); i += page {
+			b[i] = 1
+		}
+		time.Sleep(time.Millisecond)
+	}
+	keep = true
+	return b
 }
 
 // TestNativeDelegatedS1 is an explicitly armed OS qualification lane. A
@@ -202,9 +253,56 @@ func TestNativeDelegatedS1(t *testing.T) {
 		}
 		return obs
 	}
+	readyGroup := func(group []fixture) bool {
+		t.Helper()
+		all := true
+		for _, f := range group {
+			raw, e := os.ReadFile(f.ready)
+			if e != nil {
+				all = false
+				continue
+			}
+			if string(raw) != filepath.Join(d.rel, f.s.path) {
+				t.Fatal("fixture birth membership wrong")
+			}
+		}
+		return all
+	}
+	liveHealthy := func(obs Evidence) int {
+		leaves := 0
+		for _, sample := range obs.Scopes {
+			if len(sample.PIDs) == 1 && sample.Counters.Current > 0 && sample.Role != Slot && (!negative || sample.Path != victim.s.path) {
+				leaves++
+			}
+		}
+		return leaves
+	}
+	localExpected := func(obs Evidence) bool {
+		for _, sample := range obs.Scopes {
+			if expectedEvent(sample) {
+				return true
+			}
+		}
+		return false
+	}
 	time.Sleep(10 * time.Millisecond)
 	check()
 	for i, f := range fixtures {
+		if memoryNegative && i == len(fixtures)-1 {
+			// All eight healthy roles must be ready and demonstrably live in
+			// a fresh host-normal complete proof before the victim starts.
+			for {
+				check()
+				if readyGroup(fixtures[:i]) {
+					obs := check()
+					if !obs.NativeComplete || obs.Guard.Frozen || liveHealthy(obs) != i {
+						t.Fatal("memory fixture healthy overlap absent before victim birth")
+					}
+					break
+				}
+				time.Sleep(10 * time.Millisecond)
+			}
+		}
 		env := []string{"GOMAXPROCS=2", "RTLFILTER_FIXTURE_READY=" + f.ready, "RTLFILTER_FIXTURE_EXPECT=" + filepath.Join(d.rel, f.s.path)}
 		if i == len(fixtures)-1 && !negative {
 			env = append(env, "RTLFILTER_FIXTURE_RESIST=1")
@@ -217,42 +315,62 @@ func TestNativeDelegatedS1(t *testing.T) {
 		}
 		check()
 	}
+	stimulusArmed := false
 	for {
 		obs := check()
-		ready := true
-		for _, f := range fixtures {
-			if negative && f.s == victim.s {
-				continue
-			}
-			raw, e := os.ReadFile(f.ready)
-			if e != nil {
-				ready = false
-				continue
-			}
-			if string(raw) != filepath.Join(d.rel, f.s.path) {
-				t.Fatal("fixture birth membership wrong")
+		healthy := fixtures
+		if negative {
+			healthy = fixtures[:len(fixtures)-1]
+		}
+		ready := readyGroup(healthy)
+		event := localExpected(obs)
+		if memoryNegative && ready && !event && !stimulusArmed && readyGroup([]fixture{victim}) {
+			// The marker is not a proof. Obtain a fresh complete host-normal
+			// proof after it, and do not arm if it observed a high event.
+			obs = check()
+			event = localExpected(obs)
+			if !event {
+				victimLive := false
+				for _, sample := range obs.Scopes {
+					if sample.Path == victim.s.path && len(sample.PIDs) == 1 && sample.Counters.Current > 0 && sample.LocalHigh.Known && sample.LocalHigh.Current == sample.LocalHigh.Prior {
+						victimLive = true
+					}
+				}
+				if !obs.NativeComplete || !victimLive || obs.Guard.Frozen || liveHealthy(obs) != len(healthy) || !time.Now().Before(cutoff) {
+					t.Fatal("memory fixture pressure gate lacks fresh healthy overlap and victim proof")
+				}
+				if e = os.WriteFile(victim.ready+".arm", nil, 0600); e != nil {
+					t.Fatal(e)
+				}
+				if !time.Now().Before(cutoff) {
+					t.Fatal("pressure gate crossed original cutoff")
+				}
+				stimulusArmed = true
 			}
 		}
 		if negative {
-			event := false
-			for _, sample := range obs.Scopes {
-				event = event || expectedEvent(sample)
-			}
 			ready = ready && event
 		}
 		if ready {
-			leaves := 0
-			for _, sample := range obs.Scopes {
-				if len(sample.PIDs) == 1 && sample.Counters.Current > 0 && sample.Role != Slot && (!negative || sample.Path != victim.s.path) {
-					leaves++
-				}
-			}
+			leaves := liveHealthy(obs)
 			want := len(fixtures)
 			if negative {
 				want--
 			}
 			if leaves != want {
 				t.Fatalf("actual live overlap absent: %d/%d", leaves, want)
+			}
+			if memoryNegative {
+				found := false
+				for _, sample := range obs.Scopes {
+					if expectedEvent(sample) && sample.LocalHigh.Known && sample.LocalHigh.Current > sample.LocalHigh.Prior && obs.NativeComplete {
+						found = true
+						t.Logf("HOST_NORMAL_LOCAL_HIGH native_snapshot_complete=true source=memory.events.local baseline=scope_creation path=%q role=%s prior=%d current=%d fixture_stimulus_armed=%t", sample.Path, localHighRole(sample.Role), sample.LocalHigh.Prior, sample.LocalHigh.Current, stimulusArmed)
+					}
+				}
+				if !found {
+					t.Fatal("local high lacks complete same-snapshot counter evidence")
+				}
 			}
 			t.Logf("LIVE_OVERLAP=%d inclusive_cgroup_bytes=%d kernel_peak_bytes=%d pressure_available=%d", leaves, obs.Inclusive.Current, obs.Inclusive.Peak, obs.Pressure.AvailableBytes)
 			t.Logf("ACTUAL_LOWER_BUDGET=%d measured_self=%d measured_launcher=%d complete_samples=%d max_proof=%s", obs.BudgetBytes, obs.Outer.SelfBytes, obs.Outer.LauncherBytes, obs.Guard.CompleteSamples, obs.Guard.MaxProofElapsed)

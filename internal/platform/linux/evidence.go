@@ -183,19 +183,127 @@ func available(text string) (uint64, error) {
 	return out, nil
 }
 
+// PressureClause identifies a predicate of the existing host-visible screen.
+// It never denotes a private cgroup controller event or its cause.
+type PressureClause uint16
+
+const (
+	PressureMissingBaseline PressureClause = 1 << iota
+	PressureNonpositiveInterval
+	PressureStaleInterval
+	PressureSomeReset
+	PressureFullReset
+	PressureHeadroomOverflow
+	PressureAvailableHeadroom
+	PressureSomeAvg10
+	PressureFullAvg10
+	PressureSomeInterval
+	PressureFullInterval
+)
+
+const pressureBaselineClauses = PressureMissingBaseline | PressureNonpositiveInterval | PressureStaleInterval | PressureSomeReset | PressureFullReset
+
+func (c PressureClause) String() string {
+	var labels []string
+	for _, item := range []struct {
+		flag  PressureClause
+		label string
+	}{
+		{PressureMissingBaseline, "missing_baseline"},
+		{PressureNonpositiveInterval, "nonpositive_interval"},
+		{PressureStaleInterval, "stale_interval"},
+		{PressureSomeReset, "some_total_reset"},
+		{PressureFullReset, "full_total_reset"},
+		{PressureHeadroomOverflow, "headroom_overflow"},
+		{PressureAvailableHeadroom, "available_headroom"},
+		{PressureSomeAvg10, "some_avg10"},
+		{PressureFullAvg10, "full_avg10"},
+		{PressureSomeInterval, "some_interval"},
+		{PressureFullInterval, "full_interval"},
+	} {
+		if c&item.flag != 0 {
+			labels = append(labels, item.label)
+		}
+	}
+	return strings.Join(labels, ",")
+}
+
+// HostPressureError retains only the original operands, never a fresh or
+// adjusted PSI sample. A baseline rejection reports baseline clauses only;
+// an overflowing headroom requirement is not evaluated as a wrapped number.
+type HostPressureError struct {
+	Previous, Current Pressure
+	UnchargedBytes    uint64
+	Elapsed           time.Duration
+	Clauses           PressureClause
+}
+
+func (e *HostPressureError) Error() string {
+	p, prior := e.Current, e.Previous
+	prefix := "host memory pressure screen breached"
+	required, someDelta, fullDelta := "not_evaluated", "not_evaluated", "not_evaluated"
+	if e.Clauses&pressureBaselineClauses != 0 {
+		prefix = "incomplete, stale or reset host PSI baseline"
+	} else {
+		someDelta = strconv.FormatUint(p.Some.TotalUS-prior.Some.TotalUS, 10)
+		fullDelta = strconv.FormatUint(p.Full.TotalUS-prior.Full.TotalUS, 10)
+		if e.Clauses&PressureHeadroomOverflow != 0 {
+			required = "overflow"
+		} else {
+			required = strconv.FormatUint(e.UnchargedBytes+(1<<30), 10)
+		}
+	}
+	return fmt.Sprintf("%s (clauses=%s prior_present=%t elapsed_ns=%d elapsed_us=%d available_bytes=%d uncharged_bytes=%d required_available_bytes=%s some_total_prior_us=%d some_total_current_us=%d some_delta_us=%s full_total_prior_us=%d full_total_current_us=%d full_delta_us=%s some_avg10_prior=%g some_avg10_current=%g full_avg10_prior=%g full_avg10_current=%g)",
+		prefix, e.Clauses, !prior.At.IsZero(), int64(e.Elapsed), e.Elapsed.Microseconds(), p.AvailableBytes, e.UnchargedBytes, required,
+		prior.Some.TotalUS, p.Some.TotalUS, someDelta, prior.Full.TotalUS, p.Full.TotalUS, fullDelta,
+		prior.Some.Avg10, p.Some.Avg10, prior.Full.Avg10, p.Full.Avg10)
+}
+
 // Normal uses the reviewed initial host-visible Linux pressure screen; these
-// values are not physical-fit ratings or macOS pressure equivalents.
+// values are not physical-fit ratings or macOS pressure equivalents. Evaluate
+// every defined refusal clause for diagnostics without changing the original
+// baseline precedence, comparisons, overflow guard or elapsed arithmetic.
 func (p Pressure) Normal(previous Pressure, uncharged uint64) error {
 	elapsed := p.At.Sub(previous.At)
-	if previous.At.IsZero() || elapsed <= 0 || elapsed > MonitorInterval ||
-		p.Some.TotalUS < previous.Some.TotalUS || p.Full.TotalUS < previous.Full.TotalUS {
-		return fmt.Errorf("incomplete, stale or reset host PSI baseline")
+	var clauses PressureClause
+	if previous.At.IsZero() {
+		// There is no previous sample to describe as stale or reset.
+		return &HostPressureError{Previous: previous, Current: p, UnchargedBytes: uncharged, Elapsed: elapsed, Clauses: PressureMissingBaseline}
 	}
-	if uncharged > math.MaxUint64-(1<<30) || p.AvailableBytes < uncharged+(1<<30) ||
-		p.Some.Avg10 > 1 || p.Full.Avg10 > .1 ||
-		float64(p.Some.TotalUS-previous.Some.TotalUS) > .05*float64(elapsed.Microseconds()) ||
-		float64(p.Full.TotalUS-previous.Full.TotalUS) > .01*float64(elapsed.Microseconds()) {
-		return fmt.Errorf("host memory pressure screen breached")
+	if elapsed <= 0 {
+		clauses |= PressureNonpositiveInterval
+	}
+	if elapsed > MonitorInterval {
+		clauses |= PressureStaleInterval
+	}
+	if p.Some.TotalUS < previous.Some.TotalUS {
+		clauses |= PressureSomeReset
+	}
+	if p.Full.TotalUS < previous.Full.TotalUS {
+		clauses |= PressureFullReset
+	}
+	if clauses != 0 {
+		return &HostPressureError{Previous: previous, Current: p, UnchargedBytes: uncharged, Elapsed: elapsed, Clauses: clauses}
+	}
+	if uncharged > math.MaxUint64-(1<<30) {
+		clauses |= PressureHeadroomOverflow
+	} else if p.AvailableBytes < uncharged+(1<<30) {
+		clauses |= PressureAvailableHeadroom
+	}
+	if p.Some.Avg10 > 1 {
+		clauses |= PressureSomeAvg10
+	}
+	if p.Full.Avg10 > .1 {
+		clauses |= PressureFullAvg10
+	}
+	if float64(p.Some.TotalUS-previous.Some.TotalUS) > .05*float64(elapsed.Microseconds()) {
+		clauses |= PressureSomeInterval
+	}
+	if float64(p.Full.TotalUS-previous.Full.TotalUS) > .01*float64(elapsed.Microseconds()) {
+		clauses |= PressureFullInterval
+	}
+	if clauses != 0 {
+		return &HostPressureError{Previous: previous, Current: p, UnchargedBytes: uncharged, Elapsed: elapsed, Clauses: clauses}
 	}
 	return nil
 }

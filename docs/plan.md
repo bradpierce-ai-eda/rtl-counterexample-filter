@@ -858,3 +858,7 @@ The maintainer authorized the first three actions in the P2 report; see [Q plan]
 ### R Linux observation correction (authorized)
 
 Exact Q physical Mac scoped actual pressure PASS, native Linux first ordinary two-owner scope creation failed closed on 5ms; exact provider absent independently confirmed. [R plan](s1-r-linux-observation.md) reduces repeated native source access overhead using conventional cgroup management, not proof-policy relaxation. No worker connection.
+
+### S Linux private versus host pressure correction (authorized)
+
+R native ordinary two/four positives and four-PID negative passed; four-memory stopped on aggregate host veto, native race NOT_RUN. [S plan](s1-s-pressure.md) preserves the veto and every existing limit, captures exact host predicate and separate native private-controller event evidence, stages the bounded memory fixture, and requires independent deterministic and actual native qualification. No worker connection, assembly, acceptance, merge or S2.

@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/bradpierce-ai-eda/rtl-counterexample-filter/internal/resourceguard"
@@ -164,6 +165,101 @@ func (d *Domain) budget(commits map[string]uint64) (uint64, error) {
 	return fixtureBudget(d.profile.ID, d.domainPeak, d.outerPeak, d.profile.HeadroomBytes, commits)
 }
 
+// hostPressureDiagnostic is receipt-only context: the native local high
+// counter reports throttling/reclaim since scope creation, not host PSI, and
+// does not override a host refusal. Formatting is deferred until failAt has
+// latched its original clock. It reads only the already-captured snapshot.
+type hostPressureDiagnostic struct {
+	cause                 error
+	unavailable, complete bool
+	expected, sampleCount int
+	samples               []localHighSample
+	once                  sync.Once
+	message               string
+}
+
+type localHighSample struct {
+	path string
+	role Role
+	high LocalHighEvidence
+}
+
+func newHostPressureDiagnostic(cause error, out Evidence, expected int, unavailable bool) *hostPressureDiagnostic {
+	e := &hostPressureDiagnostic{cause: cause, complete: out.NativeComplete, unavailable: unavailable, expected: expected, sampleCount: len(out.Scopes)}
+	if out.NativeComplete && expected > 0 && expected <= MaxScopes && len(out.Scopes) == expected {
+		// Failure-only independent scalar copy: the retained fault must not
+		// alias the exported observation slice or its nested mutable maps.
+		e.samples = make([]localHighSample, 0, expected)
+		for _, sample := range out.Scopes {
+			e.samples = append(e.samples, localHighSample{path: sample.Path, role: sample.Role, high: sample.LocalHigh})
+		}
+	}
+	return e
+}
+
+func localHighRole(role Role) string {
+	switch role {
+	case 0:
+		return "work"
+	case Coordinator:
+		return "coordinator"
+	case Slot:
+		return "slot"
+	case Worker:
+		return "worker"
+	case Tool:
+		return "tool"
+	default:
+		return "unknown"
+	}
+}
+
+func (e *hostPressureDiagnostic) Unwrap() error { return e.cause }
+
+func (e *hostPressureDiagnostic) Error() string {
+	// The first formatting occurs after the original fault clock is
+	// latched. Preserve that receipt even if a caller subsequently alters
+	// the exported typed cause obtained through errors.As.
+	e.once.Do(func() { e.message = e.format() })
+	return e.message
+}
+
+func (e *hostPressureDiagnostic) format() string {
+	var b strings.Builder
+	if e.unavailable {
+		b.WriteString("host memory pressure unavailable: ")
+	}
+	fmt.Fprintf(&b, "%v (native_snapshot_complete=%t scope_samples=%d/%d local_high_source=memory.events.local local_high_baseline=scope_creation", e.cause, e.complete, e.sampleCount, e.expected)
+	// Missing/reset or only partially authenticated evidence cannot justify
+	// a negative local claim, even if one of the partial counters increased.
+	if !e.complete || e.expected <= 0 || e.expected > MaxScopes || len(e.samples) != e.expected {
+		b.WriteString(" local_memory_high=UNKNOWN)")
+		return b.String()
+	}
+	seen := 0
+	for _, sample := range e.samples {
+		if !sample.high.Known || sample.high.Current < sample.high.Prior {
+			b.WriteString(" local_memory_high=UNKNOWN)")
+			return b.String()
+		}
+		if sample.high.Current > sample.high.Prior {
+			seen++
+		}
+	}
+	if seen == 0 {
+		b.WriteString(" local_memory_high=NONE local_high_count=0)")
+		return b.String()
+	}
+	fmt.Fprintf(&b, " local_memory_high=OBSERVED local_high_count=%d", seen)
+	for _, sample := range e.samples {
+		if sample.high.Current > sample.high.Prior {
+			fmt.Fprintf(&b, " {path=%q role=%s prior=%d current=%d}", sample.path, localHighRole(sample.role), sample.high.Prior, sample.high.Current)
+		}
+	}
+	b.WriteString("; since baseline only, not contemporaneous stall or causal attribution)")
+	return b.String()
+}
+
 // Admission validates reserved future obligations, host pressure, actual
 // ancestor headroom, and the common guard from the same recent evidence.
 // It is called with d.mu held, carried through the creation / placement.
@@ -306,9 +402,11 @@ func (d *Domain) observeLocked() (out Evidence, err error) {
 		return out, d.fail(e)
 	}
 	if e = out.Pressure.Normal(d.pressure, remaining); e != nil {
-		// Invalid timing/baseline is also unsafe. Pressure.Normal distinguishes
-		// only normal vs refusal, so do not fabricate a known-abnormal type.
-		return out, d.fail(e)
+		// Every host refusal wins before any local hold or settlement. The
+		// distinct local event diagnostic cannot convert this aggregate
+		// failure into a scoped success.
+		known := time.Now()
+		return out, d.failAt(newHostPressureDiagnostic(e, out, len(d.scopes), false), known)
 	}
 	d.pressure = out.Pressure
 	if out.Inclusive.Peak > resourceguard.AggregateLimitBytes {

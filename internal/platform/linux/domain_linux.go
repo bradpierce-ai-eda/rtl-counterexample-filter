@@ -560,11 +560,21 @@ type ScopeEvidence struct {
 	Role       Role
 	Counters   Counters
 	LocalEvent bool
-	PIDs       []int
+	// Controller events since scope creation, not PSI stall duration.
+	// Both operands come from the already-bound scope baseline and read.
+	LocalHigh LocalHighEvidence
+	PIDs      []int
+}
+type LocalHighEvidence struct {
+	Prior, Current uint64
+	Known          bool
 }
 type Evidence struct {
-	Started, Finished                          time.Time
-	Stage                                      string
+	Started, Finished time.Time
+	Stage             string
+	// Native reads and source-identity rechecks all succeeded. This is
+	// not a successful resource proof or a host-normal authorization.
+	NativeComplete                             bool
 	NativeElapsed, OuterElapsed, PolicyElapsed time.Duration
 	AncestorCount                              int
 	Inclusive                                  Counters
@@ -727,12 +737,17 @@ func (d *Domain) observeNative() (out Evidence, err error) {
 			}
 			event = event || changed
 		}
-		out.Scopes = append(out.Scopes, ScopeEvidence{Path: path, Role: s.role, Counters: c, LocalEvent: event || c.Current > s.limits.MemoryMax || c.Peak > s.limits.MemoryMax || c.Tasks > s.limits.Tasks, PIDs: pids})
+		priorHigh, priorKnown := s.baseline.LocalMemory["high"]
+		currentHigh, currentKnown := c.LocalMemory["high"]
+		out.Scopes = append(out.Scopes, ScopeEvidence{Path: path, Role: s.role, Counters: c, LocalEvent: event || c.Current > s.limits.MemoryMax || c.Peak > s.limits.MemoryMax || c.Tasks > s.limits.Tasks,
+			LocalHigh: LocalHighEvidence{Prior: priorHigh, Current: currentHigh, Known: priorKnown && currentKnown && currentHigh >= priorHigh}, PIDs: pids})
 	}
 	out.Stage = "host pressure"
 	out.Pressure, err = hostPressure()
 	if err != nil {
-		return out, err
+		// The snapshot did not finish the source recheck. Do not claim
+		// either absence or presence of a localized event from partial data.
+		return out, newHostPressureDiagnostic(err, out, len(d.scopes), true)
 	}
 	out.Stage = "source identity recheck"
 	if err = same(d.mount, d.rel, d.rootFD); err != nil {
@@ -753,5 +768,6 @@ func (d *Domain) observeNative() (out Evidence, err error) {
 			return out, err
 		}
 	}
+	out.NativeComplete = true
 	return out, nil
 }

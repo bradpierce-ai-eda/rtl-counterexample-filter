@@ -64,3 +64,7 @@ Two independent read-only reviews identified and resolved: conflicting earlier M
 ### R observation transport correction (authorized)
 
 [R receiving plan](s1-r-linux-observation.md) preserves Q evidence and all proof/resource/cleanup predicates, using conventional retained cgroup directory handles for fresh measurements only. No worker connection until independent review/qualification and separate authority.
+
+### S receiving checkpoint
+
+[S private-local versus host pressure](s1-s-pressure.md) is the authorized narrow P2/P3 receiving correction. R proved three ordinary native shaped cases but stopped at host-pressure veto before memory-high qualification or native race trials. Preserve that refusal, distinguish actual private high-controller events from host PSI, and retain host aggregate veto and every original guard, lifecycle and resource limit. Independent qualification only; P4 remains on HOLD.
