@@ -1,6 +1,8 @@
 # Product specification (reviewed D0 v1)
 
-Status: D0 reviewed and accepted design, not implemented or runtime-qualified. [Current authority](plan.md#current-authority-and-state). The [comparison and witness contract](contract.md) is normative and incorporated without weakening its safety, deadline, caller, authority or recovery rules. This document fixes the intended initial wire and product boundary; the [architecture](architecture.md) fixes the mechanisms. Conflicts block acceptance rather than choosing whichever reading is convenient. All times and limits below are design defaults, not measurements.
+Status: D0 reviewed and accepted design; unpublished partial S1 foundation implementation, not runtime-qualified. [Current authority](plan.md#current-authority-and-state). The [comparison and witness contract](contract.md) is normative and incorporated without weakening its safety, deadline, caller, authority or recovery rules. This document fixes the intended initial wire and product boundary; the [architecture](architecture.md) fixes the mechanisms. Conflicts block acceptance rather than choosing whichever reading is convenient. All times and limits below are design defaults, not measurements.
+
+Primary intended release targets are native macOS ARM64 and Linux x86-64, with four-worker goal and retained two-worker regression. See [platform continuation](s1-platform-continuation.md) for separate capability/qualification and low-priority Windows scope. No runtime support claim or comparison/wire/correctness change follows from this amendment.
 
 ## S1–S6 product and users
 
@@ -84,6 +86,8 @@ Export --state-dir DIR --run-id ID --output FILE [--format json|csv] is offline 
 Wire/identity definitions in [JSON formats](json-formats.md#frozen-v1-wire-and-identity-profile) are normative; [examples](examples-v1.json) include independent expected comb and sequential cases, actual source literals and synthetic evidence **not** results of real replay. Architecture and retained testing requirements bind publication, processes and evaluation; see [precise compatibility fixtures](testing.md#d0-v1-compatibility-and-qualification-baseline).
 
 ## Stable requirement-by-requirement trace
+
+The unpublished S1 [foundation checkpoint](s1-lower-continuation.md) maps partial authored components and actual checks to these existing requirement IDs without changing the normative trace or clearing receiving cases.
 
 The identifiers below bind each existing plan requirement to the controlling design and receiving acceptance case. R01–R61 are stable trace IDs (R1–R6 above are product sections). This is a trace, not a claim that runtime checks were executed. The literal requirement and original construction/check remain in the plan.
 
