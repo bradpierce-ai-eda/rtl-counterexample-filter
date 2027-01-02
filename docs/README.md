@@ -15,6 +15,8 @@ Its [documentation ownership and synchronization gate](plan.md#documentation-own
 
 - [Thin interfaces and capability contracts: D0 design brief](interfaces.md)
 - [Retargetability and initial platform scope](interfaces.md#retargetability-and-initial-platform-scope)
+- [Primary-platform continuation](s1-platform-continuation.md)
+- [P1 reviewed lifecycle/resource-governance proposal and receiving checks](s1-lifecycle-p1.md)
 - [Go package selection and qualification: D0 design brief](go-packages.md)
 - [Make entry point and Task-owned recipes](go-packages.md#make-entry-point-and-task-recipes)
 - [Reviewed product specification (D0)](spec.md)

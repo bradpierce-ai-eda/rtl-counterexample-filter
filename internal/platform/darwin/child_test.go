@@ -11,13 +11,24 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bradpierce-ai-eda/rtl-counterexample-filter/internal/lifecycle"
 	"github.com/bradpierce-ai-eda/rtl-counterexample-filter/internal/runner"
 )
 
 func startScopedFixture(t *testing.T, mode string) (*ChildRunner, *ChildHandle, runner.Profile) {
 	t.Helper()
+	return startScopedFixtureWithLifecycle(t, mode, nil)
+}
+func startScopedFixtureWithLifecycle(t *testing.T, mode string, gate *lifecycle.Gate) (*ChildRunner, *ChildHandle, runner.Profile) {
+	t.Helper()
 	p := fixtureProfile(t, mode)
-	r, err := NewChild(map[string]runner.Profile{"fixture": p})
+	var r *ChildRunner
+	var err error
+	if gate == nil {
+		r, err = NewChild(map[string]runner.Profile{"fixture": p})
+	} else {
+		r, err = NewChildWithLifecycle(map[string]runner.Profile{"fixture": p}, gate)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}

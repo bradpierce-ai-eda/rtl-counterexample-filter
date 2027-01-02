@@ -26,8 +26,11 @@ var (
 // Clock is captured by the coordinator before offering any work.
 type Clock struct{ origin time.Time }
 
-func StartClock() Clock          { return Clock{origin: time.Now()} }
-func (c Clock) ReleaseUS() int64 { return time.Since(c.origin).Microseconds() }
+func StartClock() Clock { return ClockAt(time.Now()) }
+
+// ClockAt shares one original run origin with the queue owner.
+func ClockAt(origin time.Time) Clock { return Clock{origin: origin} }
+func (c Clock) ReleaseUS() int64     { return time.Since(c.origin).Microseconds() }
 
 // Store interface is deliberately private, permits controlled fault injection
 // of late/lost observation of a real underlying ACK in tests.

@@ -1,0 +1,90 @@
+name: S1 P2 Linux lower qualification
+on:
+  push:
+    branches: ['s1/p2-*']
+permissions:
+  contents: read
+concurrency:
+  group: s1-p2-native-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  lower-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      GOTOOLCHAIN: local
+      GOENV: 'off'
+      GOWORK: 'off'
+      GOMAXPROCS: '2'
+      CGO_ENABLED: '1'
+      GOFLAGS: '-mod=readonly'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version: '1.27.5'
+          check-latest: false
+          cache: false
+      - name: Verify actual host, commit and dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          uname -a
+          go version
+          test "$(go env GOOS):$(go env GOARCH):$(uname -m)" = linux:amd64:x86_64
+          go mod verify
+      - name: Deterministic policy and Linux evidence ordinary and race
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset RTLFILTER_LINUX_NATIVE_QUAL RTLFILTER_LINUX_DELEGATED_ROOT RTLFILTER_LINUX_SLOTS RTLFILTER_LINUX_CASE
+          go test -p=1 -parallel=2 -count=1 -timeout=45s -v ./internal/resourceguard ./internal/platform/linux
+          go test -race -p=1 -parallel=2 -count=1 -timeout=45s -v ./internal/resourceguard ./internal/platform/linux
+      - name: Native exclusive delegation capability and isolated tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch=$(mktemp -d)
+          go test -c -p=1 -o "$scratch/ordinary.test" ./internal/platform/linux
+          go test -race -c -p=1 -o "$scratch/race.test" ./internal/platform/linux
+          for mode in ordinary race; do
+            for trial in 2-positive 4-positive 4-pids; do
+            slots=${trial%%-*}
+            case_name=${trial#*-}
+            expected=$((2*slots+1))
+            if [[ $case_name == pids ]]; then expected=$((expected-1)); fi
+            unit="rtlfilter-s1p2-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${mode}-${trial}.scope"
+            receipt="$scratch/$mode-$trial.provider"
+            # No sudo, escalation, parent migration or alternate mechanism.
+            status=0
+            timeout 110s systemd-run --user --scope --unit="$unit" --property=Delegate=yes \
+              bash tools/s1-p2-linux-delegated.sh "$unit" "$scratch/$mode.test" "$receipt" "$slots" "$case_name" \
+              > "$scratch/$mode-$trial.log" 2>&1 || status=$?
+            cat "$scratch/$mode-$trial.log"
+            if [[ ! -s $receipt ]]; then
+              printf '%s NOT_RUN/HOLD: no authenticated provider scope\n' "$mode" >&2
+              exit 1
+            fi
+            read -r root < "$receipt"
+            [[ $root == /sys/fs/cgroup/*/"$unit" && $root != *'/../'* ]] || exit 1
+            if [[ -e $root ]]; then
+              [[ $(realpath -- "$root") == "$root" ]] || exit 1
+              if ! grep -qx 'populated 0' "$root/cgroup.events"; then
+                # Exact newly authenticated user unit only, outside the
+                # fixture acceptance window; a late cleanup is still HOLD.
+                timeout 2s systemctl --user stop "$unit" || true
+                printf '%s HOLD: provider scope not empty at return\n' "$mode" >&2
+                exit 1
+              fi
+            fi
+            printf '%s independently observed provider empty/absent\n' "$mode"
+            if [[ $status != 0 ]] || ! grep -q '^--- PASS: TestNativeDelegatedS1 ' "$scratch/$mode-$trial.log" || grep -Eq 'NOT_RUN|--- SKIP:|HOLD' "$scratch/$mode-$trial.log" || ! grep -q "LIVE_OVERLAP=$expected " "$scratch/$mode-$trial.log"; then
+              printf '%s native capability or qualification HOLD\n' "$mode" >&2
+              exit 1
+            fi
+            if [[ $case_name == pids ]] && ! grep -q 'CONTROLLED_LOCAL_PIDS_NEGATIVE=PASS' "$scratch/$mode-$trial.log"; then exit 1; fi
+            done
+          done

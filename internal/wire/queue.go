@@ -27,7 +27,10 @@ const (
 type ProducerClock struct{ origin time.Time }
 
 // StartProducerClock precedes intake of any declared offered request.
-func StartProducerClock() ProducerClock { return ProducerClock{origin: time.Now()} }
+func StartProducerClock() ProducerClock { return ProducerClockAt(time.Now()) }
+
+// ProducerClockAt shares the original monotonic run origin with the durable owner.
+func ProducerClockAt(origin time.Time) ProducerClock { return ProducerClock{origin: origin} }
 
 func (c ProducerClock) elapsed() core.Micros { return core.Micros(time.Since(c.origin).Microseconds()) }
 func (c ProducerClock) cutoff(us core.Micros) time.Time {
@@ -98,8 +101,13 @@ type ownedWorker struct {
 // a candidate record. This record is NOT replay evidence or a verdict.
 type QueueEvent struct {
 	Kind, WorkerID, RequestID, JobID string
-	Candidate                        Record
-	Err                              error
+	// ObservedOutcome is the schema-checked outcome of an exactly bound
+	// done, even if the result is cancelled, late or unsafe. It carries
+	// no payload, eligibility or cleanup authority; Candidate remains the
+	// only eligible payload.
+	ObservedOutcome string
+	Candidate       Record
+	Err             error
 }
 
 // Coordinator is the single-owner state of one finite offered run and up to
@@ -458,7 +466,15 @@ func (c *Coordinator) pollWorker(events []QueueEvent, w *ownedWorker) []QueueEve
 			return append(events, c.failWorker(w, err))
 		}
 		w.stageDone = true
-		event := QueueEvent{Kind: "done", WorkerID: w.id, RequestID: w.active.offer.RequestID, JobID: w.jobID}
+		body, err := object(result.record, "worker")
+		if err != nil {
+			return append(events, c.failWorker(w, err))
+		}
+		outcome, ok := body["outcome"].(string)
+		if !ok || outcome == "" {
+			return append(events, c.failWorker(w, ErrWorkerBinding))
+		}
+		event := QueueEvent{Kind: "done", WorkerID: w.id, RequestID: w.active.offer.RequestID, JobID: w.jobID, ObservedOutcome: outcome}
 		if !uncancelled || w.cancelled {
 			event.Kind = "cancelled_done"
 		} else if !core.BeforeCutoff(c.clock.elapsed(), w.active.deadline) {

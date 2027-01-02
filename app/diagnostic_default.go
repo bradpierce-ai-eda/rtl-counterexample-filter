@@ -70,14 +70,14 @@ func controlledFixture(r api.Request) bool {
 	switch r.RequestID {
 	case "T2_request":
 		return r.CandidateID == "T2_candidate" && c.Mode == api.Combinational &&
-			((r.RunID == "example_T2" && c.Authority == api.ExactReference) ||
+			(((r.RunID == "example_T2" || r.RunID == "s1_assembled_diagnostic") && c.Authority == api.ExactReference) ||
 				(r.RunID == "example_T2_reference_only" && c.Authority == api.ReferenceOnly)) &&
 			ref.Files[0].SHA256 == "114445e6e754adeedd20e16e0ee342cc06365273d7ea37004fba924a700e1c14" &&
 			cand.Files[0].SHA256 == "d7d74aad6b7260552bee8a7e48418d61cc317283ea41ad44986657a602d20f8d" &&
 			r.ReferenceReview.ContextHash == "d5d02d68f386c3ab230c844f74964cc20dc528af1ff7fe6751d5c517cd768006" &&
 			r.CandidateReview.ContextHash == "47698520e3ff225e64af90a7426ce57e9a1d26ec2d27c6e5f1cdc90a00f9e284"
 	case "T4_request":
-		return r.RunID == "example_T4" && r.CandidateID == "T4_candidate" &&
+		return (r.RunID == "example_T4" || r.RunID == "s1_assembled_diagnostic") && r.CandidateID == "T4_candidate" &&
 			c.Mode == api.Sequential && c.Authority == api.ExactReference &&
 			ref.Files[0].SHA256 == "982bb6bfa8619689d8d60062fad4630170b6ad883723846d610fc7b9444dd23a" &&
 			cand.Files[0].SHA256 == "16dd40e4e238dcaccfbd1c65f09cf72f008e62c41a3d9d24e295e27dcc12c057" &&

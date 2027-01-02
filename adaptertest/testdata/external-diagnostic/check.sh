@@ -4,7 +4,27 @@
 set -euo pipefail
 root=$(pwd -P)
 fixture="$root/adaptertest/testdata/external-diagnostic"
+# Portable default retains the existing focused external-module checks and
+# builds the real public diagnostic entry point. Actual assembly is explicit
+# and Darwin/ARM64-only; it must retain an independent, new receipt tree.
+assembly_mode=${RTLFILTER_EXTERNAL_ASSEMBLY_MODE:-}
+case "$assembly_mode" in
+    '') ;;
+    managed-fixture|native)
+        test "$(uname -s)" = Darwin && test "$(uname -m)" = arm64 || {
+            printf '%s\n' 'actual external diagnostic assembly requires Darwin ARM64' >&2
+            exit 2
+        }
+        : "${RTLFILTER_EXTERNAL_ASSEMBLY_RECEIPT_DIR:?provide a new absolute receipt directory}"
+        case "$RTLFILTER_EXTERNAL_ASSEMBLY_RECEIPT_DIR" in
+            /*) ;;
+            *) printf '%s\n' 'external assembly receipt directory must be absolute' >&2; exit 2 ;;
+        esac
+        ;;
+    *) printf '%s\n' 'external assembly mode must be managed-fixture or native' >&2; exit 2 ;;
+esac
 work=$(mktemp -d "${TMPDIR:-/tmp}/rtlfilter-diagnostic.XXXXXX")
+work=$(cd "$work" && pwd -P)
 cleanup() {
     chmod -R u+w "$work/public" 2>/dev/null || :
     rm -rf "$work"
@@ -122,4 +142,59 @@ printf '[PASS] actual Go wrong typed operation factory signature refused\n'
 manifest > "$work/source-after.sha256"
 cmp "$work/source-before.sha256" "$work/source-after.sha256"
 printf '[PASS] read-only staged source unchanged; scoped external diagnostic only\n'
-printf '[HOLD] no native operational RTL factories, worker connection or complete native L3/L4 caller qualification\n'
+if test -z "$assembly_mode"; then
+    printf '[HOLD] no native operational RTL factories, worker connection or complete native L3/L4 caller qualification\n'
+    exit 0
+fi
+
+# Preserve actual results independently of the temporary clean source and
+# binary build tree; existing receipt directories are never reused.
+mkdir -m 700 "$RTLFILTER_EXTERNAL_ASSEMBLY_RECEIPT_DIR"
+receipt=$(cd "$RTLFILTER_EXTERNAL_ASSEMBLY_RECEIPT_DIR" && pwd -P)
+cp "$work/source-before.sha256" "$receipt/source.sha256"
+"${hash[@]}" "$receipt/source.sha256" > "$receipt/source-manifest.sha256"
+"${hash[@]}" "$work/diagnostic" > "$receipt/binary.sha256"
+go version -m "$work/diagnostic" > "$receipt/binary-build.txt"
+binary_digest=$(awk '{print $1; exit}' "$receipt/binary.sha256")
+{
+    printf 'mode=%s\n' "$assembly_mode"
+    printf 'binary_sha256=%s\n' "$binary_digest"
+    printf 'host='
+    uname -srm
+    go version
+} > "$receipt/context.txt"
+
+# Independent refusal of actual top caller and re-executed worker role,
+# before any protocol message or creation of the denied qualification root.
+# Private configuration paths/bytes must not occur in output.
+assembly_refuse() {
+    local config="$1" role="$2" status=0 base="$receipt/$1-$2"
+    if test "$role" = caller; then
+        RTLFILTER_DIAGNOSTIC_PRIVATE_CONFIG="$work/$config" "$work/diagnostic" --diagnostic-qualify "$receipt/refused-$config" "$RTLFILTER_FROZEN_CATALOG" "$assembly_mode" normal > "$base.stdout" 2> "$base.stderr" || status=$?
+        test ! -e "$receipt/refused-$config"
+    else
+        RTLFILTER_DIAGNOSTIC_PRIVATE_CONFIG="$work/$config" "$work/diagnostic" --diagnostic-worker refused "$receipt/refused-worker-$config" barrier "$work/diagnostic" "$binary_digest" > "$base.stdout" 2> "$base.stderr" || status=$?
+        test ! -e "$receipt/refused-worker-$config"
+    fi
+    printf '%s\n' "$status" > "$base.status"
+    test "$status" -eq 1
+    test ! -s "$base.stdout"
+    test "$(cat "$base.stderr")" = 'diagnostic admission refused'
+    printf '[PASS] separate executable %s denied %s configuration (redacted)\n' "$role" "$config"
+}
+for config in denied missing stale; do
+    assembly_refuse "$config" caller
+    assembly_refuse "$config" worker
+done
+
+status=0
+RTLFILTER_DIAGNOSTIC_PRIVATE_CONFIG="$work/admitted" "$work/diagnostic" --diagnostic-qualify "$receipt/normal" "$RTLFILTER_FROZEN_CATALOG" "$assembly_mode" normal > "$receipt/normal.stdout" 2> "$receipt/normal.stderr" || status=$?
+printf '%s\n' "$status" > "$receipt/normal.status"
+cat "$receipt/normal.stdout"
+cat "$receipt/normal.stderr" >&2
+test "$status" -eq 0
+"$work/diagnostic" --verify-private-assembly-receipt "$receipt/normal.stdout" "$assembly_mode" "$binary_digest" | tee "$receipt/selected-callback-check.txt"
+manifest > "$work/source-after.sha256"
+cmp "$work/source-before.sha256" "$work/source-after.sha256"
+printf '[PASS] external same-binary normal worker assembly and private search markers; receipt %s\n' "$receipt"
+printf '[HOLD] no native operational RTL factory, complete S1 acceptance, or S2 authority\n'

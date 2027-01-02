@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/bradpierce-ai-eda/rtl-counterexample-filter/adapterapi"
 	"github.com/bradpierce-ai-eda/rtl-counterexample-filter/app"
+	"github.com/bradpierce-ai-eda/rtl-counterexample-filter/app/diagnosticrun"
 )
 
 const admitted = "seat=granted\ntoken=local-only-synthetic-credential-C8\n"
@@ -57,6 +59,26 @@ func privateDiagnostic(path string) app.DiagnosticFactory {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "--verify-private-assembly-receipt" {
+		if len(os.Args) != 5 {
+			fmt.Fprintln(os.Stderr, "private assembly receipt check requires receipt, mode and binary identity")
+			os.Exit(2)
+		}
+		if err := checkPrivateAssemblyReceipt(os.Args[2], os.Args[3], os.Args[4]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		fmt.Println("private assembly selected callbacks matched both actual worker identities")
+		return
+	}
+	if len(os.Args) > 1 && strings.HasPrefix(os.Args[1], "--diagnostic-") {
+		err := runPrivateAssembly(os.Args[1:])
+		if errors.Is(err, app.ErrAdmission) {
+			fmt.Fprintln(os.Stderr, app.ErrAdmission)
+			os.Exit(1)
+		}
+		os.Exit(diagnosticrun.WriteError(os.Stderr, err))
+	}
 	if len(os.Args) != 2 {
 		fmt.Fprintln(os.Stderr, "controlled diagnostic requires local config")
 		os.Exit(2)

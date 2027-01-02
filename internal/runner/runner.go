@@ -229,10 +229,48 @@ type Monitoring struct {
 	PeakRSSLiveMembers        int
 	Samples                   uint64
 	UnknownSamples            uint64
+	// Exit snapshots are historical measured RSS, never current RSS or a
+	// hard bound. Mixed charges include other positively measured members.
+	ExitingSamples        uint64
+	ZombieSamples         uint64
+	PeakExitRSSBytes      uint64
+	PeakExitMixedRSSBytes uint64
+	// Positively measured subtotal from an incomplete group proof; not current aggregate.
+	ObservedPartialRSSMax uint64
+	MaxExitSnapshotAge    time.Duration
+	// Monotonic fresh proofs/removals; events are timing hints only.
+	MonotonicProofSamples   uint64
+	MonotonicRemovedMembers uint64
+	ExitEventSamples        uint64
+	// Coordination counts are not native identity, RSS or cleanup evidence.
+	LifecycleFenceHeldSamples, LifecycleFenceBusySamples, LifecycleFenceErrorSamples uint64
+	LifecycleFenceRequired, LifecycleFenceRemoved                                    bool
+	// ReconciledDisappearances counts one full replacement sample after an
+	// eligible non-anchor disappearance. The discarded initial subtotal is
+	// a sampled observed lower bound, not a complete group measurement.
+	ReconciledDisappearances uint64
+	// Additional bounded group enumerations in successful reconciliations
+	// while an unobservable member was still listed.
+	ReconciledMembershipWaits uint64
+	ReconciledPartialRSSMax   uint64
 	LastError                 string
 	MaxInterval               time.Duration
 	SamplingWall              time.Duration
 	PeakMembers               int
+	// Outer-owned direct-only lifecycle broker receipt. Combined RSS is
+	// sampled group plus actual owning caller; partial charges are not a
+	// measurement of current total RSS. Terminal samples require independent
+	// exact-birth corroboration, not event/registry-only claims.
+	BrokerOwned           bool
+	BrokerUnsafe          bool
+	BrokerFirstError      string
+	BrokerSlots           int
+	BrokerLaunched        uint64
+	BrokerReaped          uint64
+	BrokerTerminalSamples uint64
+	BrokerPeakOwnerRSS    uint64
+	BrokerPeakTotalRSS    uint64
+	BrokerPeakPartialRSS  uint64
 	// Observation only; these numeric identities confer no signal authority.
 	PeakMemberIDs []int
 }

@@ -451,8 +451,8 @@ func TestPhysicalQueueCancelDeadlineAndTransportFaults(t *testing.T) {
 				}
 				writeFixture(t, w.toCoordinator, doneBytes(t, j, 1, "bounded_no_bug", nil))
 				e := untilEvent(t, q, "cancelled_done", "w1", "r000")
-				if e.Candidate.Kind() != "" {
-					t.Fatal("cancelled response became candidate")
+				if e.Candidate.Kind() != "" || e.ObservedOutcome != "bounded_no_bug" {
+					t.Fatal("cancelled response became candidate or lost observation-only outcome")
 				}
 				if err := q.ReleaseStage("w1", true, false); err != nil {
 					t.Fatal(err)

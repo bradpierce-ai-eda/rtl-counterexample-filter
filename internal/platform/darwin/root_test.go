@@ -90,7 +90,19 @@ func TestNativeFixture(t *testing.T) {
 		// Bounded deterministic resident allocation, no arbitrary command or
 		// resource stress. Each fixture holds 40 MiB, independently alive.
 		signal.Ignore(syscall.SIGTERM)
-		memory := make([]byte, 40<<20)
+		// Native anonymous mapping keeps the fixture allocation distinct
+		// from variable Go heap/GC and race-runtime overhead. The amount
+		// and touched pages are unchanged; the cap is still independently
+		// calibrated and frozen before the other group's launch.
+		memory, err := syscall.Mmap(-1, 0, 40<<20, syscall.PROT_READ|syscall.PROT_WRITE, syscall.MAP_ANON|syscall.MAP_PRIVATE)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() {
+			if err := syscall.Munmap(memory); err != nil {
+				t.Error(err)
+			}
+		}()
 		for i := 0; i < len(memory); i += 4096 {
 			memory[i] = byte(i/4096%251 + 1)
 		}
@@ -114,7 +126,7 @@ func TestNativeFixture(t *testing.T) {
 		// workers or nested process groups.
 		for _, mode := range []string{"rss-child-a", "rss-child-b"} {
 			cmd := exec.Command(exe, "-test.run=^TestNativeFixture$")
-			cmd.Env = []string{helper + "=" + mode, "GORACE=atexit_sleep_ms=0"}
+			cmd.Env = []string{helper + "=" + mode, "GOMAXPROCS=2", "GORACE=atexit_sleep_ms=0"}
 			cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 			if err := cmd.Start(); err != nil {
 				t.Fatal(err)
