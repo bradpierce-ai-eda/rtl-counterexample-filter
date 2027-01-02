@@ -639,7 +639,13 @@ func (d *Domain) observeNative(ctx vContext) (out Evidence, err error) {
 			d.vTrace.phase(vPhaseOuter, out.Finished)
 		}
 		if err != nil {
-			d.fail(err)
+			if d.vTrace != nil && d.vTrace.v2Enabled && !d.vTrace.v2FaultAt.IsZero() {
+				// Earliest diagnostic/source refusal before any additional
+				// pin-unwind work. Keep the actual elapsed endpoint above.
+				d.failAt(err, d.vTrace.v2FaultAt)
+			} else {
+				d.fail(err)
+			}
 		}
 	}()
 	out.Stage = "provider identity"
@@ -729,6 +735,21 @@ func (d *Domain) observeNative(ctx vContext) (out Evidence, err error) {
 		d.vTrace.phase(vPhaseScopes, time.Now())
 	}
 	out.Stage = "scope topology/counters/membership"
+	if d.vTrace != nil && d.vTrace.v2Enabled {
+		// Qualification only. Both pin/clock overhead and any early-refusal
+		// unlock stay inside the existing complete native proof. The defer
+		// runs before the outer refusal/elapsed stamp; after a normal scope
+		// end it is an idempotent no-op.
+		defer func() {
+			if err != nil && d.vTrace.current.V2.Flags&v2Pin != 0 && d.vTrace.current.V2.Flags&v2Unlocked == 0 {
+				d.vTrace.noteV2Fault()
+			}
+			v2ScopeAbort(d.vTrace)
+		}()
+		if err = v2ScopeBegin(d.vTrace); err != nil {
+			return out, err
+		}
+	}
 	for path, s := range d.scopes {
 		d.vTrace.count(vCountScope, 1)
 		if d.vTrace != nil {
@@ -784,6 +805,11 @@ func (d *Domain) observeNative(ctx vContext) (out Evidence, err error) {
 			LocalHigh: LocalHighEvidence{Prior: priorHigh, Current: currentHigh, Known: priorKnown && currentKnown && currentHigh >= priorHigh}, PIDs: pids})
 		if d.vTrace != nil {
 			d.vTrace.scopeEnd(time.Now())
+		}
+	}
+	if d.vTrace != nil && d.vTrace.v2Enabled {
+		if err = v2ScopeEnd(d.vTrace); err != nil {
+			return out, err
 		}
 	}
 	if d.vTrace != nil {

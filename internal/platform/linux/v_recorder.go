@@ -11,6 +11,11 @@ import (
 // existing lock serializes its use. It is nil in normal operation.
 const vRecordLimit = 4096
 
+// V2 adds a second lossless export row for each original V row. A tighter
+// diagnostic-only cap preserves the original combined 1MiB export envelope.
+// The ordinary V1 and U trace capacities remain unchanged.
+const v2RecordLimit = 2500
+
 type vPhase uint8
 
 const (
@@ -78,7 +83,8 @@ type vRecord struct {
 	Phase                  vPhase
 	Context                vContext
 	Status                 vStatus
-	Invalid                bool // recorder inconsistency; ordinary partial failure is valid
+	Invalid                bool          // recorder inconsistency; ordinary partial failure is valid
+	V2                     v2ScopeRecord // opt-in nested scope thread CPU brackets only
 }
 
 // Enforced at compile time on every supported architecture.
@@ -90,6 +96,7 @@ type vRecorder struct {
 	accepted    int
 	rejected    vRecord
 	hasRejected bool
+	v2Enabled   bool // qualification-only; never enabled by operational callers
 	origin      time.Time
 
 	// One transactional staging record. Only accept publishes an accepted row
@@ -98,6 +105,7 @@ type vRecorder struct {
 	active, prepared                   bool
 	phaseStart, scopeStart, lastOffset int64
 	lastScopeOrdinal                   uint16
+	v2FaultAt                          time.Time // earliest diagnostic failure before pin unwind, not an authority clock
 }
 
 func newVRecorder(origin time.Time) *vRecorder { return &vRecorder{origin: origin} }
@@ -116,12 +124,16 @@ func (r *vRecorder) begin(start time.Time, ctx vContext, index int) {
 	}
 	invalid := r.active || r.hasRejected || index < 0 || index > vRecordLimit || index != r.accepted ||
 		r.accepted >= len(r.records) || ctx < vContextObserve || ctx > vContextSettle
+	if r.v2Enabled && r.accepted >= v2RecordLimit {
+		invalid = true
+	}
 	offset, ok := r.offset(start)
 	if r.accepted > 0 && r.accepted <= len(r.records) && offset < r.records[r.accepted-1].EndNS {
 		invalid = true
 	}
 	r.current = vRecord{StartNS: offset, Index: uint16(index), Context: ctx, Invalid: invalid || !ok}
 	r.active, r.prepared = true, false
+	r.v2FaultAt = time.Time{}
 	r.phaseStart, r.scopeStart, r.lastOffset = offset, 0, offset
 	r.lastScopeOrdinal = 0
 }
@@ -222,7 +234,8 @@ func (r *vRecorder) prepare(at time.Time, traceIndex int) error {
 		r.current.Phase != vPhasePolicy || r.current.ScopeInProgressOrdinal != 0 ||
 		!r.current.HasPSIStart || !r.current.HasPSIEnd ||
 		uint32(r.lastScopeOrdinal) != r.current.Counts[vCountScope] || r.current.MaxScopeNS > r.current.PhaseNS[vPhaseScopes] ||
-		r.accepted >= len(r.records) || traceIndex != r.accepted || int(r.current.Index) != traceIndex {
+		r.accepted >= len(r.records) || traceIndex != r.accepted || int(r.current.Index) != traceIndex ||
+		r.v2Enabled && (r.accepted >= v2RecordLimit || !r.current.v2Complete()) {
 		r.current.Invalid = true
 		return errVTrace
 	}

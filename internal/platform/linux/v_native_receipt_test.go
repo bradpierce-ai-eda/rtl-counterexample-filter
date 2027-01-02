@@ -194,7 +194,13 @@ func logNativeVTrace(t *testing.T, v *vRecorder, origin time.Time, initial Press
 		initial.At.Sub(origin), cutoff.Sub(origin))
 	// Clamp only to avoid out-of-bounds panic if recorder state corrupt;
 	// raw claimed count and verifier force HOLD, never promotion.
-	n := min(vRecordCap, max(0, v.accepted))
+	limit := vRecordCap
+	if v.v2Enabled {
+		// The two supplementary streams share the original semantic cap.
+		// Never export excess V1 rows even if the V2 count is corrupt.
+		limit = v2RecordLimit
+	}
+	n := min(limit, max(0, v.accepted))
 	for i := 0; i < n; i++ {
 		t.Log(vRowPrefix + encodeVRecord(v.records[i]))
 	}

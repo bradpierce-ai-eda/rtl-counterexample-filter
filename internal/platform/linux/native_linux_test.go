@@ -147,19 +147,23 @@ func TestNativeDelegatedS1(t *testing.T) {
 	// V is receiving-only on the unchanged ordinary positive fixture.
 	var vDiag *vRecorder
 	var vOrigin time.Time
-	switch os.Getenv("RTLFILTER_LINUX_V_DIAGNOSTIC") {
-	case "":
-	case "1":
-		if negative || vNativeRace {
-			t.Fatal("NOT_RUN: V diagnostic requires ordinary positive fixture")
-		}
+	vArmed, v2Armed, armErr := nativeVDiagnosticArm(os.Getenv("RTLFILTER_LINUX_V_DIAGNOSTIC"),
+		os.Getenv("RTLFILTER_LINUX_V2_DIAGNOSTIC"), slots, negative, vNativeRace)
+	if armErr != nil {
+		t.Fatalf("NOT_RUN: %v", armErr)
+	}
+	if vArmed {
 		if e := vCheckReceiptBounds(); e != nil {
 			t.Fatalf("HOLD: V diagnostic allocation/output bound: %v", e)
 		}
+		if v2Armed {
+			if e := v2CheckReceiptBounds(); e != nil {
+				t.Fatalf("HOLD: V2 diagnostic allocation/output bound: %v", e)
+			}
+		}
 		vOrigin = time.Now()
 		vDiag = newVRecorder(vOrigin)
-	default:
-		t.Fatal("NOT_RUN: invalid V diagnostic arm")
+		vDiag.v2Enabled = v2Armed
 	}
 	work := Limits{MemoryMax: 1024 << 20, MemoryHigh: 960 << 20, Tasks: 192}
 	cutoff := time.Now().Add(3 * time.Second)
@@ -185,9 +189,18 @@ func TestNativeDelegatedS1(t *testing.T) {
 			// Deferred aggregate cleanup has already run. Preserve even a
 			// partial/rejected record; its export cannot change refusal.
 			logNativeVTrace(t, vDiag, vOrigin, initialPressure, cutoff)
+			if v2Armed {
+				logNativeV2Trace(t, vDiag)
+			}
 			if e := verifyNativeVTrace(vDiag, vOrigin, d.uTrace, d.GuardState().CompleteSamples, !t.Failed()); e != nil {
 				t.Errorf("HOLD: independent V trace validation: %v", e)
 				return
+			}
+			if v2Armed {
+				if e := verifyNativeV2Trace(vDiag, !t.Failed()); e != nil {
+					t.Errorf("HOLD: independent V2 trace validation: %v", e)
+					return
+				}
 			}
 			if t.Failed() {
 				if len(d.uTrace) > 0 {
@@ -198,9 +211,15 @@ func TestNativeDelegatedS1(t *testing.T) {
 				}
 				if !vDiag.hasRejected {
 					t.Log("V_DIAGNOSTIC_TRACE_COMPLETE=HOLD; accepted prefix verified, failed trial had no captured proof refusal")
+					if v2Armed {
+						t.Log("V2_DIAGNOSTIC_TRACE_COMPLETE=HOLD; accepted V2 prefix only; no captured proof refusal")
+					}
 					return
 				}
 				t.Log("V_DIAGNOSTIC_TRACE_COMPLETE=PASS; accepted prefix and first proof refusal only; no qualification")
+				if v2Armed {
+					t.Log("V2_DIAGNOSTIC_TRACE_COMPLETE=HOLD; accepted V2 prefix and first proof refusal only; no qualification")
+				}
 			}
 		}
 		if t.Failed() {
@@ -217,6 +236,10 @@ func TestNativeDelegatedS1(t *testing.T) {
 		if vDiag != nil {
 			t.Log("V_DIAGNOSTIC_TRACE_COMPLETE=PASS; exact V and U receipt join")
 			t.Log("V_DIAGNOSTIC_ONLY=PASS; diagnostic fixture progression and actual cleanup only; no U qualification")
+			if v2Armed {
+				t.Log("V2_DIAGNOSTIC_TRACE_COMPLETE=PASS; exact joined scope-sweep CPU brackets and unchanged V/U receipt")
+				t.Log("V2_DIAGNOSTIC_ONLY=PASS; ordinary four-positive attribution diagnostic and actual cleanup only; no U qualification")
+			}
 		}
 		if memoryNegative {
 			// No stress tuning or attempts to fish for a short burst:

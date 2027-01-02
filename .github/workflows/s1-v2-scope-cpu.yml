@@ -1,0 +1,101 @@
+name: S1 V2 scope CPU diagnosis (not acceptance)
+on:
+  push:
+    branches: ['qual/s1-v2-*']
+permissions:
+  contents: read
+concurrency:
+  group: s1-v2-scope-cpu-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  v2-receiving:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      GOTOOLCHAIN: local
+      GOENV: 'off'
+      GOWORK: 'off'
+      GOMAXPROCS: '2'
+      CGO_ENABLED: '1'
+      GOFLAGS: '-mod=readonly'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version: '1.27.5'
+          check-latest: false
+          cache: false
+      - name: Verify actual host, commit and dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD
+          printf 'ImageOS=%s ImageVersion=%s\n' "${ImageOS:-unknown}" "${ImageVersion:-unknown}"
+          uname -a
+          go version
+          test "$(go env GOOS):$(go env GOARCH):$(uname -m)" = linux:amd64:x86_64
+          go mod verify
+      - name: Deterministic policy and Linux evidence ordinary and race
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset RTLFILTER_LINUX_NATIVE_QUAL RTLFILTER_LINUX_DELEGATED_ROOT RTLFILTER_LINUX_SLOTS RTLFILTER_LINUX_CASE RTLFILTER_LINUX_V_DIAGNOSTIC RTLFILTER_LINUX_V2_DIAGNOSTIC
+          go test -p=1 -parallel=2 -count=1 -timeout=45s -v ./internal/resourceguard ./internal/platform/linux ./tools/s1providerclosure
+          go test -race -p=1 -parallel=2 -count=1 -timeout=45s -v ./internal/resourceguard ./internal/platform/linux ./tools/s1providerclosure
+          printf 'V2_DETERMINISTIC_RECEIVING=PASS (no delegated native run)\n'
+      - name: V2 one bounded four-positive ordinary diagnostic (not acceptance)
+        if: ${{ startsWith(github.ref, 'refs/heads/qual/s1-v2-') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch=$(mktemp -d)
+          go build -p=1 -o "$scratch/providerclosure" ./tools/s1providerclosure
+          go test -c -p=1 -o "$scratch/ordinary.test" ./internal/platform/linux
+          mode=ordinary
+          for trial in 4-positive; do
+            slots=${trial%%-*}
+            case_name=${trial#*-}
+            expected=$((2*slots+1))
+            unit="rtlfilter-s1p2-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${mode}-${trial}.scope"
+            receipt="$scratch/$mode-$trial.provider"
+            # No sudo, escalation, parent migration or alternate mechanism.
+            status=0
+            RTLFILTER_LINUX_V_DIAGNOSTIC=1 RTLFILTER_LINUX_V2_DIAGNOSTIC=1 timeout 110s systemd-run --user --scope --unit="$unit" --property=Delegate=yes --property=TasksMax=256 \
+              bash tools/s1-p2-linux-delegated.sh "$unit" "$scratch/$mode.test" "$receipt" "$slots" "$case_name" \
+              > "$scratch/$mode-$trial.log" 2>&1 || status=$?
+            if [[ ! -s $receipt ]]; then
+              cat "$scratch/$mode-$trial.log"
+              printf '%s NOT_RUN/HOLD: no authenticated provider scope\n' "$mode" >&2
+              exit 1
+            fi
+            # One actual authoritative read or exact ENOENT followed by
+            # independent absence proof under the still-bound parent. No
+            # retries. Keep the existing outer 2s bound, including optional
+            # best-effort stop of only a positively identified exact unit.
+            if ! timeout 2s bash -c '
+              rc=0
+              "$1" "$2" "$3" || rc=$?
+              if [[ $rc == 0 ]]; then exit 0; fi
+              if [[ $rc == 42 ]]; then systemctl --user stop "$3" || true; fi
+              exit 1
+            ' bash "$scratch/providerclosure" "$receipt" "$unit"; then
+              cat "$scratch/$mode-$trial.log"
+              printf '%s HOLD: provider scope closure unconfirmed at return\n' "$mode" >&2
+              exit 1
+            fi
+            cat "$scratch/$mode-$trial.log"
+            if [[ $status != 0 ]] || ! grep -q '^--- PASS: TestNativeDelegatedS1 ' "$scratch/$mode-$trial.log" || grep -Eq 'NOT_RUN|--- SKIP:|HOLD' "$scratch/$mode-$trial.log" || ! grep -q "LIVE_OVERLAP=$expected " "$scratch/$mode-$trial.log"; then
+              printf '%s native capability or qualification HOLD\n' "$mode" >&2
+              exit 1
+            fi
+            grep -q 'U_INDEPENDENT_RAW_REPLAY=PASS' "$scratch/$mode-$trial.log" || exit 1
+            grep -q 'V_DIAGNOSTIC_TRACE_COMPLETE=PASS' "$scratch/$mode-$trial.log" || exit 1
+            grep -q 'V_DIAGNOSTIC_ONLY=PASS' "$scratch/$mode-$trial.log" || exit 1
+            grep -q 'V2_DIAGNOSTIC_TRACE_COMPLETE=PASS' "$scratch/$mode-$trial.log" || exit 1
+            grep -q 'V2_DIAGNOSTIC_ONLY=PASS' "$scratch/$mode-$trial.log" || exit 1
+            printf 'V2 %s diagnostic-only PASS; not original U qualification\n' "$trial"
+          done
+          printf 'V2_SCOPE_CPU_LANE=PASS; no U acceptance, worker connection or S2\n'

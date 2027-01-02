@@ -84,3 +84,11 @@ Exact U1 is implemented/published to draft only, with 2-positive native ordinary
 ### V1A receiving authorization
 
 Maintainer authorized staged V1A–V4 continuation. [V1A CI isolation](s1-v-linux-observation-latency.md#v1a-receiving-authorization-and-ci-isolation-2027-01-02-pacific) uses a deterministic-only qualification ref with existing native/portable routes unchanged. Native V1B is a separate ref of the reviewed exact commit after V1A evidence, one ordinary 2-positive then 4-positive diagnostic-only case, first failure stops. Root cause unknown; V2 conditional; no worker connection, assembly or S2 authority.
+
+### V1B exact diagnostic PASS (local; V2 recommendation)
+
+[Actual V1B readback](s1-v-linux-observation-latency.md#v1b-actual-diagnostic-readback-and-v2-recommendation-2027-01-02-pacific) of frozen V1A/V1B same commit: ordinary 2-positive and 4-positive diagnostic PASS, independently reconstructed 408 observations, independent provider closure. At full 8/14 scope census the scope sweep explains most median latency growth; no previous 11ms tail reproduced or attributed. Four observed maximum 4.185623ms; 0.814377ms margin to original 5ms guard; no root-cause or U acceptance claim. Recommend scoped conventional V2 CPU-vs-elapsed attribution review before implementation and native dispatch, not speculative correction. No host/pressure/limit/cleanup changes or worker connection.
+
+### V2 targeted diagnostic authorization
+
+Maintainer authorized [V2 scope CPU attribution](s1-v-linux-observation-latency.md#v2-targeted-receiving-authorization-2027-01-02-pacific), one ordinary four-positive diagnostic after independently qualified measurements and actual Linux deterministic receiving, first refusal stop. Preserve original V/U scope checks, wall bound, resource/pressure/cleanup/ownership, no new acceptance; separate exact ref and workflow, report before V3. No worker connection, assembly or S2.
