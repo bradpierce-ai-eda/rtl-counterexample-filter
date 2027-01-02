@@ -230,6 +230,7 @@ func (d *Domain) observeLocked() (out Evidence, err error) {
 	// A slow/failed sample does not buy more time for cleanup. The earliest
 	// elapsed observation bound is conservative if native execution stalls.
 	prior := d.guard.State().LastAt
+	var policyStarted time.Time
 	// A still-held lease expiry must remain the original timestamp even if
 	// sampling notices it late. Closed but not settled remains an obligation.
 	relevantCutoff := d.profile.Cutoff
@@ -252,16 +253,34 @@ func (d *Domain) observeLocked() (out Evidence, err error) {
 			}
 			d.faultAt = bound
 		}
+		// The guard's exact measured candidate is preserved on bound
+		// rejection; earlier failures report actual elapsed to detection.
+		now := time.Now()
+		proofElapsed := now.Sub(out.Started)
+		if out.Stage == "guard validation" {
+			proofElapsed = out.Finished.Sub(out.Started)
+		}
+		if !policyStarted.IsZero() && out.PolicyElapsed == 0 {
+			out.PolicyElapsed = now.Sub(policyStarted)
+		}
+		err = fmt.Errorf("%w (stage=%s proof_elapsed=%s native_elapsed=%s outer_elapsed=%s policy_elapsed=%s scopes=%d/%d ancestors=%d/%d)",
+			err, out.Stage, proofElapsed, out.NativeElapsed, out.OuterElapsed, out.PolicyElapsed,
+			len(out.Scopes), len(d.scopes), out.AncestorCount, len(d.ancestors))
 	}()
 	out, err = d.observeNative()
 	if err != nil {
 		return out, d.fail(err)
 	}
+	out.Stage = "outer caller/launcher evidence"
+	outerStarted := time.Now()
 	out.Outer, err = d.measureOuter()
+	out.OuterElapsed = time.Since(outerStarted)
 	if err != nil {
 		return out, d.fail(err)
 	}
 	out.Finished = time.Now()
+	policyStarted = out.Finished
+	out.Stage = "policy/settlement"
 	if !out.Finished.Before(relevantCutoff) {
 		return out, d.failAt(fmt.Errorf("native observation crossed original lease cutoff"), relevantCutoff)
 	}
@@ -351,6 +370,7 @@ func (d *Domain) observeLocked() (out Evidence, err error) {
 		}
 	}
 	out.Finished = time.Now()
+	out.PolicyElapsed = out.Finished.Sub(policyStarted)
 	if !out.Finished.Before(relevantCutoff) {
 		return out, d.failAt(fmt.Errorf("native settlement crossed original lease cutoff"), relevantCutoff)
 	}
@@ -358,6 +378,7 @@ func (d *Domain) observeLocked() (out Evidence, err error) {
 	// Complete/OwnershipExact refer to the known direct-only fixture roster
 	// inside D and bracketed caller/launcher identities. The guard does not
 	// attest exact attribution of preexisting/outside-provider pages.
+	out.Stage = "guard validation"
 	e = d.guard.Observe(resourceguard.Observation{At: out.Finished, ProofElapsed: out.Finished.Sub(out.Started), Coverage: resourceguard.Complete,
 		ObservedBytes: out.Inclusive.Current, BudgetBytes: budget, PressureNormal: true, OwnershipExact: true, Settled: tokens})
 	out.Guard = d.guard.State()
@@ -400,7 +421,10 @@ func (d *Domain) initAdmission(c Config) error {
 		return e
 	}
 	d.outerPeak = d.outer.SelfBytes + d.outer.LauncherBytes
-	ctr, e := counters(d.root, ".")
+	ctr, e := d.countersBound(d.rootFD)
+	if e == nil {
+		e = same(d.mount, d.rel, d.rootFD)
+	}
 	if e != nil {
 		return e
 	}

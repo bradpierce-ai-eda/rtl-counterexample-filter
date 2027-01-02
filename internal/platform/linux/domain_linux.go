@@ -46,6 +46,9 @@ type Domain struct {
 	root, mount           *os.Root
 	rel                   string
 	rootFD                *os.File
+	supervisorFD          *os.File
+	ancestorFDs           map[string]*os.File
+	controlScratch        [maxControlRead + 1]byte
 	scopes                map[string]*Scope
 	work                  *Scope
 	unsafe                error
@@ -110,12 +113,29 @@ func controlCeiling(r *os.Root, p string) (Ceiling, error) {
 	}
 	return ceiling(s)
 }
-func counters(r *os.Root, p string) (c Counters, e error) {
+func counters(r *os.Root, p string) (Counters, error) {
+	return countersFrom(func(name string) (string, error) { return read(r, filepath.Join(p, name)) })
+}
+func countersFrom(readControl func(string) (string, error)) (c Counters, e error) {
+	numerical := func(name string) (uint64, error) {
+		raw, e := readControl(name)
+		if e != nil {
+			return 0, e
+		}
+		return uintText(raw)
+	}
+	controlCeiling := func(name string) (Ceiling, error) {
+		raw, e := readControl(name)
+		if e != nil {
+			return Ceiling{}, e
+		}
+		return ceiling(raw)
+	}
 	for _, a := range []struct {
 		name string
 		v    *uint64
 	}{{"memory.current", &c.Current}, {"memory.peak", &c.Peak}, {"pids.current", &c.Tasks}, {"memory.swap.current", &c.Swap}} {
-		if *a.v, e = numerical(r, filepath.Join(p, a.name)); e != nil {
+		if *a.v, e = numerical(a.name); e != nil {
 			return c, e
 		}
 	}
@@ -123,7 +143,7 @@ func counters(r *os.Root, p string) (c Counters, e error) {
 		name string
 		v    *Ceiling
 	}{{"memory.high", &c.High}, {"memory.max", &c.Max}, {"pids.max", &c.TasksMax}, {"memory.swap.max", &c.SwapMax}} {
-		if *a.v, e = controlCeiling(r, filepath.Join(p, a.name)); e != nil {
+		if *a.v, e = controlCeiling(a.name); e != nil {
 			return c, e
 		}
 	}
@@ -136,7 +156,7 @@ func counters(r *os.Root, p string) (c Counters, e error) {
 		{"pids.events.local", []string{"max"}, &c.LocalTasks}, {"pids.events", []string{"max"}, &c.HierarchicalTasks},
 		{"memory.swap.events", []string{"high", "max", "fail"}, &c.SwapEvents},
 	} {
-		raw, err := read(r, filepath.Join(p, a.name))
+		raw, err := readControl(a.name)
 		if err != nil {
 			return c, err
 		}
@@ -144,7 +164,7 @@ func counters(r *os.Root, p string) (c Counters, e error) {
 			return c, e
 		}
 	}
-	raw, e := read(r, filepath.Join(p, "cgroup.events"))
+	raw, e := readControl("cgroup.events")
 	if e != nil {
 		return c, e
 	}
@@ -153,7 +173,7 @@ func counters(r *os.Root, p string) (c Counters, e error) {
 		return c, fmt.Errorf("invalid populated: %v", e)
 	}
 	c.Populated = ev["populated"] == 1
-	group, e := numerical(r, filepath.Join(p, "memory.oom.group"))
+	group, e := numerical("memory.oom.group")
 	if e != nil || group > 1 {
 		return c, fmt.Errorf("invalid OOM group: %v", e)
 	}
@@ -161,7 +181,10 @@ func counters(r *os.Root, p string) (c Counters, e error) {
 	return c, nil
 }
 func pidList(r *os.Root, p string) ([]int, error) {
-	raw, e := read(r, filepath.Join(p, "cgroup.procs"))
+	return pidListFrom(func(name string) (string, error) { return read(r, filepath.Join(p, name)) })
+}
+func pidListFrom(readControl func(string) (string, error)) ([]int, error) {
+	raw, e := readControl("cgroup.procs")
 	if e != nil {
 		return nil, e
 	}
@@ -182,6 +205,9 @@ func pidList(r *os.Root, p string) ([]int, error) {
 	return out, nil
 }
 func same(r *os.Root, p string, f *os.File) error {
+	if r == nil || f == nil {
+		return fmt.Errorf("missing bound directory")
+	}
 	a, e := r.Lstat(p)
 	if e != nil {
 		return e
@@ -248,6 +274,7 @@ func Open(c Config) (*Domain, error) {
 	success := false
 	defer func() {
 		if !success {
+			d.closeObservationSources()
 			if d.rootFD != nil {
 				d.rootFD.Close()
 			}
@@ -306,11 +333,17 @@ func Open(c Config) (*Domain, error) {
 	if _, e = counters(root, "."); e != nil {
 		return nil, fmt.Errorf("NOT_RUN: required counters: %w", e)
 	}
+	if e = d.bindObservationSources(); e != nil {
+		return nil, fmt.Errorf("NOT_RUN: observation source binding: %w", e)
+	}
 	if e = d.checkAncestors(c.Work); e != nil {
 		return nil, fmt.Errorf("NOT_RUN: ancestor limits: %w", e)
 	}
 	for p := d.rel; p != "."; p = filepath.Dir(p) {
-		a, e := counters(d.mount, p)
+		a, e := d.countersBound(d.ancestorFDs[p])
+		if e == nil {
+			e = same(d.mount, p, d.ancestorFDs[p])
+		}
 		if e != nil {
 			return nil, fmt.Errorf("NOT_RUN: ancestor accounting: %w", e)
 		}
@@ -329,11 +362,24 @@ func Open(c Config) (*Domain, error) {
 }
 func (d *Domain) checkAncestors(l Limits) error {
 	for p := d.rel; p != "."; p = filepath.Dir(p) {
-		mem, e := numerical(d.mount, filepath.Join(p, "memory.current"))
+		f := d.ancestorFDs[p]
+		if e := same(d.mount, p, f); e != nil {
+			return e
+		}
+		readControl := d.boundReader(f)
+		raw, e := readControl("memory.current")
 		if e != nil {
 			return e
 		}
-		tasks, e := numerical(d.mount, filepath.Join(p, "pids.current"))
+		mem, e := uintText(raw)
+		if e != nil {
+			return e
+		}
+		raw, e = readControl("pids.current")
+		if e != nil {
+			return e
+		}
+		tasks, e := uintText(raw)
 		if e != nil {
 			return e
 		}
@@ -341,13 +387,20 @@ func (d *Domain) checkAncestors(l Limits) error {
 			name               string
 			current, requested uint64
 		}{{"memory.max", mem, l.MemoryMax}, {"memory.high", mem, l.MemoryMax}, {"pids.max", tasks, l.Tasks}} {
-			c, e := controlCeiling(d.mount, filepath.Join(p, v.name))
+			raw, e := readControl(v.name)
+			if e != nil {
+				return e
+			}
+			c, e := ceiling(raw)
 			if e != nil {
 				return e
 			}
 			if !c.Unlimited && (v.current > c.Bytes || v.requested > c.Bytes-v.current) {
 				return fmt.Errorf("insufficient ancestor %s", v.name)
 			}
+		}
+		if e := same(d.mount, p, f); e != nil {
+			return e
 		}
 	}
 	return nil
@@ -402,7 +455,10 @@ func (d *Domain) create(path string, role Role, l Limits, interior bool) (*Scope
 			kill.Close()
 		}
 	}()
-	c, e := counters(d.root, path)
+	c, e := d.countersBound(fd)
+	if e == nil {
+		e = same(d.root, path, fd)
+	}
 	if e != nil {
 		return nil, e
 	}
@@ -507,13 +563,16 @@ type ScopeEvidence struct {
 	PIDs       []int
 }
 type Evidence struct {
-	Started, Finished time.Time
-	Inclusive         Counters
-	Scopes            []ScopeEvidence
-	Pressure          Pressure
-	Outer             OuterEvidence
-	BudgetBytes       uint64
-	Guard             resourceguard.State
+	Started, Finished                          time.Time
+	Stage                                      string
+	NativeElapsed, OuterElapsed, PolicyElapsed time.Duration
+	AncestorCount                              int
+	Inclusive                                  Counters
+	Scopes                                     []ScopeEvidence
+	Pressure                                   Pressure
+	Outer                                      OuterEvidence
+	BudgetBytes                                uint64
+	Guard                                      resourceguard.State
 }
 
 func hostPressure() (p Pressure, e error) {
@@ -546,10 +605,12 @@ func (d *Domain) observeNative() (out Evidence, err error) {
 	out.Started = time.Now()
 	defer func() {
 		out.Finished = time.Now()
+		out.NativeElapsed = out.Finished.Sub(out.Started)
 		if err != nil {
 			d.fail(err)
 		}
 	}()
+	out.Stage = "provider identity"
 	if d.unsafe != nil {
 		return out, d.unsafe
 	}
@@ -560,21 +621,24 @@ func (d *Domain) observeNative() (out Evidence, err error) {
 	if e != nil || own != filepath.Join(d.rel, "supervisor") {
 		return out, fmt.Errorf("supervisor ownership changed")
 	}
-	pids, e := pidList(d.root, ".")
+	out.Stage = "provider/supervisor roster"
+	if e := same(d.root, "supervisor", d.supervisorFD); e != nil {
+		return out, e
+	}
+	pids, e := d.pidListBound(d.rootFD)
 	if e != nil || len(pids) != 0 {
 		return out, fmt.Errorf("unowned root members")
 	}
-	pids, e = pidList(d.root, "supervisor")
+	pids, e = d.pidListBound(d.supervisorFD)
 	if e != nil || len(pids) != 1 || pids[0] != os.Getpid() {
 		return out, fmt.Errorf("unowned supervisor members")
 	}
-	for _, path := range []string{".", "supervisor"} {
-		dir, e := d.root.Open(path)
-		if e != nil {
-			return out, e
-		}
-		entries, e := dir.ReadDir(-1)
-		dir.Close()
+	for _, source := range []struct {
+		path string
+		dir  *os.File
+	}{{".", d.rootFD}, {"supervisor", d.supervisorFD}} {
+		path := source.path
+		entries, e := entriesBound(source.dir)
 		if e != nil {
 			return out, e
 		}
@@ -584,20 +648,26 @@ func (d *Domain) observeNative() (out Evidence, err error) {
 			}
 		}
 	}
-	if out.Inclusive, err = counters(d.root, "."); err != nil {
+	out.Stage = "provider counters"
+	if out.Inclusive, err = d.countersBound(d.rootFD); err != nil {
 		return out, err
 	}
+	out.Stage = "ancestor counters"
 	d.ancestorCurrent = map[string]Counters{}
 	for path, prior := range d.ancestors {
 		c := out.Inclusive
 		if path != d.rel {
 			var e error
-			c, e = counters(d.mount, path)
+			if e = same(d.mount, path, d.ancestorFDs[path]); e != nil {
+				return out, e
+			}
+			c, e = d.countersBound(d.ancestorFDs[path])
 			if e != nil {
 				return out, e
 			}
 		}
 		d.ancestorCurrent[path] = c
+		out.AncestorCount++
 		if c.Max != prior.Max || c.High != prior.High || c.TasksMax != prior.TasksMax || c.SwapMax != prior.SwapMax || c.OOMGroup != prior.OOMGroup ||
 			(!c.Max.Unlimited && c.Current > c.Max.Bytes) || (!c.High.Unlimited && c.Current > c.High.Bytes) || (!c.TasksMax.Unlimited && c.Tasks > c.TasksMax.Bytes) ||
 			(!c.SwapMax.Unlimited && c.Swap > c.SwapMax.Bytes) || c.Peak < prior.Peak {
@@ -613,16 +683,12 @@ func (d *Domain) observeNative() (out Evidence, err error) {
 			}
 		}
 	}
+	out.Stage = "scope topology/counters/membership"
 	for path, s := range d.scopes {
 		if err = same(d.root, path, s.fd); err != nil {
 			return out, err
 		}
-		dir, e := d.root.Open(path)
-		if e != nil {
-			return out, e
-		}
-		entries, e := dir.ReadDir(-1)
-		dir.Close()
+		entries, e := entriesBound(s.fd)
 		if e != nil {
 			return out, e
 		}
@@ -631,14 +697,14 @@ func (d *Domain) observeNative() (out Evidence, err error) {
 				return out, fmt.Errorf("unexpected cgroup descendant")
 			}
 		}
-		c, e := counters(d.root, path)
+		c, e := d.countersBound(s.fd)
 		if e != nil {
 			return out, e
 		}
 		if !exactLimits(c, s.limits, s.role == Slot || s.role == Tool) || c.Peak < s.baseline.Peak || c.Peak < c.Current {
 			return out, fmt.Errorf("scope limits changed: %s", path)
 		}
-		pids, e := pidList(d.root, path)
+		pids, e := d.pidListBound(s.fd)
 		if e != nil {
 			return out, e
 		}
@@ -663,6 +729,29 @@ func (d *Domain) observeNative() (out Evidence, err error) {
 		}
 		out.Scopes = append(out.Scopes, ScopeEvidence{Path: path, Role: s.role, Counters: c, LocalEvent: event || c.Current > s.limits.MemoryMax || c.Peak > s.limits.MemoryMax || c.Tasks > s.limits.Tasks, PIDs: pids})
 	}
+	out.Stage = "host pressure"
 	out.Pressure, err = hostPressure()
-	return out, err
+	if err != nil {
+		return out, err
+	}
+	out.Stage = "source identity recheck"
+	if err = same(d.mount, d.rel, d.rootFD); err != nil {
+		return out, err
+	}
+	if err = same(d.root, "supervisor", d.supervisorFD); err != nil {
+		return out, err
+	}
+	for path, f := range d.ancestorFDs {
+		if path != d.rel {
+			if err = same(d.mount, path, f); err != nil {
+				return out, err
+			}
+		}
+	}
+	for path, s := range d.scopes {
+		if err = same(d.root, path, s.fd); err != nil {
+			return out, err
+		}
+	}
+	return out, nil
 }

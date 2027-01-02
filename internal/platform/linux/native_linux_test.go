@@ -328,6 +328,7 @@ func TestNativeDelegatedS1(t *testing.T) {
 	if final.Guard.Frozen || len(final.Guard.Pending) != 0 || final.Guard.SettledCount != uint64(len(fixtures)) || len(d.commitments()) != 0 {
 		t.Fatalf("final leases not settled: %+v", final.Guard)
 	}
+	t.Logf("ACTUAL_FINAL_PROOF complete_samples=%d max_proof=%s max_gap=%s last_proof=%s native_elapsed=%s outer_elapsed=%s policy_elapsed=%s scopes=%d ancestors=%d", final.Guard.CompleteSamples, final.Guard.MaxProofElapsed, final.Guard.MaxSampleGap, final.Finished.Sub(final.Started), final.NativeElapsed, final.OuterElapsed, final.PolicyElapsed, len(final.Scopes), final.AncestorCount)
 	t.Log("SCOPED_NATIVE_RESOURCE_GUARD=PASS; inclusive D, conservative outer/commitment charge, monitored scope holds")
 	t.Log("SCOPED_NATIVE_CLOSURE_AND_HEALTHY_ROLE_PROGRESS=PASS; no operational factory or provider-death claim")
 }

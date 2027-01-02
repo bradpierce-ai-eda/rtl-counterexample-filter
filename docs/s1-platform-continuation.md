@@ -60,3 +60,7 @@ Two independent read-only reviews identified and resolved: conflicting earlier M
 ### Q continuation (authorized)
 
 [Q corrective receiving plan](s1-q-lower.md) addresses P2 native/hosted results while preserving all primary-platform gates. No application connection, assembly or S2 until separate authority and affirmative reviewed lower readiness.
+
+### R observation transport correction (authorized)
+
+[R receiving plan](s1-r-linux-observation.md) preserves Q evidence and all proof/resource/cleanup predicates, using conventional retained cgroup directory handles for fresh measurements only. No worker connection until independent review/qualification and separate authority.

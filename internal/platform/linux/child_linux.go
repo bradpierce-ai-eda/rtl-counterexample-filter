@@ -158,7 +158,10 @@ func (s *Scope) Start(exe string, args, env []string, allowDescendants bool, lim
 	if e := same(d.root, s.path, s.fd); e != nil {
 		return nil, d.fail(e)
 	}
-	cc, e := counters(d.root, s.path)
+	cc, e := d.countersBound(s.fd)
+	if e == nil {
+		e = same(d.root, s.path, s.fd)
+	}
 	if e != nil {
 		return nil, d.fail(e)
 	}
@@ -221,7 +224,10 @@ func (s *Scope) Start(exe string, args, env []string, allowDescendants bool, lim
 	if _, e = c.terminal(); e != nil {
 		return c, d.fail(e)
 	}
-	pids, e := pidList(d.root, s.path)
+	pids, e := d.pidListBound(s.fd)
+	if e == nil {
+		e = same(d.root, s.path, s.fd)
+	}
 	if e != nil {
 		return c, d.fail(e)
 	}
@@ -288,7 +294,10 @@ func (s *Scope) closure() (bool, error) {
 	if e := same(s.d.root, s.path, s.fd); e != nil {
 		return false, e
 	}
-	final, e := counters(s.d.root, s.path)
+	final, e := s.d.countersBound(s.fd)
+	if e == nil {
+		e = same(s.d.root, s.path, s.fd)
+	}
 	if e != nil {
 		return false, e
 	}
@@ -590,6 +599,7 @@ func (d *Domain) ReleaseHandles() error {
 		scope.fd.Close()
 		scope.killFD.Close()
 	}
+	d.closeObservationSources()
 	d.rootFD.Close()
 	d.root.Close()
 	d.mount.Close()
