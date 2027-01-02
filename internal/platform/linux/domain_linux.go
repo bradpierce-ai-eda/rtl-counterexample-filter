@@ -40,7 +40,9 @@ type Domain struct {
 	uPolicy  UPressurePolicy
 	uLast    UPressureVerdict
 	// Qualification-only bounded trace, nil outside the native receiving harness.
-	uTrace                []UPressureVerdict
+	uTrace []UPressureVerdict
+	// Qualification-only V recorder, independent of U authority.
+	vTrace                *vRecorder
 	outer                 OuterEvidence
 	domainPeak, outerPeak uint64
 	ancestorCurrent       map[string]Counters
@@ -528,7 +530,7 @@ func (d *Domain) NewScope(parent *Scope, name string, role Role, l Limits) (*Sco
 	if d.scopes[path] != nil {
 		return nil, fmt.Errorf("scope names cannot be reused")
 	}
-	if _, e := d.observeLocked(); e != nil {
+	if _, e := d.observeLocked(vContextReserve); e != nil {
 		return nil, e
 	}
 	commits := d.commitments()
@@ -625,13 +627,17 @@ func hostPressure() (p Pressure, psiStart, psiEnd time.Time, e error) {
 func (d *Domain) Observe() (Evidence, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	return d.observeLocked()
+	return d.observeLocked(vContextObserve)
 }
-func (d *Domain) observeNative() (out Evidence, err error) {
+func (d *Domain) observeNative(ctx vContext) (out Evidence, err error) {
 	out.Started = time.Now()
+	d.vTrace.begin(out.Started, ctx, len(d.uTrace))
 	defer func() {
 		out.Finished = time.Now()
 		out.NativeElapsed = out.Finished.Sub(out.Started)
+		if err == nil {
+			d.vTrace.phase(vPhaseOuter, out.Finished)
+		}
 		if err != nil {
 			d.fail(err)
 		}
@@ -640,22 +646,25 @@ func (d *Domain) observeNative() (out Evidence, err error) {
 	if d.unsafe != nil {
 		return out, d.unsafe
 	}
-	if err = same(d.mount, d.rel, d.rootFD); err != nil {
+	if err = d.observeSame(d.mount, d.rel, d.rootFD); err != nil {
 		return out, err
 	}
-	own, e := processPath(os.Getpid())
+	own, e := d.observeProcessPath(os.Getpid())
 	if e != nil || own != filepath.Join(d.rel, "supervisor") {
 		return out, fmt.Errorf("supervisor ownership changed")
 	}
+	if d.vTrace != nil {
+		d.vTrace.phase(vPhaseRoster, time.Now())
+	}
 	out.Stage = "provider/supervisor roster"
-	if e := same(d.root, "supervisor", d.supervisorFD); e != nil {
+	if e := d.observeSame(d.root, "supervisor", d.supervisorFD); e != nil {
 		return out, e
 	}
-	pids, e := d.pidListBound(d.rootFD)
+	pids, e := d.observePIDs(d.rootFD)
 	if e != nil || len(pids) != 0 {
 		return out, fmt.Errorf("unowned root members")
 	}
-	pids, e = d.pidListBound(d.supervisorFD)
+	pids, e = d.observePIDs(d.supervisorFD)
 	if e != nil || len(pids) != 1 || pids[0] != os.Getpid() {
 		return out, fmt.Errorf("unowned supervisor members")
 	}
@@ -664,7 +673,7 @@ func (d *Domain) observeNative() (out Evidence, err error) {
 		dir  *os.File
 	}{{".", d.rootFD}, {"supervisor", d.supervisorFD}} {
 		path := source.path
-		entries, e := entriesBound(source.dir)
+		entries, e := d.observeEntries(source.dir)
 		if e != nil {
 			return out, e
 		}
@@ -674,17 +683,24 @@ func (d *Domain) observeNative() (out Evidence, err error) {
 			}
 		}
 	}
+	if d.vTrace != nil {
+		d.vTrace.phase(vPhaseInclusive, time.Now())
+	}
 	out.Stage = "provider counters"
 	if out.Inclusive, err = d.countersBound(d.rootFD); err != nil {
 		return out, err
 	}
+	if d.vTrace != nil {
+		d.vTrace.phase(vPhaseAncestors, time.Now())
+	}
 	out.Stage = "ancestor counters"
 	d.ancestorCurrent = map[string]Counters{}
 	for path, prior := range d.ancestors {
+		d.vTrace.count(vCountAncestor, 1)
 		c := out.Inclusive
 		if path != d.rel {
 			var e error
-			if e = same(d.mount, path, d.ancestorFDs[path]); e != nil {
+			if e = d.observeSame(d.mount, path, d.ancestorFDs[path]); e != nil {
 				return out, e
 			}
 			c, e = d.countersBound(d.ancestorFDs[path])
@@ -709,12 +725,19 @@ func (d *Domain) observeNative() (out Evidence, err error) {
 			}
 		}
 	}
+	if d.vTrace != nil {
+		d.vTrace.phase(vPhaseScopes, time.Now())
+	}
 	out.Stage = "scope topology/counters/membership"
 	for path, s := range d.scopes {
-		if err = same(d.root, path, s.fd); err != nil {
+		d.vTrace.count(vCountScope, 1)
+		if d.vTrace != nil {
+			d.vTrace.scopeBegin(uint16(len(out.Scopes)+1), uint8(s.role), time.Now())
+		}
+		if err = d.observeSame(d.root, path, s.fd); err != nil {
 			return out, err
 		}
-		entries, e := entriesBound(s.fd)
+		entries, e := d.observeEntries(s.fd)
 		if e != nil {
 			return out, e
 		}
@@ -730,7 +753,7 @@ func (d *Domain) observeNative() (out Evidence, err error) {
 		if !exactLimits(c, s.limits, s.role == Slot || s.role == Tool) || c.Peak < s.baseline.Peak || c.Peak < c.Current {
 			return out, fmt.Errorf("scope limits changed: %s", path)
 		}
-		pids, e := d.pidListBound(s.fd)
+		pids, e := d.observePIDs(s.fd)
 		if e != nil {
 			return out, e
 		}
@@ -741,7 +764,9 @@ func (d *Domain) observeNative() (out Evidence, err error) {
 			if s.child.captureOverflow.Load() {
 				return out, fmt.Errorf("live capture limit exceeded: %s", s.path)
 			}
+			d.vTrace.count(vCountMembership, 1)
 			if e = s.child.checkMembership(pids); e != nil {
+				d.vTrace.count(vCountError, 1)
 				return out, e
 			}
 		}
@@ -757,30 +782,43 @@ func (d *Domain) observeNative() (out Evidence, err error) {
 		currentHigh, currentKnown := c.LocalMemory["high"]
 		out.Scopes = append(out.Scopes, ScopeEvidence{Path: path, Role: s.role, Counters: c, LocalEvent: event || c.Current > s.limits.MemoryMax || c.Peak > s.limits.MemoryMax || c.Tasks > s.limits.Tasks,
 			LocalHigh: LocalHighEvidence{Prior: priorHigh, Current: currentHigh, Known: priorKnown && currentKnown && currentHigh >= priorHigh}, PIDs: pids})
+		if d.vTrace != nil {
+			d.vTrace.scopeEnd(time.Now())
+		}
+	}
+	if d.vTrace != nil {
+		d.vTrace.phase(vPhaseHost, time.Now())
 	}
 	out.Stage = "host pressure"
 	out.Pressure, out.PSIReadStart, out.PSIReadEnd, err = hostPressure()
+	d.vTrace.psi(out.PSIReadStart, out.PSIReadEnd)
+	if err != nil {
+		d.vTrace.count(vCountError, 1)
+	}
 	if err != nil {
 		// The snapshot did not finish the source recheck. Do not claim
 		// either absence or presence of a localized event from partial data.
 		return out, newHostPressureDiagnostic(err, out, len(d.scopes), true)
 	}
+	if d.vTrace != nil {
+		d.vTrace.phase(vPhaseRecheck, time.Now())
+	}
 	out.Stage = "source identity recheck"
-	if err = same(d.mount, d.rel, d.rootFD); err != nil {
+	if err = d.observeSame(d.mount, d.rel, d.rootFD); err != nil {
 		return out, err
 	}
-	if err = same(d.root, "supervisor", d.supervisorFD); err != nil {
+	if err = d.observeSame(d.root, "supervisor", d.supervisorFD); err != nil {
 		return out, err
 	}
 	for path, f := range d.ancestorFDs {
 		if path != d.rel {
-			if err = same(d.mount, path, f); err != nil {
+			if err = d.observeSame(d.mount, path, f); err != nil {
 				return out, err
 			}
 		}
 	}
 	for path, s := range d.scopes {
-		if err = same(d.root, path, s.fd); err != nil {
+		if err = d.observeSame(d.root, path, s.fd); err != nil {
 			return out, err
 		}
 	}

@@ -168,7 +168,7 @@ func (s *Scope) Start(exe string, args, env []string, allowDescendants bool, lim
 		return nil, fmt.Errorf("launch lease renewal refused")
 	}
 	s.cutoff = earliestTime(s.cutoff, cutoff)
-	if _, e := d.observeLocked(); e != nil {
+	if _, e := d.observeLocked(vContextPreStart); e != nil {
 		return nil, e
 	}
 	if e := d.admit(d.commitments(), d.launchCommitments()); e != nil {
@@ -272,7 +272,7 @@ func (s *Scope) Start(exe string, args, env []string, allowDescendants bool, lim
 	if !d.within(cutoff) {
 		return c, d.failAt(fmt.Errorf("launch crossed original cutoff"), s.cutoff)
 	}
-	if _, e = d.observeLocked(); e != nil {
+	if _, e = d.observeLocked(vContextPostStart); e != nil {
 		return c, e
 	}
 	return c, nil
@@ -443,14 +443,14 @@ func (s *Scope) Await(deadline time.Time) error {
 	if !s.positiveEligible() {
 		return fmt.Errorf("scope-local resource failure; cancellation required")
 	}
-	if e := s.await(deadline, func() error { _, e := d.observeLocked(); return e }); e != nil {
+	if e := s.await(deadline, func() error { _, e := d.observeLocked(vContextSettle); return e }); e != nil {
 		return e
 	}
 	// Actual closure is already recorded. Retain reservation during U
 	// embargo and wait for independently fresh normal settlement within
 	// the identical original deadline.
 	for {
-		if _, e := d.observeLocked(); e != nil {
+		if _, e := d.observeLocked(vContextSettle); e != nil {
 			return e
 		}
 		if !d.within(s.cutoff) {
@@ -514,7 +514,7 @@ func (s *Scope) Cancel(start time.Time) error {
 	defer func() { d.cleaning = false }()
 	var observe func() error
 	if d.unsafe == nil && time.Now().Before(d.profile.Cutoff) {
-		observe = func() error { _, e := d.observeLocked(); return e }
+		observe = func() error { _, e := d.observeLocked(vContextCancel); return e }
 	}
 	return s.cancel(start, observe)
 }

@@ -337,7 +337,7 @@ func (d *Domain) GuardState() resourceguard.State {
 // ObserveLocked reconciles affirmative native facts with policy. Actual
 // cgroup D current/peak stay distinct from the conservative reserve/outer
 // envelope. Native proof elapsed is measured, not imputed from a timer.
-func (d *Domain) observeLocked() (out Evidence, err error) {
+func (d *Domain) observeLocked(ctx vContext) (out Evidence, err error) {
 	// A slow/failed sample does not buy more time for cleanup. The earliest
 	// elapsed observation bound is conservative if native execution stalls.
 	prior := d.guard.State().LastAt
@@ -381,11 +381,18 @@ func (d *Domain) observeLocked() (out Evidence, err error) {
 		if !policyStarted.IsZero() && out.PolicyElapsed == 0 {
 			out.PolicyElapsed = now.Sub(policyStarted)
 		}
+		// Snapshot first rejection at the same endpoint reported by the
+		// existing proof refusal receipt. The fault clock is already latched.
+		failureAt := now
+		if out.Stage == "guard validation" {
+			failureAt = out.Finished
+		}
+		d.vTrace.reject(failureAt)
 		err = fmt.Errorf("%w (stage=%s proof_elapsed=%s native_elapsed=%s outer_elapsed=%s policy_elapsed=%s scopes=%d/%d ancestors=%d/%d)",
 			err, out.Stage, proofElapsed, out.NativeElapsed, out.OuterElapsed, out.PolicyElapsed,
 			len(out.Scopes), len(d.scopes), out.AncestorCount, len(d.ancestors))
 	}()
-	out, err = d.observeNative()
+	out, err = d.observeNative(ctx)
 	if err != nil {
 		return out, d.fail(err)
 	}
@@ -398,6 +405,7 @@ func (d *Domain) observeLocked() (out Evidence, err error) {
 	}
 	out.Finished = time.Now()
 	policyStarted = out.Finished
+	d.vTrace.phase(vPhasePolicy, policyStarted)
 	out.Stage = "policy/settlement"
 	if !out.Finished.Before(relevantCutoff) {
 		return out, d.failAt(fmt.Errorf("native observation crossed original lease cutoff"), relevantCutoff)
@@ -556,6 +564,28 @@ func (d *Domain) observeLocked() (out Evidence, err error) {
 		ObservedBytes: out.Inclusive.Current, BudgetBytes: budget, PressureNormal: normal,
 		PressureStatus: pressureStatus, PressureDisposition: disposition, OwnershipExact: true, Settled: tokens,
 	}, out.Started, before, func(at time.Time) error {
+		// V must join the existing U accepted trace, not invent an alternative
+		// proof. Validate all fallible recorder bookkeeping before the guard's
+		// final clock and before any private TERM or U transaction.
+		if d.vTrace != nil {
+			v := d.vTrace
+			scopes, ancestors := uint32(len(out.Scopes)), uint32(out.AncestorCount)
+			if d.uTrace == nil || !v.current.HasPSIStart || !v.current.HasPSIEnd ||
+				scopes == 0 || scopes > MaxScopes || ancestors == 0 || ancestors > MaxScopes ||
+				v.current.Counts[vCountScope] != scopes || v.current.Counts[vCountAncestor] != ancestors ||
+				v.current.Counts[vCountBound] != 14*ancestors+15*scopes+2 ||
+				v.current.Counts[vCountRoster] != scopes+2 || v.current.Counts[vCountIdentity] != 2*(ancestors+scopes+1) ||
+				v.current.Counts[vCountMembership] < scopes+3 || v.current.MaxScopeOrdinal == 0 || uint32(v.current.MaxScopeOrdinal) > scopes ||
+				v.current.Counts[vCountEOF] != v.current.Counts[vCountBound] ||
+				v.current.Counts[vCountRead] < v.current.Counts[vCountEOF] ||
+				v.current.Counts[vCountError] != 0 {
+				v.current.Invalid = true
+				return errVTrace
+			}
+			if err := v.prepare(at, traceLen); err != nil {
+				return err
+			}
+		}
 		if err := candidate.Finalize(at); err != nil {
 			return err
 		}
@@ -601,6 +631,7 @@ func (d *Domain) observeLocked() (out Evidence, err error) {
 	// endpoint in the validated staged slot, then release settled scopes
 	// and advance the raw consecutive baseline under the native lock.
 	out.Finished = out.Guard.LastAt
+	d.vTrace.accept(out.Finished)
 	finish(out.Finished)
 	out.U = d.uPolicy.Report()
 	if d.uTrace != nil {

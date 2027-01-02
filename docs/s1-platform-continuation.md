@@ -76,3 +76,11 @@ Two independent read-only reviews identified and resolved: conflicting earlier M
 ### U Linux pressure-policy contract review (local; proposed)
 
 [U's concrete Linux-only contract and staged independent receiving plan](s1-u-pressure-policy-contract.md) keeps the prior hard gates and evidence/cleanup limits, explicitly proposes replacement of isolated short-only aggregate stop by bounded embargo/recovery with fixed cumulative PSI budget, and leaves strict S normative until approval. No source/acceptance change or reclassification; no implementation/native/CI publication or P4 connection/S2 authority. Original cutoff remains unchanged even during history priming and recovery.
+
+### V Linux observation latency design-only checkpoint
+
+Exact U1 is implemented/published to draft only, with 2-positive native ordinary PASS and 4-positive STOP before U readiness on 5ms full-proof wall limit. [V evidence, conventional Linux timing/CPU/scheduler diagnosis and staged receiving plan](s1-v-linux-observation-latency.md) retain U pressure policy, kernel containment, all deadlines, inclusive resource/cleanup guarantees, four-worker goal and two-worker regression. Prior S, Darwin and operational gaps remain separate. Diagnose before optimizing; no retries or threshold/priority changes, profiler in acceptance, or native diagnostic authority from this amendment. V1A independent deterministic receiving requires subsequent approval; report before V1B. No worker connection, assembly, merge or S2.
+
+### V1A receiving authorization
+
+Maintainer authorized staged V1A–V4 continuation. [V1A CI isolation](s1-v-linux-observation-latency.md#v1a-receiving-authorization-and-ci-isolation-2027-01-02-pacific) uses a deterministic-only qualification ref with existing native/portable routes unchanged. Native V1B is a separate ref of the reviewed exact commit after V1A evidence, one ordinary 2-positive then 4-positive diagnostic-only case, first failure stops. Root cause unknown; V2 conditional; no worker connection, assembly or S2 authority.

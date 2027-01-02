@@ -144,6 +144,23 @@ func TestNativeDelegatedS1(t *testing.T) {
 	if negative && slots != 4 {
 		t.Fatal("negative fixture requires four slots")
 	}
+	// V is receiving-only on the unchanged ordinary positive fixture.
+	var vDiag *vRecorder
+	var vOrigin time.Time
+	switch os.Getenv("RTLFILTER_LINUX_V_DIAGNOSTIC") {
+	case "":
+	case "1":
+		if negative || vNativeRace {
+			t.Fatal("NOT_RUN: V diagnostic requires ordinary positive fixture")
+		}
+		if e := vCheckReceiptBounds(); e != nil {
+			t.Fatalf("HOLD: V diagnostic allocation/output bound: %v", e)
+		}
+		vOrigin = time.Now()
+		vDiag = newVRecorder(vOrigin)
+	default:
+		t.Fatal("NOT_RUN: invalid V diagnostic arm")
+	}
 	work := Limits{MemoryMax: 1024 << 20, MemoryHigh: 960 << 20, Tasks: 192}
 	cutoff := time.Now().Add(3 * time.Second)
 	d, e := Open(Config{DelegatedRoot: root, Work: work, Profile: FixtureProfile{ID: "reviewed-direct-shape", HeadroomBytes: 64 << 20, Cutoff: cutoff}})
@@ -155,12 +172,37 @@ func TestNativeDelegatedS1(t *testing.T) {
 	// Fixed storage is charged within the existing supervisor envelope.
 	initialPressure := d.pressure
 	d.uTrace = make([]UPressureVerdict, 0, 4096)
+	// V storage was allocated before the unchanged work cutoff and pressure
+	// baseline; charges are measured by the existing inclusive guard.
+	d.vTrace = vDiag
 	prelaunchIndex, settledIndex, finalIndex := -1, -1, -1
 	embargoIndex := -1
 	// Replay/logging is post-closure analysis: it must not consume time
 	// between actual complete native observations or postpone cleanup.
 	defer func() {
 		logNativeUTrace(t, d.uTrace, initialPressure, cutoff)
+		if vDiag != nil {
+			// Deferred aggregate cleanup has already run. Preserve even a
+			// partial/rejected record; its export cannot change refusal.
+			logNativeVTrace(t, vDiag, vOrigin, initialPressure, cutoff)
+			if e := verifyNativeVTrace(vDiag, vOrigin, d.uTrace, d.GuardState().CompleteSamples, !t.Failed()); e != nil {
+				t.Errorf("HOLD: independent V trace validation: %v", e)
+				return
+			}
+			if t.Failed() {
+				if len(d.uTrace) > 0 {
+					if _, e := replayNativeUPrefix(d.uTrace, initialPressure, cutoff, false); e != nil {
+						t.Errorf("HOLD: independent U diagnostic accepted prefix: %v", e)
+						return
+					}
+				}
+				if !vDiag.hasRejected {
+					t.Log("V_DIAGNOSTIC_TRACE_COMPLETE=HOLD; accepted prefix verified, failed trial had no captured proof refusal")
+					return
+				}
+				t.Log("V_DIAGNOSTIC_TRACE_COMPLETE=PASS; accepted prefix and first proof refusal only; no qualification")
+			}
+		}
 		if t.Failed() {
 			return
 		}
@@ -172,6 +214,10 @@ func TestNativeDelegatedS1(t *testing.T) {
 			t.Fatalf("HOLD: independent U raw replay: %+v %v", replayed, e)
 		}
 		t.Logf("U_INDEPENDENT_RAW_REPLAY=PASS samples=%d ready_index=%d prelaunch_index=%d final_index=%d shorts=%d recoveries=%d quiet_ends=%d", len(d.uTrace), replayed.readyAt, prelaunchIndex, finalIndex, replayed.shorts, replayed.recoveries, replayed.ends)
+		if vDiag != nil {
+			t.Log("V_DIAGNOSTIC_TRACE_COMPLETE=PASS; exact V and U receipt join")
+			t.Log("V_DIAGNOSTIC_ONLY=PASS; diagnostic fixture progression and actual cleanup only; no U qualification")
+		}
 		if memoryNegative {
 			// No stress tuning or attempts to fish for a short burst:
 			// naturally observed short-only embargo/recovery is distinct U
@@ -549,8 +595,12 @@ func TestNativeDelegatedS1(t *testing.T) {
 	}
 	finalIndex = len(d.uTrace) - 1
 	t.Logf("ACTUAL_FINAL_PROOF complete_samples=%d max_proof=%s max_gap=%s last_proof=%s native_elapsed=%s outer_elapsed=%s policy_elapsed=%s scopes=%d ancestors=%d", final.Guard.CompleteSamples, final.Guard.MaxProofElapsed, final.Guard.MaxSampleGap, final.Finished.Sub(final.Started), final.NativeElapsed, final.OuterElapsed, final.PolicyElapsed, len(final.Scopes), final.AncestorCount)
-	t.Log("SCOPED_NATIVE_RESOURCE_GUARD=PASS; inclusive D, conservative outer/commitment charge, monitored scope holds")
-	t.Log("SCOPED_NATIVE_CLOSURE_AND_HEALTHY_ROLE_PROGRESS=PASS; no operational factory or provider-death claim")
+	if vDiag == nil {
+		t.Log("SCOPED_NATIVE_RESOURCE_GUARD=PASS; inclusive D, conservative outer/commitment charge, monitored scope holds")
+		t.Log("SCOPED_NATIVE_CLOSURE_AND_HEALTHY_ROLE_PROGRESS=PASS; no operational factory or provider-death claim")
+	} else {
+		t.Log("V_DIAGNOSTIC_FIXTURE_BODY=PASS; inclusive resource guard and healthy sibling closure checks; diagnostic only")
+	}
 	if memoryNegative {
 		if localHighIndex <= prelaunchIndex {
 			t.Fatal("HOLD: no affirmative U-ready actual private high receipt")

@@ -13,6 +13,18 @@ import (
 // A fresh offset-zero read from the retained directory. No control FD or
 // sampled value survives this read. The Domain lock serializes scratch reuse.
 func readBoundControl(dir *os.File, name string, scratch []byte) (string, error) {
+	return readBoundControlObserved(dir, name, scratch, nil)
+}
+
+func readBoundControlObserved(dir *os.File, name string, scratch []byte, recorder *vRecorder) (_ string, err error) {
+	if recorder != nil && recorder.active {
+		recorder.count(vCountBound, 1)
+		defer func() {
+			if err != nil {
+				recorder.count(vCountError, 1)
+			}
+		}()
+	}
 	if dir == nil || name == "" || name == "." || name == ".." || strings.ContainsAny(name, "/\x00") || len(scratch) != maxControlRead+1 {
 		return "", fmt.Errorf("invalid bound control request")
 	}
@@ -35,12 +47,14 @@ func readBoundControl(dir *os.File, name string, scratch []byte) (string, error)
 			break
 		}
 		var got int
+		recorder.count(vCountRead, 1)
 		got, e = syscall.Read(fd, scratch[n:])
 		if e != nil {
 			e = fmt.Errorf("read bound control %s: %w", name, e)
 			break
 		}
 		if got == 0 {
+			recorder.count(vCountEOF, 1)
 			break // affirmative EOF, including empty cgroup.procs
 		}
 		n += got
@@ -129,7 +143,7 @@ func (d *Domain) closeObservationSources() {
 
 func (d *Domain) boundReader(f *os.File) func(string) (string, error) {
 	return func(name string) (string, error) {
-		return readBoundControl(f, name, d.controlScratch[:])
+		return readBoundControlObserved(f, name, d.controlScratch[:], d.vTrace)
 	}
 }
 
@@ -139,4 +153,46 @@ func (d *Domain) countersBound(f *os.File) (Counters, error) {
 
 func (d *Domain) pidListBound(f *os.File) ([]int, error) {
 	return pidListFrom(d.boundReader(f))
+}
+
+func (d *Domain) observeSame(root *os.Root, path string, f *os.File) error {
+	d.vTrace.count(vCountIdentity, 1)
+	e := same(root, path, f)
+	if e != nil {
+		d.vTrace.count(vCountError, 1)
+	}
+	return e
+}
+func (d *Domain) observeEntries(f *os.File) ([]os.DirEntry, error) {
+	d.vTrace.count(vCountRoster, 1)
+	es, e := entriesBound(f)
+	if e != nil {
+		d.vTrace.count(vCountError, 1)
+	}
+	return es, e
+}
+
+// Membership counts cover actual roster/path validation calls and
+// successfully parsed member counts. Failed operations include nested source
+// errors (e.g. failed membership and failed bound transport); they are not a
+// count of unique failing syscalls.
+func (d *Domain) observePIDs(f *os.File) ([]int, error) {
+	d.vTrace.count(vCountMembership, 1)
+	pids, e := d.pidListBound(f)
+	if e != nil {
+		d.vTrace.count(vCountError, 1)
+	} else {
+		d.vTrace.count(vCountMembers, uint32(len(pids)))
+	}
+	return pids, e
+}
+func (d *Domain) observeProcessPath(pid int) (string, error) {
+	d.vTrace.count(vCountMembership, 1)
+	path, e := processPath(pid)
+	if e != nil {
+		d.vTrace.count(vCountError, 1)
+	} else {
+		d.vTrace.count(vCountMembers, 1)
+	}
+	return path, e
 }

@@ -92,6 +92,13 @@ func replayValidPressure(p Pressure) bool {
 // first sample per time bucket using a linear list and independently derives
 // every accepted state from absolute raw counters and bracketed times.
 func replayNativeU(trace []UPressureVerdict, initial Pressure, cutoff time.Time) (nativeUReplay, error) {
+	return replayNativeUPrefix(trace, initial, cutoff, true)
+}
+
+// The diagnostic-only prefix path preserves every existing per-record check.
+// Only the final readiness/resolved-episode gate is inapplicable when the
+// unchanged guard or fixture refused before readiness/completion.
+func replayNativeUPrefix(trace []UPressureVerdict, initial Pressure, cutoff time.Time, requireComplete bool) (nativeUReplay, error) {
 	const w = 2 * time.Second
 	const someBudget, fullBudget = uint64(100000), uint64(20000)
 	const bucketWidth = 10 * time.Millisecond
@@ -268,7 +275,7 @@ func replayNativeU(trace []UPressureVerdict, initial Pressure, cutoff time.Time)
 		}
 		prior, previous = p, current
 	}
-	if state != UNormal || out.readyAt < 0 || out.shorts != out.recoveries || out.shorts != out.ends {
+	if requireComplete && (state != UNormal || out.readyAt < 0 || out.shorts != out.recoveries || out.shorts != out.ends) {
 		return out, fmt.Errorf("U replay ended with unready, unresolved or truncated episode")
 	}
 	return out, nil
