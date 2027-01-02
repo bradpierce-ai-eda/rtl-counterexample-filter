@@ -28,6 +28,22 @@ func cleanupCutoffs(start time.Time) (grace, verify, overall time.Time) {
 	return start.Add(TermGrace), start.Add(TermGrace + KillVerify), start.Add(CleanupAllowance)
 }
 
+// earliestTime treats zero as an absent clock, never as an elapsed deadline.
+func earliestTime(clocks ...time.Time) (first time.Time) {
+	for _, t := range clocks {
+		if !t.IsZero() && (first.IsZero() || t.Before(first)) {
+			first = t
+		}
+	}
+	return first
+}
+
+// cleanupStart cannot grant a new interval after an earlier known cutoff,
+// including a cutoff discovered after it elapsed or during promotion.
+func cleanupStart(now, requested time.Time, clocks ...time.Time) time.Time {
+	return earliestTime(append([]time.Time{now, requested}, clocks...)...)
+}
+
 type Ceiling struct {
 	Bytes     uint64
 	Unlimited bool

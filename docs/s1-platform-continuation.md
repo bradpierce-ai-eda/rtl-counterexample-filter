@@ -55,3 +55,8 @@ P2 and P3 can interleave after reviewed design and authority; each must be compl
 ## Design-document review (P0 only)
 
 Two independent read-only reviews identified and resolved: conflicting earlier Mac-only authority/priority language; non-equivalence of Linux cgroup charges and inclusive host RSS (empty aggregate parent, preexisting charges and protected outer authority); missing Linux delegation/nonescape, OOM/swap and host-pressure distinctions; uncertain Darwin transition requiring affirmative evidence; cgroup kill/empty not a timely reap/EOF certificate; Bazel output redirection not output-size enforcement; explicit S1 diagnostic versus S2 operational boundaries and all primary-target exits; hosted Linux evidence scope. These findings were addressed in this amendment; P1 exact contract/decision-table and receiving tests are now documented in the [P1 proposal](s1-lifecycle-p1.md), but remain unapproved and unimplemented. No existing gate was relaxed.
+
+
+### Q continuation (authorized)
+
+[Q corrective receiving plan](s1-q-lower.md) addresses P2 native/hosted results while preserving all primary-platform gates. No application connection, assembly or S2 until separate authority and affirmative reviewed lower readiness.

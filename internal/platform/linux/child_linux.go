@@ -134,16 +134,26 @@ func (c *Child) checkMembership(pids []int) error {
 // the independent binding check fails.
 func (s *Scope) Start(exe string, args, env []string, allowDescendants bool, limit int, cutoff time.Time) (*Child, error) {
 	d := s.d
+	d.mu.Lock()
+	defer d.mu.Unlock()
 	if allowDescendants {
 		return nil, fmt.Errorf("descendant mode HOLD pending native adoption/wait qualification")
 	}
-	if d.unsafe != nil || s.interior || s.cancelled || s.child != nil || !filepath.IsAbs(exe) || limit <= 0 || limit > maxCapture || !time.Now().Before(cutoff) {
+	if d.unsafe != nil || d.cleaning || !s.reserved || s.interior || s.cancelled || s.child != nil || !filepath.IsAbs(exe) || limit <= 0 || limit > maxCapture || !d.within(cutoff) {
 		return nil, fmt.Errorf("launch refused")
 	}
-	for p := s.path; p != "."; p = filepath.Dir(p) {
-		if ancestor := d.scopes[p]; ancestor != nil && ancestor.cancelled {
-			return nil, fmt.Errorf("ancestor closed")
-		}
+	if !s.cutoff.IsZero() && cutoff.After(s.cutoff) {
+		return nil, fmt.Errorf("launch lease renewal refused")
+	}
+	s.cutoff = earliestTime(s.cutoff, cutoff)
+	if _, e := d.observeLocked(); e != nil {
+		return nil, e
+	}
+	if e := d.admit(d.commitments(), d.launchCommitments()); e != nil {
+		return nil, e
+	}
+	if !s.positiveEligible() {
+		return nil, fmt.Errorf("ancestor failed or closed")
 	}
 	if e := same(d.root, s.path, s.fd); e != nil {
 		return nil, d.fail(e)
@@ -170,6 +180,29 @@ func (s *Scope) Start(exe string, args, env []string, allowDescendants bool, lim
 	c.cmd.Stdout = w
 	c.cmd.Stderr = ew
 	c.cmd.SysProcAttr = &syscall.SysProcAttr{UseCgroupFD: true, CgroupFD: int(s.fd.Fd()), PidFD: &c.pidfd}
+	// Native setup may have consumed the original launch interval. Recheck
+	// both lease cutoff and recent policy immediately before payload birth.
+	if !d.within(cutoff) {
+		r.Close()
+		w.Close()
+		er.Close()
+		ew.Close()
+		return nil, d.failAt(fmt.Errorf("launch cutoff reached before birth"), s.cutoff)
+	}
+	if e = d.admit(d.commitments(), d.launchCommitments()); e != nil {
+		r.Close()
+		w.Close()
+		er.Close()
+		ew.Close()
+		return nil, e
+	}
+	if !d.within(s.cutoff) {
+		r.Close()
+		w.Close()
+		er.Close()
+		ew.Close()
+		return nil, d.failAt(fmt.Errorf("launch lease expired before birth"), s.cutoff)
+	}
 	e = c.cmd.Start()
 	w.Close()
 	ew.Close()
@@ -208,8 +241,11 @@ func (s *Scope) Start(exe string, args, env []string, allowDescendants bool, lim
 			}
 		}
 	}
-	if !time.Now().Before(cutoff) {
-		return c, d.fail(fmt.Errorf("launch crossed original cutoff"))
+	if !d.within(cutoff) {
+		return c, d.failAt(fmt.Errorf("launch crossed original cutoff"), s.cutoff)
+	}
+	if _, e = d.observeLocked(); e != nil {
+		return c, e
 	}
 	return c, nil
 }
@@ -265,6 +301,11 @@ func (s *Scope) closure() (bool, error) {
 	c.receipt.Empty = !final.Populated
 	if c.receipt.Reaped && c.receipt.Exited && c.receipt.Empty && c.receipt.StdoutEOF && c.receipt.StderrEOF {
 		if !c.closed {
+			if s.d.unsafe == nil && !s.held {
+				if e = s.d.hold(s); e != nil {
+					return false, e
+				}
+			}
 			if e = syscall.Close(c.pidfd); e != nil {
 				return false, e
 			}
@@ -275,6 +316,11 @@ func (s *Scope) closure() (bool, error) {
 	return false, nil
 }
 func (s *Scope) Receipt() Receipt {
+	s.d.mu.Lock()
+	defer s.d.mu.Unlock()
+	return s.receiptLocked()
+}
+func (s *Scope) receiptLocked() Receipt {
 	if s.child == nil {
 		return Receipt{}
 	}
@@ -283,12 +329,51 @@ func (s *Scope) Receipt() Receipt {
 }
 func (s *Scope) under(path string) bool { return path == s.path || strings.HasPrefix(path, s.path+"/") }
 
+// positiveEligible is under the outer lock; a failed/closed ancestor cannot
+// authorize descendant success. Closure and cleanup have separate authority.
+func (s *Scope) positiveEligible() bool {
+	for p := s.path; p != "."; p = filepath.Dir(p) {
+		if a := s.d.scopes[p]; a != nil && (a.fault || a.cancelled) {
+			return false
+		}
+	}
+	return true
+}
+
 // Await requires actual wait/reap, actual EOF on both independently drained
 // streams and recursive populated=0. It never converts forced closure to EOF.
-func (s *Scope) Await(deadline time.Time) error { return s.await(deadline, nil) }
+func (s *Scope) Await(deadline time.Time) error {
+	d := s.d
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if s.child == nil || s.cutoff.IsZero() || deadline.IsZero() || deadline.After(s.cutoff) || deadline.After(d.profile.Cutoff) || d.unsafe != nil {
+		return d.failAt(fmt.Errorf("await refused, original lease retained"), s.cutoff)
+	}
+	s.cutoff = earliestTime(s.cutoff, deadline)
+	if !d.within(s.cutoff) {
+		return d.failAt(fmt.Errorf("await cutoff reached"), s.cutoff)
+	}
+	if !s.positiveEligible() {
+		return fmt.Errorf("scope-local resource failure; cancellation required")
+	}
+	if e := s.await(deadline, func() error { _, e := d.observeLocked(); return e }); e != nil {
+		return e
+	}
+	_, e := d.observeLocked()
+	if e == nil && !d.within(s.cutoff) {
+		return d.failAt(fmt.Errorf("fresh closure evidence crossed original cutoff"), s.cutoff)
+	}
+	if e == nil && !s.positiveEligible() {
+		return fmt.Errorf("scope-local resource failure; no positive completion")
+	}
+	return e
+}
 func (s *Scope) await(deadline time.Time, observe func() error) error {
 	last := time.Now()
-	for time.Now().Before(deadline) {
+	for time.Now().Before(earliestTime(deadline, s.cutoff)) {
+		if !s.positiveEligible() {
+			return fmt.Errorf("scope-local resource failure; cancellation required")
+		}
 		if observe != nil && time.Since(last) >= 20*time.Millisecond {
 			last = time.Now()
 			if e := observe(); e != nil {
@@ -300,26 +385,57 @@ func (s *Scope) await(deadline time.Time, observe func() error) error {
 			return s.d.fail(e)
 		}
 		if closed {
-			if !time.Now().Before(deadline) {
-				return s.d.fail(fmt.Errorf("closure after original deadline"))
+			if !time.Now().Before(earliestTime(deadline, s.cutoff)) {
+				return s.d.failAt(fmt.Errorf("closure after original deadline"), earliestTime(deadline, s.cutoff))
 			}
-			r := s.Receipt()
+			r := s.receiptLocked()
 			if r.Stdout.Overflow || r.Stderr.Overflow {
 				return s.d.fail(fmt.Errorf("capture exceeded"))
 			}
 			return nil
 		}
+		s.d.mu.Unlock()
 		time.Sleep(2 * time.Millisecond)
+		s.d.mu.Lock()
 	}
-	return s.d.fail(fmt.Errorf("closure deadline exceeded"))
+	return s.d.failAt(fmt.Errorf("closure deadline exceeded"), earliestTime(deadline, s.cutoff))
 }
 
 // Cancel owns only the selected subtree and its retained direct pidfds.
-// No wait is done under a running-child lock, no signal uses a numeric PID.
+// No signal uses a numeric PID. Bounded waits release the outer native lock.
 // Final per-scope counters and empty state remain in the retained domain.
-func (s *Scope) Cancel(start time.Time) error { return s.cancel(start, nil) }
+func (s *Scope) Cancel(start time.Time) error {
+	d := s.d
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.cleaning {
+		return d.fail(fmt.Errorf("concurrent cleanup requires aggregate promotion"))
+	}
+	d.cleaning = true
+	defer func() { d.cleaning = false }()
+	var observe func() error
+	if d.unsafe == nil && time.Now().Before(d.profile.Cutoff) {
+		observe = func() error { _, e := d.observeLocked(); return e }
+	}
+	return s.cancel(start, observe)
+}
+
+// Retired, independently settled scopes are no longer cleanup obligations;
+// every still-held, reserved or unclosed scope in the target contributes its
+// original deadline and fault clock. Promotion can tighten but never renew.
+func (s *Scope) cleanupClock(start, now time.Time) time.Time {
+	d := s.d
+	start = cleanupStart(now, start, d.profile.Cutoff, d.faultAt)
+	for path, scope := range d.scopes {
+		if s.under(path) && (scope.reserved || scope.held || scope.child != nil && !scope.child.closed) {
+			start = cleanupStart(now, start, scope.cutoff, scope.localFaultAt)
+		}
+	}
+	return start
+}
 func (s *Scope) cancel(start time.Time, observe func() error) error {
 	d := s.d
+	start = s.cleanupClock(start, time.Now())
 	grace, verify, deadline := cleanupCutoffs(start)
 	var first error
 	record := func(e error) {
@@ -330,6 +446,9 @@ func (s *Scope) cancel(start time.Time, observe func() error) error {
 	for path, scope := range d.scopes {
 		if s.under(path) {
 			scope.cancelled = true
+			if d.unsafe == nil && scope != d.work && !scope.held && (scope.reserved || scope.interior) {
+				record(d.hold(scope))
+			}
 			if scope.child != nil {
 				record(scope.child.signal(syscall.SIGTERM))
 			}
@@ -343,6 +462,8 @@ func (s *Scope) cancel(start time.Time, observe func() error) error {
 		// The revised target inherits the original clock, not another grace.
 		observe = nil
 		s = d.work
+		start = s.cleanupClock(start, time.Now())
+		grace, verify, deadline = cleanupCutoffs(start)
 		killed = false
 		for _, scope := range d.scopes {
 			scope.cancelled = true
@@ -353,6 +474,14 @@ func (s *Scope) cancel(start time.Time, observe func() error) error {
 	}
 	last := start
 	for {
+		// Faults/lease expiries detected by another serialized operation may
+		// tighten the existing cleanup clock, never grant a fresh interval.
+		start = s.cleanupClock(start, time.Now())
+		grace, verify, deadline = cleanupCutoffs(start)
+		if d.unsafe != nil && s != d.work {
+			record(d.unsafe)
+			promote()
+		}
 		if !time.Now().Before(verify) {
 			record(d.fail(fmt.Errorf("KILL verification cutoff reached")))
 			promote()
@@ -373,6 +502,15 @@ func (s *Scope) cancel(start time.Time, observe func() error) error {
 			}
 		}
 		if all {
+			if observe != nil && time.Now().Before(verify) && d.unsafe == nil {
+				if e := observe(); e != nil {
+					record(d.fail(e))
+					if s != d.work {
+						promote()
+						continue
+					}
+				}
+			}
 			if !time.Now().Before(verify) {
 				record(d.fail(fmt.Errorf("closure beyond KILL verification cutoff")))
 				if s != d.work {
@@ -417,7 +555,9 @@ func (s *Scope) cancel(start time.Time, observe func() error) error {
 		if !time.Now().Before(deadline) {
 			break
 		}
+		d.mu.Unlock()
 		time.Sleep(2 * time.Millisecond)
+		d.mu.Lock()
 	}
 	for path, scope := range d.scopes {
 		if s.under(path) && scope.child != nil && !scope.child.closed {
@@ -432,6 +572,11 @@ func (d *Domain) CancelAll(start time.Time) error { return d.work.Cancel(start) 
 // ReleaseHandles is not reservation release, domain removal, or provider
 // closure. Keep all charged cgroups intact for exact provider accounting.
 func (d *Domain) ReleaseHandles() error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.cleaning {
+		return fmt.Errorf("cleanup still active")
+	}
 	for _, scope := range d.scopes {
 		empty, e := scope.closure()
 		if e != nil {

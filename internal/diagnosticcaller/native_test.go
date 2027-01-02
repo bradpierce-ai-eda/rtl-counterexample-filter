@@ -139,6 +139,12 @@ func nativeFixtureConfig(t *testing.T, mode string) Config {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Hosted Darwin may report an executable through a symlinked temporary
+	// path. Review the physical executable before hashing and admission.
+	exe, err = filepath.EvalSymlinks(exe)
+	if err != nil {
+		t.Fatal(err)
+	}
 	raw, err := os.ReadFile(exe)
 	if err != nil {
 		t.Fatal(err)

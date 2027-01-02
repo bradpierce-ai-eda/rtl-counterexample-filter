@@ -5,7 +5,10 @@ package darwin
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"syscall"
 	"testing"
@@ -123,6 +126,33 @@ func p1ScopeReport(t *testing.T, name string, h *ChildHandle, r ChildReport, can
 }
 
 func TestP1BrokerNativeShapes(t *testing.T) {
+	p1BrokerNativeShapes(t, false)
+}
+
+// Exercise the same independently qualified two-/four-owner shapes with the
+// actual admitted-root pressure source, without constructing artificial host
+// pressure. A capability refusal is explicitly HOLD, never shape acceptance.
+func TestP3ActualPressurePreflight(t *testing.T) {
+	p := ObserveHostPressure()
+	t.Logf("P3_ACTUAL_PRESSURE_OBSERVATION %+v", p)
+	if err := RequireHostPressure(); err != nil {
+		t.Logf("HOLD_ACTUAL_HOST_PRESSURE_PREFLIGHT %v", err)
+		return
+	}
+	t.Log("PASS_ACTUAL_HOST_PRESSURE_PREFLIGHT: native capability only, not scope qualification")
+}
+
+func TestP3BrokerActualHostPressure(t *testing.T) {
+	if os.Getenv("RTL_S1Q_ACTUAL_HOST_SHAPES") != "1" {
+		t.Skip("HOLD_ACTUAL_HOST_PRESSURE_SHAPES: explicit normal-host lane required")
+	}
+	p := ObserveHostPressure()
+	t.Logf("P3_ACTUAL_PRESSURE_OBSERVATION %+v", p)
+	p1BrokerNativeShapes(t, true)
+}
+
+func p1BrokerNativeShapes(t *testing.T, actualPressure bool) {
+	t.Helper()
 	for _, count := range []int{2, 4} {
 		t.Run(fmt.Sprintf("%d-owners", count), func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), brokerFixtureLimit)
@@ -141,11 +171,29 @@ func TestP1BrokerNativeShapes(t *testing.T) {
 					profiles[name] = p
 				}
 			}
-			root, e := newRoot(map[string]runner.Profile{"anchor": anchor}, InitialTreeRSSLimit, controlledNormalPressure)
+			var root *RootRunner
+			var e error
+			if actualPressure {
+				root, e = NewAdmittedRoot(map[string]runner.Profile{"anchor": anchor}, InitialTreeRSSLimit)
+			} else {
+				root, e = newRoot(map[string]runner.Profile{"anchor": anchor}, InitialTreeRSSLimit, controlledNormalPressure)
+			}
 			if e != nil {
 				t.Fatal(e)
 			}
 			rh, b, e := root.StartQualifiedBrokered(ctx, "anchor", profiles, p1FixtureHeadroom, brokerFixtureScopeRSS)
+			if actualPressure && rh == nil && b == nil && e != nil && strings.Contains(e.Error(), "host pressure not qualified:") {
+				// This error comes from the pre-start actual-pressure checks
+				// (none after cmd.Start); verify both lack of activity and fixture
+				// evidence. A denied host must never take the controlled path.
+				if root.active {
+					t.Fatal("pressure refusal retained active root")
+				}
+				if _, err := os.Stat(filepath.Join(anchor.Directory, "ready")); !os.IsNotExist(err) {
+					t.Fatalf("unexpected readiness on pressure refusal: %v", err)
+				}
+				t.Skipf("HOLD_ACTUAL_HOST_PRESSURE: shape=%d prelaunch refusal: %v", count, e)
+			}
 			observed := map[int]bool{}
 			if rh != nil {
 				observed[rh.(*rootHandle).pid] = true
@@ -233,6 +281,12 @@ func TestP1BrokerNativeShapes(t *testing.T) {
 				if e := confirmGroupAbsent(pid); e != nil {
 					t.Fatal(e)
 				}
+			}
+			if actualPressure {
+				if r.Pressure.Samples == 0 || r.Pressure.UnknownSamples != 0 || r.Pressure.NonNormalSamples != 0 {
+					t.Fatalf("missing affirmative actual pressure receipt: %+v", r.Pressure)
+				}
+				t.Logf("PASS_ACTUAL_HOST_PRESSURE_SHAPE shape=%d pressure=%+v", count, r.Pressure)
 			}
 			if q.ObservedPhaseSamples == 0 {
 				t.Log("NO_AFFIRMATIVE_NATIVE_PHASE: shape/closure evidence only; phase gate remains HOLD")

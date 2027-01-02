@@ -10,10 +10,10 @@ binary=$2
 receipt=$3
 slots=$4
 case_name=$5
-[[ $case_name == positive || ( $case_name == pids && $slots == 4 ) ]] || hold 'invalid fixture case'
+[[ $case_name == positive || ( ( $case_name == pids || $case_name == memory ) && $slots == 4 ) ]] || hold 'invalid fixture case'
 [[ $slots == 2 || $slots == 4 ]] || hold 'invalid fixture cardinality'
 [[ ! -e $receipt && ! -L $receipt ]] || hold 'nonfresh provider receipt'
-[[ $unit =~ ^rtlfilter-s1p2-[0-9]+-[0-9]+-(ordinary|race)-(2|4)-(positive|pids)\.scope$ && $unit == *-"$slots-$case_name.scope" && -x $binary && -f $binary ]] || hold 'invalid reviewed fixture invocation'
+[[ $unit =~ ^rtlfilter-s1p2-[0-9]+-[0-9]+-(ordinary|race)-(2|4)-(positive|pids|memory)\.scope$ && $unit == *-"$slots-$case_name.scope" && -x $binary && -f $binary ]] || hold 'invalid reviewed fixture invocation'
 read -r membership < /proc/self/cgroup || hold 'unified membership absent'
 [[ $membership == 0::/* ]] || hold 'unified membership absent'
 rel=${membership#0::}
@@ -24,9 +24,16 @@ root=/sys/fs/cgroup$rel
 [[ -d $root && $(realpath -- "$root") == "$root" && $(stat -f -c %t -- "$root") == 63677270 ]] || hold 'canonical cgroup2 root unavailable'
 [[ -w $root && -w $root/cgroup.subtree_control && -w $root/cgroup.procs ]] || hold 'provider did not grant writable controls'
 for path in "$root"/*; do [[ ! -d $path ]] || hold 'scope already has child domains'; done
+# Bind the exact provider and its physical parent while the authenticated
+# scope is still present. The independent outer reader uses these native
+# device/inode identities, not mere shell existence tests or a unit name.
+parent=${root%/*}
+[[ $parent == /sys/fs/cgroup/* && -d $parent && $(realpath -- "$parent") == "$parent" && $(stat -f -c %t -- "$parent") == 63677270 ]] || hold 'canonical cgroup2 parent unavailable'
+parent_id=$(stat -c '%d %i' -- "$parent") || hold 'cannot bind provider parent'
+root_id=$(stat -c '%d %i' -- "$root") || hold 'cannot bind provider root'
 mapfile -t occupants < "$root/cgroup.procs"
 [[ ${#occupants[@]} == 1 && ${occupants[0]} == "$$" ]] || hold 'scope is not exclusive'
-(set -o noclobber; printf '%s\n' "$root" > "$receipt") || hold 'cannot record exact provider domain'
+(set -o noclobber; printf '%s\n%s\n%s\n' "$root" "$parent_id" "$root_id" > "$receipt") || hold 'cannot record exact provider domain and parent'
 read -r controllers < "$root/cgroup.controllers" || hold 'controllers absent'
 [[ " $controllers " == *' memory '* && " $controllers " == *' pids '* ]] || hold 'memory/pids delegation absent'
 mkdir -- "$root/supervisor" || hold 'cannot create private supervisor leaf'

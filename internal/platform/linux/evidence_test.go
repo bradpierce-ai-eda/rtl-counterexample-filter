@@ -5,6 +5,28 @@ import (
 	"time"
 )
 
+func TestCleanupClockCannotRenewLeaseOrPromotion(t *testing.T) {
+	base := time.Unix(100, 0)
+	lease := base.Add(30 * time.Millisecond)
+	detected := base.Add(85 * time.Millisecond)
+	profile := base.Add(100 * time.Millisecond)
+	start := cleanupStart(detected, detected, profile, lease, time.Time{})
+	if !start.Equal(lease) {
+		t.Fatalf("late cleanup started at %v, expected original lease %v", start, lease)
+	}
+	promoted := cleanupStart(base.Add(150*time.Millisecond), start, base.Add(20*time.Millisecond), profile)
+	if !promoted.Equal(base.Add(20 * time.Millisecond)) {
+		t.Fatalf("promotion renewed earlier expiry: %v", promoted)
+	}
+	_, verify, overall := cleanupCutoffs(promoted)
+	if !verify.Equal(promoted.Add(TermGrace+KillVerify)) || !overall.Equal(promoted.Add(CleanupAllowance)) {
+		t.Fatal("cleanup allowances changed")
+	}
+	if got := cleanupStart(base, base.Add(time.Second), profile); !got.Equal(base) {
+		t.Fatal("future clock extended actual cleanup start")
+	}
+}
+
 func TestCounterParsingAndMonotonicEvents(t *testing.T) {
 	m, err := pairs("low 0\nhigh 2\nmax 0", "high", "max")
 	if err != nil || m["high"] != 2 {

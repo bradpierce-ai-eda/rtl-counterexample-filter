@@ -8,8 +8,11 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
+
+	"github.com/bradpierce-ai-eda/rtl-counterexample-filter/internal/resourceguard"
 )
 
 const mountPath = "/sys/fs/cgroup"
@@ -18,6 +21,7 @@ const maxControlRead = 64 << 10
 type Config struct {
 	DelegatedRoot string
 	Work          Limits
+	Profile       FixtureProfile
 }
 type Role uint8
 
@@ -29,25 +33,37 @@ const (
 )
 
 type Domain struct {
-	ancestors   map[string]Counters
-	root, mount *os.Root
-	rel         string
-	rootFD      *os.File
-	scopes      map[string]*Scope
-	work        *Scope
-	unsafe      error
+	mu                    sync.Mutex
+	guard                 *resourceguard.Guard
+	profile               FixtureProfile
+	pressure              Pressure
+	outer                 OuterEvidence
+	domainPeak, outerPeak uint64
+	ancestorCurrent       map[string]Counters
+	faultAt               time.Time
+	cleaning              bool
+	ancestors             map[string]Counters
+	root, mount           *os.Root
+	rel                   string
+	rootFD                *os.File
+	scopes                map[string]*Scope
+	work                  *Scope
+	unsafe                error
 }
 type Scope struct {
-	killFD              *os.File
-	killUsed            bool
-	d                   *Domain
-	path                string
-	role                Role
-	limits              Limits
-	fd                  *os.File
-	baseline            Counters
-	interior, cancelled bool
-	child               *Child
+	killFD                *os.File
+	killUsed              bool
+	d                     *Domain
+	path                  string
+	role                  Role
+	limits                Limits
+	fd                    *os.File
+	baseline              Counters
+	interior, cancelled   bool
+	reserved, held, fault bool
+	localFaultAt          time.Time
+	cutoff                time.Time // immutable launch lease, may only tighten
+	child                 *Child
 }
 
 func read(r *os.Root, p string) (string, error) {
@@ -212,7 +228,7 @@ func processPath(pid int) (string, error) {
 // Open accepts only a fresh provider-delegated exclusive D already containing
 // the caller in D/supervisor. No ancestor writes, migration, fallback or sudo.
 func Open(c Config) (*Domain, error) {
-	if !c.Work.valid(MaxWorkBytes) || filepath.Clean(c.DelegatedRoot) != c.DelegatedRoot || !strings.HasPrefix(c.DelegatedRoot, mountPath+"/") {
+	if c.Profile.ID == "" || c.Profile.HeadroomBytes == 0 || !time.Now().Before(c.Profile.Cutoff) || !c.Work.valid(MaxWorkBytes) || filepath.Clean(c.DelegatedRoot) != c.DelegatedRoot || !strings.HasPrefix(c.DelegatedRoot, mountPath+"/") {
 		return nil, fmt.Errorf("NOT_RUN: invalid delegated root or limits")
 	}
 	actual, e := filepath.EvalSymlinks(c.DelegatedRoot)
@@ -302,6 +318,11 @@ func Open(c Config) (*Domain, error) {
 	}
 	if d.work, e = d.create("work", 0, c.Work, true); e != nil {
 		return nil, fmt.Errorf("NOT_RUN: fresh work controls: %w", e)
+	}
+	if e = d.initAdmission(c); e != nil {
+		d.work.fd.Close()
+		d.work.killFD.Close()
+		return nil, e
 	}
 	success = true
 	return d, nil
@@ -394,8 +415,15 @@ func (d *Domain) create(path string, role Role, l Limits, interior bool) (*Scope
 	return s, nil
 }
 func (d *Domain) fail(e error) error {
+	return d.failAt(e, time.Now())
+}
+func (d *Domain) failAt(e error, known time.Time) error {
+	d.faultAt = cleanupStart(time.Now(), known, d.faultAt, d.profile.Cutoff)
 	if d.unsafe == nil {
 		d.unsafe = e
+		if d.guard != nil {
+			d.guard.Fail(e.Error())
+		}
 	}
 	return e
 }
@@ -411,9 +439,12 @@ func validName(name string) bool {
 	return true
 }
 
-// NewScope is serialized by the sole outer caller. Never reuse names.
+// NewScope retains a leaf commitment before payload birth. Serialize native
+// admission, scope mutation and launch under the same outer lock. Never reuse names.
 func (d *Domain) NewScope(parent *Scope, name string, role Role, l Limits) (*Scope, error) {
-	if d.unsafe != nil || len(d.scopes) >= MaxScopes || !validName(name) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.unsafe != nil || d.cleaning || len(d.scopes) >= MaxScopes || !validName(name) {
 		return nil, fmt.Errorf("scope creation frozen")
 	}
 	if parent == nil {
@@ -425,6 +456,38 @@ func (d *Domain) NewScope(parent *Scope, name string, role Role, l Limits) (*Sco
 	if parent == d.work && role != Coordinator && role != Slot || parent != d.work && (parent.role != Slot || role != Worker && role != Tool) || role == Tool && l.MemoryMax > MaxToolBytes {
 		return nil, fmt.Errorf("invalid role/topology")
 	}
+	path := filepath.Join(parent.path, name)
+	if d.scopes[path] != nil {
+		return nil, fmt.Errorf("scope names cannot be reused")
+	}
+	if _, e := d.observeLocked(); e != nil {
+		return nil, e
+	}
+	commits := d.commitments()
+	tasks := d.launchCommitments()
+	if role != Slot {
+		if parent != d.work {
+			localBytes, localTasks := l.MemoryMax, l.Tasks
+			for _, sibling := range d.scopes {
+				if sibling.reserved && filepath.Dir(sibling.path) == parent.path {
+					localBytes += sibling.limits.MemoryMax
+					localTasks += sibling.limits.Tasks
+				}
+			}
+			if localBytes > parent.limits.MemoryMax || localTasks > parent.limits.Tasks {
+				return nil, fmt.Errorf("slot commitment envelope exceeded")
+			}
+		}
+		commits[path] = l.MemoryMax
+		tasks += l.Tasks
+	}
+	reserved, e := committedBytes(commits, 0)
+	if e != nil || reserved > d.work.limits.MemoryMax || tasks > d.work.limits.Tasks {
+		return nil, fmt.Errorf("work commitment envelope exceeded")
+	}
+	if e = d.admit(commits, tasks); e != nil {
+		return nil, e
+	}
 	if e := same(d.root, parent.path, parent.fd); e != nil {
 		return nil, d.fail(e)
 	}
@@ -432,6 +495,7 @@ func (d *Domain) NewScope(parent *Scope, name string, role Role, l Limits) (*Sco
 	if e != nil {
 		return nil, d.fail(e)
 	}
+	s.reserved = role != Slot
 	return s, nil
 }
 
@@ -447,6 +511,9 @@ type Evidence struct {
 	Inclusive         Counters
 	Scopes            []ScopeEvidence
 	Pressure          Pressure
+	Outer             OuterEvidence
+	BudgetBytes       uint64
+	Guard             resourceguard.State
 }
 
 func hostPressure() (p Pressure, e error) {
@@ -467,10 +534,15 @@ func hostPressure() (p Pressure, e error) {
 	return p, e
 }
 
-// Observe produces factual hierarchical charge and local fault signals.
+// observeNative produces factual hierarchical charge and local fault signals.
 // Inclusive is the D counter (supervisor and retired charges included); do not
 // sum it with scopes. Missing/changed sources latch aggregate unsafe.
-func (d *Domain) Observe() (out Evidence, err error) {
+func (d *Domain) Observe() (Evidence, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.observeLocked()
+}
+func (d *Domain) observeNative() (out Evidence, err error) {
 	out.Started = time.Now()
 	defer func() {
 		out.Finished = time.Now()
@@ -515,6 +587,7 @@ func (d *Domain) Observe() (out Evidence, err error) {
 	if out.Inclusive, err = counters(d.root, "."); err != nil {
 		return out, err
 	}
+	d.ancestorCurrent = map[string]Counters{}
 	for path, prior := range d.ancestors {
 		c := out.Inclusive
 		if path != d.rel {
@@ -524,6 +597,7 @@ func (d *Domain) Observe() (out Evidence, err error) {
 				return out, e
 			}
 		}
+		d.ancestorCurrent[path] = c
 		if c.Max != prior.Max || c.High != prior.High || c.TasksMax != prior.TasksMax || c.SwapMax != prior.SwapMax || c.OOMGroup != prior.OOMGroup ||
 			(!c.Max.Unlimited && c.Current > c.Max.Bytes) || (!c.High.Unlimited && c.Current > c.High.Bytes) || (!c.TasksMax.Unlimited && c.Tasks > c.TasksMax.Bytes) ||
 			(!c.SwapMax.Unlimited && c.Swap > c.SwapMax.Bytes) || c.Peak < prior.Peak {
