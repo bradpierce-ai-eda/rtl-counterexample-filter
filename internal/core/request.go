@@ -26,6 +26,10 @@ type CheckedRequest struct {
 	ports    map[string]api.Port
 }
 
+// OwnedRequest returns detached domain data for a consumer. A checked
+// request does not grant source custody, replay or dispatch authorization.
+func (r *CheckedRequest) OwnedRequest() api.Request { return ownRequest(r.request) }
+
 // CheckRequest checks typed values after conversion. The caller must not
 // mutate these values while checking; retained slices are owned copies.
 // Actual source bytes, staged closure, independent reviewed identities and the

@@ -26,7 +26,7 @@ Our [Apache-2.0 license](LICENSE) permits private and commercial adaptations sub
 
 ## Start here
 
-Unpublished S1 development checkpoint: [foundation qualification status](docs/s1-lower-continuation.md). No runnable filter or accepted S1 handoff yet. The reviewed requirements and S0 receipts remain unchanged.
+S1f WIP development checkpoint: [diagnostic pre-connection qualification and sequencing](docs/s1-lower-continuation-f.md). No connected diagnostic worker pair, runnable filter or accepted S1 handoff yet. The reviewed requirements and S0 receipts remain unchanged.
 
 - [Reviewed D0 product specification](docs/spec.md)
 - [Reviewed D0 architecture](docs/architecture.md)

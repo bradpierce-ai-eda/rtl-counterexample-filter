@@ -6,38 +6,41 @@ import (
 	"context"
 	"encoding/hex"
 	"fmt"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
 )
 
 const (
-	MaxExecutableBytes = 256 << 20
-	MaxStagedBytes     = 64 << 20
-	MaxStagedFiles     = 256
-	MaxCaptureBytes    = 1 << 20 // each independent stream
-	MaxGroupMembers    = 256
-	MaxMonitorInterval = 100 * time.Millisecond
-	CleanupAllowance   = 500 * time.Millisecond
-	TerminationGrace   = 200 * time.Millisecond
+	MaxExecutableBytes   = 256 << 20
+	MaxStagedBytes       = 64 << 20
+	MaxStagedFiles       = 256
+	MaxStagedDirectories = 256
+	MaxCaptureBytes      = 1 << 20 // each independent stream
+	MaxGroupMembers      = 256
+	MaxMonitorInterval   = 100 * time.Millisecond
+	CleanupAllowance     = 500 * time.Millisecond
+	TerminationGrace     = 200 * time.Millisecond
 )
 
 // Profile is supplied only by trusted composition; untrusted requests select a
 // previously registered profile, not a native command, arguments or environment.
 type Profile struct {
-	Executable       string
-	ExecutableSHA256 string
-	StagedInputs     []StagedInput
-	Args             []string
-	Environment      []string
-	Directory        string
-	CaptureBytes     int
-	MonitorInterval  time.Duration
-	MaxRSSBytes      uint64
+	Executable        string
+	ExecutableSHA256  string
+	StagedInputs      []StagedInput
+	StagedDirectories []string // explicit reviewed directories (including empty include dirs)
+	Args              []string
+	Environment       []string
+	Directory         string
+	CaptureBytes      int
+	MonitorInterval   time.Duration
+	MaxRSSBytes       uint64
 }
 
-// StagedInput binds one read-only direct-basename fixture input. Original
-// hierarchy/source/dependency closure is still validated above this boundary.
+// StagedInput binds one read-only relative file in an exact private tree.
+// Original source/dependency closure is still validated above this boundary.
 type StagedInput struct {
 	Name   string
 	Bytes  int64
@@ -52,12 +55,81 @@ func validDigest(s string) bool {
 	return err == nil
 }
 
+func validStagedPath(name string) bool {
+	if len(name) == 0 || len(name) > 512 {
+		return false
+	}
+	for _, part := range strings.Split(name, "/") {
+		if part == "" || part == "." || part == ".." || len(part) > 255 {
+			return false
+		}
+		for i := range len(part) {
+			c := part[i]
+			if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' ||
+				c == '_' || c == '-' || c == '.') {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 func (s StagedInput) Validate() error {
-	if len(s.Name) == 0 || len(s.Name) > 255 || s.Name == "." || s.Name == ".." ||
-		strings.ContainsAny(s.Name, "/\\\x00") || s.Bytes < 0 || s.Bytes > MaxStagedBytes || !validDigest(s.SHA256) {
+	if !validStagedPath(s.Name) || s.Bytes < 0 || s.Bytes > MaxStagedBytes || !validDigest(s.SHA256) {
 		return fmt.Errorf("runner: invalid staged input identity")
 	}
 	return nil
+}
+
+// StagedTree derives the exact bounded file and directory inventory including
+// implied ancestors. Explicit directories may be ancestors or empty. A path
+// cannot be both a file and a directory; duplicate declarations refuse.
+func (p Profile) StagedTree() (map[string]StagedInput, map[string]bool, error) {
+	if len(p.StagedInputs) > MaxStagedFiles || len(p.StagedDirectories) > MaxStagedDirectories {
+		return nil, nil, fmt.Errorf("runner: staged path count exceeded")
+	}
+	files := make(map[string]StagedInput, len(p.StagedInputs))
+	dirs := make(map[string]bool, len(p.StagedDirectories))
+	var stagedBytes int64
+	for _, s := range p.StagedInputs {
+		if err := s.Validate(); err != nil {
+			return nil, nil, err
+		}
+		if _, repeated := files[s.Name]; repeated || s.Bytes > MaxStagedBytes-stagedBytes {
+			return nil, nil, fmt.Errorf("runner: staged input repeated or bound exceeded")
+		}
+		files[s.Name] = s
+		stagedBytes += s.Bytes
+	}
+	addDirs := func(name string) error {
+		for name != "." {
+			if _, isFile := files[name]; isFile {
+				return fmt.Errorf("runner: staged file/directory conflict")
+			}
+			dirs[name] = true
+			if len(dirs) > MaxStagedDirectories {
+				return fmt.Errorf("runner: staged directory bound exceeded")
+			}
+			name = path.Dir(name)
+		}
+		return nil
+	}
+	explicit := make(map[string]bool, len(p.StagedDirectories))
+	for _, dir := range p.StagedDirectories {
+		if !validStagedPath(dir) || explicit[dir] {
+			return nil, nil, fmt.Errorf("runner: invalid or repeated explicit directory")
+		}
+		explicit[dir] = true
+		if err := addDirs(dir); err != nil {
+			return nil, nil, err
+		}
+	}
+	for name := range files {
+		if err := addDirs(path.Dir(name)); err != nil {
+			return nil, nil, err
+		}
+	}
+	return files, dirs, nil
 }
 
 // Validate checks the bounded transport. Filesystem/launch checks are native
@@ -72,20 +144,8 @@ func (p Profile) Validate() error {
 	if !validDigest(p.ExecutableSHA256) {
 		return fmt.Errorf("runner: exact executable digest required")
 	}
-	if len(p.StagedInputs) > MaxStagedFiles {
-		return fmt.Errorf("runner: staged file count exceeded")
-	}
-	stagedNames := make(map[string]bool, len(p.StagedInputs))
-	var stagedBytes int64
-	for _, s := range p.StagedInputs {
-		if err := s.Validate(); err != nil {
-			return err
-		}
-		if stagedNames[s.Name] || s.Bytes > MaxStagedBytes-stagedBytes {
-			return fmt.Errorf("runner: staged input repeated or bound exceeded")
-		}
-		stagedNames[s.Name] = true
-		stagedBytes += s.Bytes
+	if _, _, err := p.StagedTree(); err != nil {
+		return err
 	}
 	if p.CaptureBytes <= 0 || p.CaptureBytes > MaxCaptureBytes {
 		return fmt.Errorf("runner: invalid capture bound")
@@ -137,6 +197,7 @@ func validEnvKey(key string) bool {
 // Owned returns detached immutable-at-the-seam command data.
 func (p Profile) Owned() Profile {
 	p.StagedInputs = append([]StagedInput{}, p.StagedInputs...)
+	p.StagedDirectories = append([]string{}, p.StagedDirectories...)
 	p.Args = append([]string{}, p.Args...)
 	p.Environment = append([]string{}, p.Environment...)
 	return p
@@ -159,16 +220,31 @@ type Stream struct {
 
 type Monitoring struct {
 	// RSS is a sampled approximate sum, not an enforced memory ceiling.
-	Known          bool
-	PeakRSSBytes   uint64
-	Samples        uint64
-	UnknownSamples uint64
-	LastError      string
-	MaxInterval    time.Duration
-	SamplingWall   time.Duration
-	PeakMembers    int
+	Known        bool
+	PeakRSSBytes uint64
+	// Largest member and exact member IDs at the peak aggregate sample; not
+	// independent maxima summed across time, and not a separate hard cap.
+	PeakRSSLargestMemberBytes uint64
+	PeakRSSMemberIDs          []int
+	PeakRSSLiveMembers        int
+	Samples                   uint64
+	UnknownSamples            uint64
+	LastError                 string
+	MaxInterval               time.Duration
+	SamplingWall              time.Duration
+	PeakMembers               int
 	// Observation only; these numeric identities confer no signal authority.
 	PeakMemberIDs []int
+}
+
+// PressureMonitoring records required normalized host observations separately
+// from process RSS and from cleanup. AllNormal can be true only when every
+// required sampled observation was known and normal.
+type PressureMonitoring struct {
+	Required                                  bool
+	Samples, UnknownSamples, NonNormalSamples uint64
+	AllNormal                                 bool
+	LastDiagnostic                            string
 }
 
 type Report struct {
@@ -181,6 +257,7 @@ type Report struct {
 	Reaped         bool
 	Stdout, Stderr Stream
 	Monitoring     Monitoring
+	Pressure       PressureMonitoring
 	Elapsed        time.Duration
 }
 
@@ -188,6 +265,7 @@ func (r Report) Owned() Report {
 	r.Stdout.Prefix = append([]byte(nil), r.Stdout.Prefix...)
 	r.Stderr.Prefix = append([]byte(nil), r.Stderr.Prefix...)
 	r.Monitoring.PeakMemberIDs = append([]int(nil), r.Monitoring.PeakMemberIDs...)
+	r.Monitoring.PeakRSSMemberIDs = append([]int(nil), r.Monitoring.PeakRSSMemberIDs...)
 	return r
 }
 

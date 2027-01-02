@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 )
 
 const MaxBytes int64 = 16 << 20
@@ -35,7 +36,42 @@ func (r Ref) Validate() error {
 
 // Publisher expects a private, trusted directory with a single state owner.
 // Do not pass caller-selected source paths or permit other owners to modify its directory.
-type Publisher struct{ root *os.Root }
+type Publisher struct {
+	root   *os.Root
+	budget *Budget // nil for retained isolated lower fixtures
+}
+
+// OpenBudgeted consumes the shared physical state owner's admission guard.
+// Every publisher destination and private copy must remain within its root.
+// Use a single Budget for all allocation consumers under that owner.
+func OpenBudgeted(ctx context.Context, dir string, budget *Budget) (*Publisher, error) {
+	if budget == nil || !budget.Covered(dir) {
+		return nil, ErrCapacityHold
+	}
+	permit, err := budget.Reserve(ctx, Allocation{Directories: 1})
+	if err != nil {
+		return nil, err
+	}
+	p, err := open(dir, false)
+	finishErr := finishPermit(permit)
+	if err != nil || finishErr != nil {
+		if p != nil {
+			_ = p.Close()
+		}
+		return nil, errors.Join(err, finishErr)
+	}
+	p.budget = budget
+	return p, nil
+}
+
+func finishPermit(p *Permit) error {
+	// No active writes here; bounded independent observation also runs when
+	// job deadline elapsed. It is not permission to resume expired work.
+	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	defer cancel()
+	_, err := p.Finish(ctx)
+	return err
+}
 
 func Open(dir string) (*Publisher, error) {
 	return open(dir, false)
@@ -171,10 +207,21 @@ func (p *Publisher) Verify(ctx context.Context, ref Ref) error {
 
 // Publish accepts bytes from a trusted owned staging handle and installs only
 // a complete, durable, verified immutable identity. It never overwrites a name.
-func (p *Publisher) Publish(ctx context.Context, src io.Reader, ref Ref) error {
+func (p *Publisher) Publish(ctx context.Context, src io.Reader, ref Ref) (err error) {
 	if err := ref.Validate(); err != nil {
 		return err
 	}
+	if p.budget != nil {
+		permit, reserveErr := p.budget.Reserve(ctx, Allocation{Files: []int64{ref.Bytes}, Directories: 1})
+		if reserveErr != nil {
+			return reserveErr
+		}
+		defer func() { err = errors.Join(err, finishPermit(permit)) }()
+	}
+	return p.publish(ctx, src, ref)
+}
+
+func (p *Publisher) publish(ctx context.Context, src io.Reader, ref Ref) error {
 	dest := refPath(ref)
 	parent := filepath.Dir(dest)
 	if err := p.ensureDir(parent); err != nil {
@@ -220,7 +267,31 @@ func (p *Publisher) Publish(ctx context.Context, src io.Reader, ref Ref) error {
 
 // PrivateCopy returns only a complete verified closed private file. The caller
 // retains its lease and owns the returned copy until consuming work is safe.
-func (p *Publisher) PrivateCopy(ctx context.Context, ref Ref, privateDir string) (string, error) {
+func (p *Publisher) PrivateCopy(ctx context.Context, ref Ref, privateDir string) (result string, err error) {
+	if err := ref.Validate(); err != nil {
+		return "", err
+	}
+	if p.budget != nil {
+		if !p.budget.Covered(privateDir) {
+			return "", ErrCapacityHold
+		}
+		permit, reserveErr := p.budget.Reserve(ctx, Allocation{Files: []int64{ref.Bytes}})
+		if reserveErr != nil {
+			return "", reserveErr
+		}
+		defer func() {
+			finishErr := finishPermit(permit)
+			if finishErr != nil {
+				// Retain the physical file for owner reconciliation; do not
+				// return a path that might authorize load on unresolved cap.
+				result = ""
+				err = errors.Join(err, finishErr)
+			}
+		}()
+	}
+	return p.privateCopy(ctx, ref, privateDir)
+}
+func (p *Publisher) privateCopy(ctx context.Context, ref Ref, privateDir string) (string, error) {
 	f, err := p.openRef(ref)
 	if err != nil {
 		return "", err

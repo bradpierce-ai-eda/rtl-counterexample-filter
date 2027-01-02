@@ -107,6 +107,7 @@ type groupSample struct {
 	live         int
 	anchorExited bool
 	rss          uint64
+	largestRSS   uint64
 }
 
 func groupIDs(group int) ([]int, error) {
@@ -173,6 +174,7 @@ func sampleGroup(anchor int, anchorExit bool) (groupSample, error) {
 	}
 	sample.ids = ids
 	found := false
+	var exitedBirths map[int]memberBirth
 	for _, pid := range ids {
 		// On Darwin the unreaped zombie can be listed in the group while
 		// proc_pidinfo returns ESRCH. Direct-child waitid(WNOWAIT) is an
@@ -191,6 +193,12 @@ func sampleGroup(anchor int, anchorExit bool) (groupSample, error) {
 			sample.anchorExited = obs.zombie != 0
 		}
 		if obs.zombie != 0 {
+			if pid != anchor {
+				if exitedBirths == nil {
+					exitedBirths = make(map[int]memberBirth)
+				}
+				exitedBirths[pid] = memberBirth{uint64(obs.start_sec), uint64(obs.start_usec)}
+			}
 			continue
 		}
 		sample.live++
@@ -199,11 +207,59 @@ func sampleGroup(anchor int, anchorExit bool) (groupSample, error) {
 			return sample, fmt.Errorf("RSS aggregate overflow")
 		}
 		sample.rss += rss
+		sample.largestRSS = max(sample.largestRSS, rss)
 	}
 	if !found {
 		return sample, fmt.Errorf("unreaped group anchor absent from list")
 	}
+	// A descendant could have spawned another member and exited after
+	// the first enumeration. Recheck before treating the old exit-only
+	// list as complete. The unreaped direct anchor continues to pin the
+	// group, and trusted creation never escapes or joins another group.
+	if anchorExit && sample.live == 0 {
+		current, err := groupIDs(anchor)
+		if err != nil {
+			return sample, err
+		}
+		if err := confirmExitOnlyGroup(anchor, exitedBirths, current, func(pid int) (memberBirth, bool, error) {
+			obs, err := observeMember(pid, anchor)
+			return memberBirth{uint64(obs.start_sec), uint64(obs.start_usec)}, obs.zombie != 0, err
+		}); err != nil {
+			return sample, err
+		}
+	}
 	return sample, nil
+}
+
+type memberBirth struct{ sec, usec uint64 }
+
+func confirmExitOnlyGroup(anchor int, exited map[int]memberBirth, current []int, observe func(int) (memberBirth, bool, error)) error {
+	found := false
+	for _, pid := range current {
+		if pid == anchor {
+			found = true
+			continue
+		}
+		old, seen := exited[pid]
+		if !seen {
+			return fmt.Errorf("new group member after exit-only observation")
+		}
+		// Numeric membership equality is not enough: a previously
+		// observed zombie could be reaped and a last-live descendant
+		// could create another member reusing that PID. Check birth
+		// and exit again for every still-listed non-anchor member.
+		now, zombie, err := observe(pid)
+		if err != nil {
+			return &memberSampleError{pid: pid, err: err}
+		}
+		if old != now || !zombie {
+			return fmt.Errorf("group member birth or exit changed after exit-only observation")
+		}
+	}
+	if !found {
+		return fmt.Errorf("unreaped group anchor absent from final list")
+	}
+	return nil
 }
 
 // HostPressure observes the Darwin native level, not free bytes or summed RSS.

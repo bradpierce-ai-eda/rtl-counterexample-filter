@@ -24,11 +24,38 @@ type RootRunner struct {
 	profiles map[string]runner.Profile
 	mu       sync.Mutex
 	active   bool
+	pressure func() HostPressure // nil only for isolated lower process primitives
 }
 
 var _ runner.Runner = (*RootRunner)(nil)
 
+// NewRoot qualifies the lower process primitives independently of host
+// admission. Normal composition must use NewAdmittedRoot, not this fixture
+// boundary.
 func NewRoot(profiles map[string]runner.Profile) (*RootRunner, error) {
+	return newRoot(profiles, 0, nil)
+}
+
+// InitialTreeRSSLimit is the reviewed initial Mac profile's monitored tree
+// stop threshold, NOT a hard process-memory limit. A larger value requires
+// profile review rather than silently expanding this target.
+const InitialTreeRSSLimit = 3 << 30
+
+// NewAdmittedRoot configures the outer caller's aggregate monitored stop
+// threshold and required native host-pressure observations. Each configured
+// profile must be bounded by the target. Actual pressure is checked at Start,
+// never inferred from construction or a previous Mac receipt.
+func NewAdmittedRoot(profiles map[string]runner.Profile, aggregateRSS uint64) (*RootRunner, error) {
+	return newRoot(profiles, aggregateRSS, ObserveHostPressure)
+}
+
+// The observer parameter is intentionally unexported: tests may exercise
+// real process stop/cleanup with controlled pressure transitions, but normal
+// configured admission always supplies the actual native observer.
+func newRoot(profiles map[string]runner.Profile, aggregateRSS uint64, observer func() HostPressure) (*RootRunner, error) {
+	if len(profiles) == 0 || (observer != nil && (aggregateRSS == 0 || aggregateRSS > InitialTreeRSSLimit)) {
+		return nil, fmt.Errorf("runner: invalid outer monitored resource profile")
+	}
 	owned := make(map[string]runner.Profile, len(profiles))
 	for name, profile := range profiles {
 		if name == "" {
@@ -37,12 +64,50 @@ func NewRoot(profiles map[string]runner.Profile) (*RootRunner, error) {
 		if err := profile.Validate(); err != nil {
 			return nil, err
 		}
+		if observer != nil && profile.MaxRSSBytes > aggregateRSS {
+			return nil, fmt.Errorf("runner: profile exceeds outer monitored RSS threshold")
+		}
 		owned[name] = profile.Owned()
 	}
 	if err := probe(); err != nil {
 		return nil, fmt.Errorf("runner: native observation unavailable: %w", err)
 	}
-	return &RootRunner{profiles: owned}, nil
+	return &RootRunner{profiles: owned, pressure: observer}, nil
+}
+
+func (r *RootRunner) checkPressure() error {
+	if r.pressure == nil {
+		return nil
+	}
+	p := r.pressure()
+	if !p.Known || !p.Normal {
+		return fmt.Errorf("runner: host pressure not qualified: %s", p.Diagnostic)
+	}
+	return nil
+}
+
+func (r *RootRunner) samplePressure(m *runner.PressureMonitoring) string {
+	if r.pressure == nil {
+		return ""
+	}
+	m.Samples++
+	p := r.pressure()
+	reason := ""
+	if !p.Known {
+		m.UnknownSamples++
+		reason = "host_pressure_unknown"
+	} else if !p.Normal {
+		m.NonNormalSamples++
+		reason = "host_pressure_abnormal"
+	}
+	if reason != "" {
+		m.LastDiagnostic = p.Diagnostic
+		if m.LastDiagnostic == "" {
+			m.LastDiagnostic = reason
+		}
+	}
+	m.AllNormal = m.UnknownSamples == 0 && m.NonNormalSamples == 0
+	return reason
 }
 
 func (r *RootRunner) Start(ctx context.Context, profileID string) (runner.Handle, error) {
@@ -78,6 +143,9 @@ func (r *RootRunner) release() {
 }
 
 func (r *RootRunner) start(ctx context.Context, p runner.Profile) (*rootHandle, error) {
+	if err := r.checkPressure(); err != nil {
+		return nil, err
+	}
 	if err := verifyProfile(ctx, p); err != nil {
 		return nil, err
 	}
@@ -106,6 +174,18 @@ func (r *RootRunner) start(ctx context.Context, p runner.Profile) (*rootHandle, 
 		errWrite.Close()
 		return nil, err
 	}
+	// Recheck actual admission immediately before atomic native creation:
+	// hashing/staging verification may have consumed substantial time.
+	if err := r.checkPressure(); err != nil || ctx.Err() != nil {
+		outRead.Close()
+		outWrite.Close()
+		errRead.Close()
+		errWrite.Close()
+		if err != nil {
+			return nil, err
+		}
+		return nil, ctx.Err()
+	}
 	start := time.Now()
 	err = cmd.Start()
 	outWrite.Close()
@@ -118,10 +198,11 @@ func (r *RootRunner) start(ctx context.Context, p runner.Profile) (*rootHandle, 
 	// From the successful atomic spawn onward the direct child is ours and
 	// unreaped. Create the supervisor before allowing caller registration.
 	h := &rootHandle{
-		cancel: make(chan struct{}),
-		done:   make(chan struct{}),
-		pid:    cmd.Process.Pid,
-		start:  start,
+		cancel:           make(chan struct{}),
+		done:             make(chan struct{}),
+		pid:              cmd.Process.Pid,
+		start:            start,
+		pressureRequired: r.pressure != nil,
 	}
 	overflow := make(chan struct{}, 1)
 	out := make(chan runner.Stream, 1)
@@ -164,12 +245,13 @@ func drain(file *os.File, bound int, overflow chan<- struct{}, result chan<- run
 }
 
 type rootHandle struct {
-	cancel chan struct{}
-	once   sync.Once
-	done   chan struct{}
-	report runner.Report // publish once, before close(done)
-	pid    int
-	start  time.Time
+	cancel           chan struct{}
+	once             sync.Once
+	done             chan struct{}
+	report           runner.Report // publish once, before close(done)
+	pid              int
+	start            time.Time
+	pressureRequired bool
 }
 
 func (h *rootHandle) Wait(ctx context.Context) runner.Report {
@@ -188,6 +270,7 @@ func (h *rootHandle) Wait(ctx context.Context) runner.Report {
 		return runner.Report{
 			Cleanup: runner.Unknown, Reason: "independent_wait_cutoff",
 			ExitCode: -1, RootPID: h.pid, Elapsed: time.Since(h.start),
+			Pressure: runner.PressureMonitoring{Required: h.pressureRequired},
 		}
 	}
 }
@@ -223,7 +306,7 @@ func (r *RootRunner) supervise(ctx context.Context, p runner.Profile, h *rootHan
 	defer outFile.Close()
 	defer errFile.Close()
 
-	report := runner.Report{Cleanup: runner.Unknown, ExitCode: -1, RootPID: h.pid}
+	report := runner.Report{Cleanup: runner.Unknown, ExitCode: -1, RootPID: h.pid, Pressure: runner.PressureMonitoring{Required: r.pressure != nil}}
 	var termination time.Time
 	var lastSample time.Time
 	var termSent bool
@@ -235,6 +318,24 @@ func (r *RootRunner) supervise(ctx context.Context, p runner.Profile, h *rootHan
 			termination = time.Now()
 			reason = why
 		}
+	}
+	// A missed essential observation is distinct from positive process
+	// cleanup. Include initial launch delay, time spent inside a sample,
+	// and the age of the last observation at completion.
+	markGap := func(interval time.Duration) {
+		report.Monitoring.MaxInterval = max(report.Monitoring.MaxInterval, interval)
+		if interval <= runner.MaxMonitorInterval {
+			return
+		}
+		report.Monitoring.UnknownSamples++
+		report.Monitoring.Known = false
+		report.Monitoring.LastError = "essential sample interval missed"
+		if report.Pressure.Required {
+			report.Pressure.UnknownSamples++
+			report.Pressure.AllNormal = false
+			report.Pressure.LastDiagnostic = "essential pressure coverage interval missed"
+		}
+		requestStop("monitor_sample_late")
 	}
 	// Select cancellation once; avoid spinning on a permanently closed channel.
 	ctxDone := ctx.Done()
@@ -297,17 +398,16 @@ func (r *RootRunner) supervise(ctx context.Context, p runner.Profile, h *rootHan
 
 		currentTime := time.Now()
 		if lastSample.IsZero() || currentTime.Sub(lastSample) >= p.MonitorInterval {
-			if !lastSample.IsZero() {
-				interval := currentTime.Sub(lastSample)
-				report.Monitoring.MaxInterval = max(report.Monitoring.MaxInterval, interval)
-				if interval > runner.MaxMonitorInterval {
-					report.Monitoring.UnknownSamples++
-					report.Monitoring.LastError = "essential sample interval missed"
-					requestStop("monitor_sample_late")
-				}
+			if lastSample.IsZero() {
+				markGap(currentTime.Sub(h.start))
+			} else {
+				markGap(currentTime.Sub(lastSample))
 			}
 			lastSample = currentTime
 			samplingStart := time.Now()
+			if reason := r.samplePressure(&report.Pressure); reason != "" {
+				requestStop(reason)
+			}
 			observedExit, exitErr := observeExit(h.pid)
 			sample, groupErr := sampleGroup(h.pid, observedExit && exitErr == nil)
 			// A failed anchor task/BSD observation can occur just before
@@ -336,7 +436,9 @@ func (r *RootRunner) supervise(ctx context.Context, p runner.Profile, h *rootHan
 				}
 			}
 
-			report.Monitoring.SamplingWall += time.Since(samplingStart)
+			sampleWall := time.Since(samplingStart)
+			report.Monitoring.SamplingWall += sampleWall
+			markGap(sampleWall)
 			report.Monitoring.Samples++
 			observationGood = exitErr == nil && groupErr == nil
 			if !observationGood {
@@ -348,7 +450,12 @@ func (r *RootRunner) supervise(ctx context.Context, p runner.Profile, h *rootHan
 				exited = observedExit
 				current = sample
 				report.Monitoring.Known = report.Monitoring.UnknownSamples == 0
-				report.Monitoring.PeakRSSBytes = max(report.Monitoring.PeakRSSBytes, sample.rss)
+				if sample.rss > report.Monitoring.PeakRSSBytes {
+					report.Monitoring.PeakRSSBytes = sample.rss
+					report.Monitoring.PeakRSSLargestMemberBytes = sample.largestRSS
+					report.Monitoring.PeakRSSMemberIDs = sample.ids
+					report.Monitoring.PeakRSSLiveMembers = sample.live
+				}
 				if len(sample.ids) > report.Monitoring.PeakMembers {
 					report.Monitoring.PeakMembers = len(sample.ids)
 					report.Monitoring.PeakMemberIDs = sample.ids
@@ -364,6 +471,10 @@ func (r *RootRunner) supervise(ctx context.Context, p runner.Profile, h *rootHan
 
 		if observationGood && exited && current.anchorExited && current.live == 0 &&
 			outDone && errDone && report.Stdout.EOF && report.Stderr.EOF {
+			// The final positive observation may have been collected earlier
+			// than the last EOF notification; check its actual age before
+			// allowing reuse or asserting known coverage.
+			markGap(time.Since(lastSample))
 			// Wait only after complete native observations and both pipes EOF.
 			// All process creation stays inside the owned group by trusted-design
 			// assumption; no hostile arbitrary code is admitted.
@@ -382,7 +493,8 @@ func (r *RootRunner) supervise(ctx context.Context, p runner.Profile, h *rootHan
 				// Positive cleanup is independent of telemetry safety.
 				// Unknown telemetry or observed RSS over-bound must
 				// still hold further admission on this owner.
-				if report.Monitoring.Known && report.Monitoring.PeakRSSBytes <= p.MaxRSSBytes && report.SignalError == "" {
+				if report.Monitoring.Known && report.Monitoring.PeakRSSBytes <= p.MaxRSSBytes && report.SignalError == "" &&
+					(!report.Pressure.Required || report.Pressure.AllNormal) {
 					r.release()
 				}
 			} else {

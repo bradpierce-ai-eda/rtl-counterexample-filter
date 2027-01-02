@@ -127,7 +127,7 @@ func (s *Store) Revoke(ctx context.Context, p Prepared) error {
 		return err
 	}
 	defer unlock()
-	res, err := s.conn.ExecContext(ctx, "UPDATE prepared SET state='invalid' WHERE prep_key=? AND generation=? AND state!='invalid'", p.Key, p.Generation)
+	res, err := s.writeExec(ctx, "UPDATE prepared SET state='invalid' WHERE prep_key=? AND generation=? AND state!='invalid'", p.Key, p.Generation)
 	if err != nil {
 		return err
 	}
@@ -200,7 +200,7 @@ func (s *Store) EvictMetadata(ctx context.Context, p Prepared) error {
 	if s.leases[leaseKey{p.Key, p.Generation}] != 0 {
 		return errors.New("live reader prevents eviction")
 	}
-	res, err := s.conn.ExecContext(ctx, "DELETE FROM prepared WHERE prep_key=? AND generation=? AND state!='building'", p.Key, p.Generation)
+	res, err := s.writeExec(ctx, "DELETE FROM prepared WHERE prep_key=? AND generation=? AND state!='building'", p.Key, p.Generation)
 	if err != nil {
 		return err
 	}
@@ -272,7 +272,7 @@ func (s *Store) ReconcileInterruptedBuilds(ctx context.Context) (int64, error) {
 	if len(s.activeLeases) != 0 {
 		return 0, errors.New("producer recovery refused with live readers")
 	}
-	res, err := s.conn.ExecContext(ctx, "UPDATE prepared SET state='invalid' WHERE state='building'")
+	res, err := s.writeExec(ctx, "UPDATE prepared SET state='invalid' WHERE state='building'")
 	if err != nil {
 		return 0, err
 	}

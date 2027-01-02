@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -85,6 +86,58 @@ func TestNativeFixture(t *testing.T) {
 			t.Fatal(err)
 		}
 		os.Exit(3)
+	case "rss-child-a", "rss-child-b":
+		// Bounded deterministic resident allocation, no arbitrary command or
+		// resource stress. Each fixture holds 40 MiB, independently alive.
+		signal.Ignore(syscall.SIGTERM)
+		memory := make([]byte, 40<<20)
+		for i := 0; i < len(memory); i += 4096 {
+			memory[i] = byte(i/4096%251 + 1)
+		}
+		writeFixture(t, mode+"-ready", strconv.Itoa(os.Getpid()))
+		for n := range 60 {
+			writeFixture(t, mode+"-heartbeat", strconv.Itoa(n))
+			if _, err := os.Stat("rss-release"); err == nil {
+				break
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		runtime.KeepAlive(memory)
+	case "rss-parent":
+		signal.Ignore(syscall.SIGTERM)
+		exe, err := os.Executable()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var children []*exec.Cmd
+		// These are harmless, inherited-group fixture processes, not normal
+		// workers or nested process groups.
+		for _, mode := range []string{"rss-child-a", "rss-child-b"} {
+			cmd := exec.Command(exe, "-test.run=^TestNativeFixture$")
+			cmd.Env = []string{helper + "=" + mode, "GORACE=atexit_sleep_ms=0"}
+			cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+			if err := cmd.Start(); err != nil {
+				t.Fatal(err)
+			}
+			children = append(children, cmd)
+			defer func() {
+				if cmd.ProcessState == nil {
+					_ = cmd.Process.Kill()
+					_ = cmd.Wait()
+				}
+			}()
+		}
+		for _, mode := range []string{"rss-child-a", "rss-child-b"} {
+			if _, err := readUntil(mode+"-ready", 1500*time.Millisecond); err != nil {
+				t.Fatal(err)
+			}
+		}
+		writeFixture(t, "aggregate-ready", "yes")
+		for _, cmd := range children {
+			if err := cmd.Wait(); err != nil {
+				t.Fatal(err)
+			}
+		}
 	case "term-heartbeat":
 		signal.Ignore(syscall.SIGTERM)
 		for n := range 60 {
@@ -97,6 +150,21 @@ func TestNativeFixture(t *testing.T) {
 			t.Fatal(err)
 		}
 		fmt.Fprint(os.Stdout, string(data))
+		time.Sleep(100 * time.Millisecond)
+	case "nested-staged":
+		// Distinct original hierarchies are staged by the independent owner.
+		// This fixture only reads known text bytes, not intended RTL or scripts.
+		writeFixture(t, "launched", "yes")
+		for _, path := range []string{"src/top.txt", "headers/dep.txt", "observer.txt"} {
+			data, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			fmt.Fprintf(os.Stdout, "%s=%s\n", path, data)
+		}
+		if entries, err := os.ReadDir("empty"); err != nil || len(entries) != 0 {
+			t.Fatalf("empty include directory: %v %v", entries, err)
+		}
 		time.Sleep(100 * time.Millisecond)
 	case "inner-gap-parent":
 		dir, err := os.MkdirTemp(".", "child-")
@@ -256,6 +324,10 @@ func TestRootExitAndBoundedObservation(t *testing.T) {
 	report.Stdout.Prefix[0] ^= 255
 	if bytes.Equal(report.Stdout.Prefix, await(t, h).Stdout.Prefix) {
 		t.Fatal("returned observation exposed mutable capture")
+	}
+	report.Monitoring.PeakRSSMemberIDs[0] = -1
+	if again := await(t, h); again.Monitoring.PeakRSSMemberIDs[0] != again.RootPID {
+		t.Fatal("returned peak aggregate membership exposed mutable observation")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()

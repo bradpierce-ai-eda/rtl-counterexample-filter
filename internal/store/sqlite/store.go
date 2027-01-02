@@ -17,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/bradpierce-ai-eda/rtl-counterexample-filter/internal/artifact/local"
 	_ "github.com/mattn/go-sqlite3"
 )
 
@@ -26,7 +27,7 @@ var migration string
 const dbName = "state.sqlite"
 
 // Catalog fingerprint of v1.sql applied with pinned bundled SQLite 3.50.4.
-const expectedSchemaFingerprint = "82b8fc4e47e8e764ee227f47c17f2377e17782df81726d6b04f4a0369c9dd835"
+const expectedSchemaFingerprint = "8d15efe7ee918bce1f5969137ecdcbaaa1f6d54eaeb0c7eb03ff09499240a47d"
 const linkedVersion = "3.50.4"
 const linkedSource = "2025-07-30 19:33:53 4d8adfb30e03f9cf27f800a2c1ba3c48fb4ca1b08b0f5ed59a4d5ecbf45e20a3"
 
@@ -38,18 +39,21 @@ type Settings struct {
 // Store owns one native lock and one configured connection until Close.
 // SQL, SQLite version and driver-specific settings never escape as control policy.
 type Store struct {
-	directory    string
-	db           *sql.DB
-	conn         *sql.Conn
-	lock         *os.File
-	gate         chan struct{}
-	settings     Settings
-	leases       map[leaseKey]int
-	activeLeases map[*Lease]struct{}
+	directory      string
+	db             *sql.DB
+	conn           *sql.Conn
+	lock           *os.File
+	gate           chan struct{}
+	settings       Settings
+	leases         map[leaseKey]int
+	activeLeases   map[*Lease]struct{}
+	sharedAttached bool // one in-flight scheduler per exclusive state owner
 	// Production caps; isolated tests may exercise the same transaction
 	// boundary with a smaller fixture cap without allocating hundreds of MiB.
 	preparedEntries int
 	preparedBytes   int64
+	budget          *local.Budget // explicit shared physical owner in bounded composition
+	maxDBBytes      int64
 }
 
 func Open(ctx context.Context, dir string) (*Store, error) {
@@ -57,6 +61,49 @@ func Open(ctx context.Context, dir string) (*Store, error) {
 }
 
 func open(ctx context.Context, dir string, existingOnly bool) (*Store, error) {
+	return openWithLimit(ctx, dir, existingOnly, 0)
+}
+
+// OpenBudgeted adds real SQLite page admission to the shared physical storage
+// owner. The cap is an explicit trusted configuration, not a request field.
+// The retained Open entry is for the isolated earlier fixture boundaries.
+func OpenBudgeted(ctx context.Context, dir string, budget *local.Budget, maxDBBytes int64) (*Store, error) {
+	if budget == nil || !budget.Covered(dir) || maxDBBytes < 64<<10 || maxDBBytes > local.TotalSoftLimit/4 {
+		return nil, local.ErrCapacityHold
+	}
+	permit, err := budget.Reserve(ctx, databaseAllocation(maxDBBytes))
+	if err != nil {
+		return nil, err
+	}
+	s, err := openWithLimit(ctx, dir, false, maxDBBytes)
+	if err != nil {
+		// Open may have reached SQLite or native cleanup before denial; do
+		// not automatically grant another writer after unresolved failure.
+		permit.Hold()
+		return nil, err
+	}
+	if err := finishStoragePermit(permit); err != nil {
+		return nil, errors.Join(err, s.Close())
+	}
+	s.budget = budget
+	return s, nil
+}
+
+func databaseAllocation(maxBytes int64) local.Allocation {
+	// Conservative full growth + oversized rollback-journal envelope and
+	// lock/auxiliary object allowances. Actual physical bytes are observed
+	// after each operation; this is not a kernel-enforced filesystem quota.
+	return local.Allocation{Files: []int64{maxBytes, 2 * maxBytes, 0}}
+}
+
+func finishStoragePermit(p *local.Permit) error {
+	c, done := context.WithTimeout(context.Background(), 500*time.Millisecond)
+	defer done()
+	_, err := p.Finish(c)
+	return err
+}
+
+func openWithLimit(ctx context.Context, dir string, existingOnly bool, maxDBBytes int64) (*Store, error) {
 	info, err := os.Lstat(dir)
 	if err != nil {
 		return nil, err
@@ -111,6 +158,26 @@ func open(ctx context.Context, dir string, existingOnly bool) (*Store, error) {
 	s.conn, err = s.db.Conn(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if maxDBBytes != 0 {
+		var pageSize, actual, used, temp int64
+		if err = s.conn.QueryRowContext(ctx, "PRAGMA page_size").Scan(&pageSize); err != nil || pageSize < 512 || pageSize > 65536 {
+			return nil, errors.Join(err, local.ErrCapacityHold)
+		}
+		maxPages := maxDBBytes / pageSize
+		if err = s.conn.QueryRowContext(ctx, fmt.Sprintf("PRAGMA max_page_count=%d", maxPages)).Scan(&actual); err != nil || actual != maxPages {
+			return nil, errors.Join(err, local.ErrCapacityHold)
+		}
+		if err = s.conn.QueryRowContext(ctx, "PRAGMA page_count").Scan(&used); err != nil || used > maxPages {
+			return nil, errors.Join(err, local.ErrCapacityHold)
+		}
+		if _, err = s.conn.ExecContext(ctx, "PRAGMA temp_store=MEMORY"); err != nil {
+			return nil, err
+		}
+		if err = s.conn.QueryRowContext(ctx, "PRAGMA temp_store").Scan(&temp); err != nil || temp != 2 {
+			return nil, errors.Join(err, local.ErrCapacityHold)
+		}
+		s.maxDBBytes = maxPages * pageSize
 	}
 	if err = s.setup(ctx, existingOnly); err != nil {
 		return nil, err
@@ -248,6 +315,9 @@ func (s *Store) setup(ctx context.Context, existingOnly bool) error {
 	if err := s.checkIntegrity(ctx); err != nil {
 		return err
 	}
+	if err := s.checkCurrentHistory(ctx); err != nil {
+		return err
+	}
 	return checkPreparedBound(ctx, s.conn, s.preparedEntries, s.preparedBytes)
 }
 
@@ -300,20 +370,54 @@ func (s *Store) schemaFingerprint(ctx context.Context) (string, error) {
 	return fmt.Sprintf("%x", h.Sum(nil)), nil
 }
 
-func (s *Store) tx(ctx context.Context, fn func(*sql.Tx) error) error {
+func (s *Store) tx(ctx context.Context, fn func(*sql.Tx) error) (err error) {
+	settled := false
+	if s.budget != nil {
+		permit, e := s.budget.Reserve(ctx, databaseAllocation(s.maxDBBytes))
+		if e != nil {
+			return e
+		}
+		defer func() {
+			if !settled {
+				permit.Hold()
+				return
+			}
+			err = errors.Join(err, finishStoragePermit(permit))
+		}()
+	}
 	tx, err := s.conn.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
 	if err := fn(tx); err != nil {
-		return err
+		rollbackErr := tx.Rollback()
+		// ErrTxDone is not positive driver-rollback completion: context
+		// auto-rollback may mark the Tx done before driver cleanup finishes.
+		// Only an actual nil rollback acknowledgment permits reconciliation.
+		settled = rollbackErr == nil
+		if settled {
+			return err
+		}
+		return errors.Join(err, rollbackErr)
 	}
 	// A Commit error does not establish rollback or delivery state.
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit not acknowledged; reconcile: %w", err)
 	}
+	settled = true
 	return nil
+}
+
+// writeExec subjects single-statement prepared mutations to the same guarded
+// transaction. No raw auto-commit bypass from an operational store.
+func (s *Store) writeExec(ctx context.Context, q string, args ...any) (res sql.Result, err error) {
+	err = s.tx(ctx, func(tx *sql.Tx) error {
+		var e error
+		res, e = tx.ExecContext(ctx, q, args...)
+		return e
+	})
+	return res, err
 }
 
 func (s *Store) migrate(ctx context.Context, body string) error {
@@ -382,6 +486,10 @@ type Attempt struct{ ID, Run, Request, Candidate, Comparison string }
 
 // RegisterFixture writes known parent identities, not a result. One attempt per offered slot.
 func (s *Store) RegisterFixture(ctx context.Context, r Run, o Offer, a Attempt) error {
+	return s.register(ctx, r, o, a, nil)
+}
+
+func (s *Store) register(ctx context.Context, r Run, o Offer, a Attempt, current *CurrentAttempt) error {
 	unlock, err := s.enter(ctx)
 	if err != nil {
 		return err
@@ -401,11 +509,23 @@ func (s *Store) RegisterFixture(ctx context.Context, r Run, o Offer, a Attempt) 
 		if saved != r {
 			return errors.New("conflicting run identity")
 		}
-		if _, err := tx.ExecContext(ctx, "INSERT INTO offered VALUES(?,?,?,?)", o.Run, o.Request, o.Candidate, o.ReleaseUS); err != nil {
+		callerCutoff, err := registerOfferedAttempt(ctx, tx, r, o, a, current)
+		if err != nil {
 			return err
 		}
-		_, err := tx.ExecContext(ctx, "INSERT INTO attempts VALUES(?,?,?,?,1,?)", a.ID, a.Run, a.Request, a.Candidate, a.Comparison)
-		return err
+		if _, err := tx.ExecContext(ctx, "INSERT INTO attempts VALUES(?,?,?,?,1,?)", a.ID, a.Run, a.Request, a.Candidate, a.Comparison); err != nil {
+			return err
+		}
+		if current != nil {
+			if err := insertCurrent(ctx, tx, *current); err != nil {
+				return err
+			}
+			if callerCutoff > 0 {
+				_, err := tx.ExecContext(ctx, "INSERT INTO caller_binding VALUES(?,?)", current.ID, callerCutoff)
+				return err
+			}
+		}
+		return nil
 	})
 }
 
@@ -427,10 +547,13 @@ type Ack struct {
 	Existing bool
 }
 type Recovery struct {
-	Evidence  *Evidence
-	Intent    *Intent
-	Abandoned bool
-	Delivery  string
+	Evidence            *Evidence
+	Intent              *Intent
+	Abandoned           bool
+	Delivery            string
+	Current             *CurrentAttempt
+	Provenance          *CurrentProvenance
+	DeliveryFrameDigest string
 }
 
 func insertArtifact(ctx context.Context, tx *sql.Tx, a Artifact, max int64) error {
@@ -478,10 +601,22 @@ FROM evidence e JOIN artifacts w ON w.digest=e.witness_digest JOIN artifacts p O
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return r, err
 	}
-	err = q.QueryRowContext(ctx, "SELECT observation FROM delivery WHERE attempt_id=?", attempt).Scan(&r.Delivery)
+	err = q.QueryRowContext(ctx, "SELECT observation,coalesce(frame_digest,'') FROM delivery WHERE attempt_id=?", attempt).Scan(&r.Delivery, &r.DeliveryFrameDigest)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return r, err
 	}
+	r.Current, err = readCurrent(ctx, q, attempt)
+	if err != nil {
+		return r, err
+	}
+	r.Provenance, err = readProvenance(ctx, q, attempt)
+	if err != nil {
+		return r, err
+	}
+	if r.Current != nil && ((r.Provenance == nil) != (r.Evidence == nil) || (r.Intent != nil && r.Intent.Status == "MISMATCH_CONFIRMED" && r.Provenance == nil)) {
+		return r, errors.New("inconsistent current evidence/provenance history")
+	}
+
 	return r, nil
 }
 
@@ -495,10 +630,15 @@ func (s *Store) Recover(ctx context.Context, attempt string) (Recovery, error) {
 	return readState(ctx, s.conn, attempt)
 }
 
-// CommitValidatedDecision requires the consumer to have checked canonical identity,
-// current independent replay, and complete artifact publication before this call.
-// No commit result authorizes output; only the live consumer owns deadline/eligibility.
+// CommitValidatedDecision is the retained fixture/older diagnostic path. It
+// refuses attempts registered by RegisterCurrent. Production current attempts
+// require CommitCurrentDecision and the live publication consumer. No commit
+// result alone authorizes output.
 func (s *Store) CommitValidatedDecision(ctx context.Context, evidence *Evidence, intent Intent) (Ack, error) {
+	return s.commitDecision(ctx, evidence, intent, nil, nil)
+}
+
+func (s *Store) commitDecision(ctx context.Context, evidence *Evidence, intent Intent, current *CurrentAttempt, provenance *CurrentProvenance) (Ack, error) {
 	unlock, err := s.enter(ctx)
 	if err != nil {
 		return Ack{}, err
@@ -524,8 +664,11 @@ func (s *Store) CommitValidatedDecision(ctx context.Context, evidence *Evidence,
 		if err != nil {
 			return err
 		}
+		if !equalPtr(existing.Current, current) {
+			return errors.New("missing or conflicting exact current attempt")
+		}
 		if existing.Intent != nil {
-			incompatible := (existing.Evidence == nil) != (evidence == nil)
+			incompatible := !equalPtr(existing.Provenance, provenance) || (existing.Evidence == nil) != (evidence == nil)
 			if existing.Evidence != nil && evidence != nil && *existing.Evidence != *evidence {
 				incompatible = true
 			}
@@ -535,7 +678,7 @@ func (s *Store) CommitValidatedDecision(ctx context.Context, evidence *Evidence,
 			ack.Existing = true
 			return nil
 		}
-		if existing.Evidence != nil {
+		if existing.Evidence != nil || existing.Provenance != nil {
 			return errors.New("evidence-only history requires explicit consumer reconciliation")
 		}
 		if evidence != nil {
@@ -546,6 +689,11 @@ func (s *Store) CommitValidatedDecision(ctx context.Context, evidence *Evidence,
 				return err
 			}
 			if _, err := tx.ExecContext(ctx, "INSERT INTO evidence VALUES(?,?,?,?,?,?,?)", evidence.ID, evidence.Attempt, evidence.Comparison, evidence.Capability, evidence.Witness.Digest, evidence.Replay.Digest, evidence.ValidatedUS); err != nil {
+				return err
+			}
+		}
+		if provenance != nil {
+			if err := insertProvenance(ctx, tx, *provenance); err != nil {
 				return err
 			}
 		}
@@ -577,6 +725,13 @@ func (s *Store) Abandon(ctx context.Context, attempt, decision string) error {
 		}
 		if state.Abandoned {
 			return nil
+		}
+		var independentlyObserved int
+		if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM caller_observation WHERE attempt_id=? AND observation IN ('accepted_authorized','accepted_reference_only','no_conclusion')", attempt).Scan(&independentlyObserved); err != nil {
+			return err
+		}
+		if independentlyObserved != 0 {
+			return errors.New("independent caller already observed this result")
 		}
 		_, err = tx.ExecContext(ctx, "UPDATE terminal_intent SET abandoned=1 WHERE attempt_id=?", attempt)
 		return err

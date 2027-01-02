@@ -76,7 +76,14 @@ func (v *Validator) Validate(kind string, raw []byte) (Record, error) {
 	if err != nil {
 		return Record{}, err
 	}
-	if object["kind"] != kind || object["schema_version"] != uint64(1) {
+	return v.validateOwned(kind, object)
+}
+
+// validateOwned checks a coordinator-constructed object whose private
+// values are validated owned records and bounded generated scalars. Never
+// call this on raw caller maps: all external input passes parseObject.
+func (v *Validator) validateOwned(kind string, object map[string]any) (Record, error) {
+	if v == nil || v.schemas[kind] == nil || object["kind"] != kind || object["schema_version"] != uint64(1) {
 		return Record{}, ErrKind
 	}
 	if err := v.schemas[kind].Validate(object); err != nil {

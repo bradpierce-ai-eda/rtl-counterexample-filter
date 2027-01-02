@@ -86,3 +86,13 @@ func predicatesHold(predicates []api.Predicate, inputs map[string]api.BinaryValu
 	}
 	return true
 }
+
+// CheckBoundPrefix checks the comparison binding before consuming the
+// normalized proposal's prefix. A legal prefix from a different comparison
+// cannot acquire the current request identity by being passed to this seam.
+func (r *CheckedRequest) CheckBoundPrefix(runID, attemptID, comparisonHash string, steps []api.Step, target api.Target, prefixHash string) (*CheckedPrefix, error) {
+	if r == nil || r.identity.RunID != runID || r.identity.AttemptID != attemptID || r.identity.ComparisonHash != comparisonHash {
+		return nil, fmt.Errorf("invalid_witness: proposal comparison binding")
+	}
+	return r.CheckPrefix(steps, target, prefixHash)
+}

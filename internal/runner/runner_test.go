@@ -52,3 +52,43 @@ func TestProfileBoundsAndOwnership(t *testing.T) {
 		t.Fatal("profile shares mutable slices")
 	}
 }
+
+func TestExactNestedTreeBounds(t *testing.T) {
+	input := func(path string) StagedInput {
+		return StagedInput{Name: path, Bytes: 3, SHA256: strings.Repeat("a", 64)}
+	}
+	profile := Profile{StagedInputs: []StagedInput{input("src/top.txt"), input("headers/sub/dep.txt"), input("observer.txt")}, StagedDirectories: []string{"headers/sub", "empty"}}
+	files, dirs, err := profile.StagedTree()
+	if err != nil || len(files) != 3 || len(dirs) != 4 || !dirs["src"] || !dirs["headers"] || !dirs["headers/sub"] || !dirs["empty"] {
+		t.Fatalf("unexpected exact tree: %v %v %v", files, dirs, err)
+	}
+	owned := profile.Owned()
+	owned.StagedInputs[0].Name = "changed"
+	owned.StagedDirectories[0] = "changed"
+	if profile.StagedInputs[0].Name != "src/top.txt" || profile.StagedDirectories[0] != "headers/sub" {
+		t.Fatal("mutable stage inventory alias")
+	}
+	for _, tc := range []struct {
+		name   string
+		mutate func(*Profile)
+	}{
+		{"file-ancestor-conflict", func(p *Profile) { p.StagedInputs = append(p.StagedInputs, input("src")) }},
+		{"dir-file-conflict", func(p *Profile) { p.StagedDirectories = append(p.StagedDirectories, "observer.txt/sub") }},
+		{"duplicate-file", func(p *Profile) { p.StagedInputs = append(p.StagedInputs, p.StagedInputs[0]) }},
+		{"duplicate-dir", func(p *Profile) { p.StagedDirectories = append(p.StagedDirectories, "empty") }},
+		{"slash-traversal", func(p *Profile) { p.StagedInputs[0].Name = "src/../top.txt" }},
+		{"backslash", func(p *Profile) { p.StagedInputs[0].Name = "src\\top.txt" }},
+		{"empty-component", func(p *Profile) { p.StagedDirectories[0] = "headers//sub" }},
+		{"absolute", func(p *Profile) { p.StagedInputs[0].Name = "/src/top.txt" }},
+		{"directory-bound", func(p *Profile) { p.StagedDirectories = []string{strings.Repeat("x/", 255) + "x", "y"} }},
+		{"byte-bound", func(p *Profile) { p.StagedInputs[0].Bytes = MaxStagedBytes }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			bad := profile.Owned()
+			tc.mutate(&bad)
+			if _, _, err := bad.StagedTree(); err == nil {
+				t.Fatal("unsafe tree accepted")
+			}
+		})
+	}
+}

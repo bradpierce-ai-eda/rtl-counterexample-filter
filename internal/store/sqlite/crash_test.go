@@ -112,6 +112,12 @@ func TestDurabilityChild(t *testing.T) {
 	if stage == "migration-committed" {
 		crashBarrier(t)
 	}
+	if stage == "current-at-terminal" {
+		current, draft := registerSQLCurrent(t, s)
+		pauseAtInsert(t, s, "BEFORE INSERT ON terminal_intent")
+		_, err := s.CommitCurrentDecision(ctx, current, draft, 30)
+		t.Fatalf("expected current terminal insert pause: %v", err)
+	}
 	e, in := record(t, s, "crash")
 	e.Witness = storeRef(fixtureRef(witnessBytes))
 	e.Replay = storeRef(fixtureRef(replayBytes))

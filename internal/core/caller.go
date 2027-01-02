@@ -83,3 +83,53 @@ func validNoConclusionReason(reason string) bool {
 		return false
 	}
 }
+
+// CallerPolicy exposes the established single-decision state machine to the
+// actual consuming boundary. One caller owns a policy; it is not goroutine safe.
+// Neither a wire producer nor the returned observation can reset its decision.
+type CallerPolicy struct {
+	decision callerDecision
+	binding  CallerBinding
+}
+
+type Decision string
+
+const (
+	DecisionPending    Decision = "pending"
+	DecisionReject     Decision = "reject_current"
+	DecisionFallback   Decision = "fallback"
+	DecisionIncomplete Decision = "incomplete"
+)
+
+func NewCallerPolicy(binding CallerBinding) *CallerPolicy {
+	return &CallerPolicy{binding: binding}
+}
+
+func (p *CallerPolicy) Decision() Decision {
+	switch p.decision {
+	case rejectCurrent:
+		return DecisionReject
+	case fallback:
+		return DecisionFallback
+	case incomplete:
+		return DecisionIncomplete
+	default:
+		return DecisionPending
+	}
+}
+
+// Observe uses the independently measured caller clock. It accepts only
+// verified complete result fields produced by the consuming codec, and the
+// canonical hash must have been computed from the received frame.
+func (p *CallerPolicy) Observe(frame DecodedResult, computedID string, elapsed Micros) string {
+	next, observation := p.decision.acceptDecodedResult(frame, computedID, p.binding, elapsed)
+	p.decision = next
+	return string(observation)
+}
+
+// Finish only permits fallback when cleanup is actually established and
+// fallback time remains. It never reverses a closed decision.
+func (p *CallerPolicy) Finish(cleanupEstablished, fallbackTimeAvailable bool) Decision {
+	p.decision = p.decision.finish(cleanupEstablished, fallbackTimeAvailable)
+	return p.Decision()
+}

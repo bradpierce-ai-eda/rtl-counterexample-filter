@@ -5,6 +5,24 @@ set -eu
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 [ "$#" -eq 1 ] || fail "One Make goal is required"
 goal=$1
+lock=.tools/entry.lock
+# Task recipes run only under one deliberately acquired invocation owner.
+# This is trusted local coordination, not a hostile-same-UID security boundary.
+if [ "$goal" = verify-owner ]; then
+    token=${RTLFILTER_ENTRY_OWNER:-}
+    case "$token" in owner.*) ;; *) fail "Use Make or the reviewed one-goal tools/task-entry.sh entry" ;; esac
+    case "$token" in *[!a-zA-Z0-9._-]*) fail "Invalid workflow owner marker" ;; esac
+    [ ! -L .tools ] && [ ! -L "$lock" ] &&
+        [ -f "$lock/$token" ] && [ ! -L "$lock/$token" ] ||
+        fail "Missing current workflow owner; reconcile interrupted work before retry"
+    owner_pid=$(cat "$lock/$token")
+    case "$owner_pid" in ''|*[!0-9]*|0|1) fail "Invalid workflow owner PID observation" ;; esac
+    # Zero-signal liveness sanity check only. It is not identity or cleanup
+    # authority and must never permit removing a stale lock.
+    kill -0 "$owner_pid" 2>/dev/null ||
+        fail "Workflow owner unresolved; reconcile interrupted work before retry"
+    exit 0
+fi
 case "$goal" in
     install-task|help|check|build|test|test-portable|demo|clean) ;;
     *) fail "Unknown Make goal: $goal" ;;
@@ -20,22 +38,37 @@ esac
 # Reject symlinked checkout-local tool locations; never write through them.
 [ ! -L .tools ] && [ ! -L .tools/bin ] || fail "Symlinked .tools is unsupported"
 mkdir -p .tools/bin
-lock=.tools/entry.lock
 if ! mkdir "$lock" 2>/dev/null; then
     fail "Checkout workflow busy or lock unresolved: $lock; reconcile its owner before retry"
 fi
 staging=
+owner_marker=
+interrupted=no
 cleanup() {
+    if [ "$interrupted" = yes ]; then
+        printf '%s\n' "Interrupted workflow; retain $lock and any staging until owner cleanup is independently reconciled" >&2
+        return
+    fi
     if [ -n "$staging" ]; then
         rm -f "$staging/task"
         rmdir "$staging" || :
     fi
+    if [ -n "$owner_marker" ]; then
+        rm -f "$owner_marker"
+    fi
     rmdir "$lock" || :
 }
+interrupt() {
+    interrupted=yes
+    exit "$1"
+}
 trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
-trap 'exit 129' HUP
+trap 'interrupt 130' INT
+trap 'interrupt 143' TERM
+trap 'interrupt 129' HUP
+owner_marker=$(mktemp "$lock/owner.XXXXXXXX") || fail "Cannot establish workflow owner marker"
+printf '%s\n' "$$" > "$owner_marker"
+export RTLFILTER_ENTRY_OWNER="${owner_marker##*/}"
 
 task_bin="$PWD/.tools/bin/task"
 task_module=github.com/go-task/task/v3
@@ -65,5 +98,16 @@ if ! verified_task "$task_bin"; then
     mv -f "$staging/task" "$task_bin"
 fi
 if [ "$goal" != install-task ]; then
-    "$task_bin" --dir "$PWD" "$goal"
+    status=0
+    "$task_bin" --dir "$PWD" "$goal" || status=$?
+    # Pinned Task v3.45.5 itself uses 200-series exit statuses
+    # (201 is normal task failure; 205 is cancellation). Shell signal
+    # status is not synonymous with every number >=128. Retain ownership
+    # on cancellation or unclassified termination; never clear a stale lock
+    # based on a numeric PID or on elapsed time.
+    case "$status" in
+        0|50|10[0-9]|11[01]|200|201|203|204|206|207) ;;
+        *) interrupted=yes ;;
+    esac
+    exit "$status"
 fi

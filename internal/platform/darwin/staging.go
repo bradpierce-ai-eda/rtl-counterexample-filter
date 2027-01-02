@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 
 	"github.com/bradpierce-ai-eda/rtl-counterexample-filter/internal/runner"
@@ -43,6 +44,9 @@ func privateDirectory(path string) error {
 func StageInput(ctx context.Context, directory string, input runner.StagedInput, data []byte) error {
 	if err := input.Validate(); err != nil {
 		return err
+	}
+	if strings.Contains(input.Name, "/") {
+		return fmt.Errorf("runner: flat staging helper does not authorize nested paths")
 	}
 	if err := privateDirectory(directory); err != nil {
 		return err
@@ -160,34 +164,111 @@ func verifyProfile(ctx context.Context, p runner.Profile) error {
 	if digest != p.ExecutableSHA256 {
 		return fmt.Errorf("runner: executable digest mismatch")
 	}
-	directory, err := os.Open(p.Directory)
+	files, dirs, err := p.StagedTree()
 	if err != nil {
 		return err
 	}
-	defer directory.Close()
-	entries, err := directory.ReadDir(runner.MaxStagedFiles + 1)
-	if err != nil && err != io.EOF {
+	root, err := openSourceRoot(p.Directory)
+	if err != nil {
 		return err
 	}
-	if len(entries) != len(p.StagedInputs) {
-		return fmt.Errorf("runner: unlisted or missing staged input")
+	defer root.Close()
+	if err := verifyStagedTree(ctx, root, p.Directory, "", files, dirs); err != nil {
+		return err
 	}
-	byName := make(map[string]runner.StagedInput, len(p.StagedInputs))
-	for _, input := range p.StagedInputs {
-		byName[input.Name] = input
+	if len(files) != 0 || len(dirs) != 0 {
+		return fmt.Errorf("runner: missing staged input or directory")
 	}
-	for _, entry := range entries {
-		input, ok := byName[entry.Name()]
-		if !ok {
-			return fmt.Errorf("runner: unlisted staged input")
-		}
-		digest, n, err := fileDigest(ctx, filepath.Join(p.Directory, input.Name), input.Bytes, false)
-		if err != nil {
+	return ctx.Err()
+}
+
+// Verify each actual directory once and each actual file's bytes once. The
+// expected inventory is consumed from owned maps; unexpected content refuses
+// immediately, including an unlisted empty directory. Source paths are never
+// reopened. The staged tree is exclusively owned by trusted composition.
+func verifyStagedTree(ctx context.Context, dir *os.File, root, relative string, files map[string]runner.StagedInput, dirs map[string]bool) error {
+	info, err := dir.Stat()
+	if err != nil {
+		return err
+	}
+	owner, ok := info.Sys().(*syscall.Stat_t)
+	if !ok || !info.IsDir() || info.Mode().Perm()&0077 != 0 || owner.Uid != uint32(os.Geteuid()) {
+		return fmt.Errorf("runner: private staged directory mode or owner invalid")
+	}
+	for {
+		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if digest != input.SHA256 || n != input.Bytes {
-			return fmt.Errorf("runner: staged input identity mismatch")
+		entries, err := dir.ReadDir(32)
+		if err != nil && err != io.EOF {
+			return err
 		}
+		for _, entry := range entries {
+			name := filepath.Join(relative, entry.Name())
+			expected := filepath.Join(root, name)
+			if dirs[name] {
+				child, openErr := exactOpen(int(dir.Fd()), entry.Name(), expected, true)
+				if openErr != nil {
+					return openErr
+				}
+				delete(dirs, name)
+				checkErr := verifyStagedTree(ctx, child, root, name, files, dirs)
+				child.Close()
+				if checkErr != nil {
+					return checkErr
+				}
+				continue
+			}
+			input, known := files[name]
+			if !known {
+				return fmt.Errorf("runner: unlisted staged input or directory")
+			}
+			file, openErr := exactOpen(int(dir.Fd()), entry.Name(), expected, false)
+			if openErr != nil {
+				return openErr
+			}
+			checkErr := verifyStagedFile(ctx, file, expected, input)
+			file.Close()
+			if checkErr != nil {
+				return checkErr
+			}
+			delete(files, name)
+		}
+		if err == io.EOF {
+			return nil
+		}
+	}
+}
+
+func verifyStagedFile(ctx context.Context, file *os.File, expected string, input runner.StagedInput) error {
+	before, err := sourceInfo(file)
+	if err != nil {
+		return err
+	}
+	owner, ok := before.Sys().(*syscall.Stat_t)
+	if !ok || owner.Uid != uint32(os.Geteuid()) || before.Mode().Perm() != 0400 || before.Size() != input.Bytes {
+		return fmt.Errorf("runner: staged input mode, size or owner invalid")
+	}
+	h := sha256.New()
+	n, err := io.Copy(h, io.LimitReader(contextReader{ctx: ctx, reader: file}, input.Bytes+1))
+	if err != nil {
+		return err
+	}
+	after, err := sourceInfo(file)
+	if err != nil {
+		return err
+	}
+	named, err := os.Lstat(expected)
+	if err != nil {
+		return err
+	}
+	if err := exactDescriptorPath(file, expected); err != nil {
+		return err
+	}
+	if n != input.Bytes || after.Size() != n || after.Mode() != before.Mode() ||
+		!after.ModTime().Equal(before.ModTime()) || !os.SameFile(before, after) ||
+		!os.SameFile(after, named) || hex.EncodeToString(h.Sum(nil)) != input.SHA256 {
+		return fmt.Errorf("runner: staged input identity mismatch")
 	}
 	return ctx.Err()
 }

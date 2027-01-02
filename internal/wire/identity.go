@@ -393,7 +393,9 @@ func EvidenceIdentity(attempt, comparison, capability, witness, replay string) (
 	return hashObject("rtlfilter.evidence/1", map[string]any{"attempt_id": attempt, "comparison_hash": comparison, "capability_hash": capability, "witness_sha256": witness, "replay_sha256": replay})
 }
 
-func DecisionIdentity(record Record) (string, error) {
+// DecisionBody is the canonical immutable result intent, without observation
+// of current readiness or the self-referential decision ID.
+func DecisionBody(record Record) (string, error) {
 	root, err := object(record, "result")
 	if err != nil {
 		return "", err
@@ -401,5 +403,18 @@ func DecisionIdentity(record Record) (string, error) {
 	body := maps.Clone(root)
 	delete(body, "result_id")
 	delete(body, "ready_us")
-	return hashObject("rtlfilter.result/1", body)
+	raw, err := json.Marshal(body)
+	if err != nil || len(raw) > MaxRecordBytes {
+		return "", ErrIdentity
+	}
+	canonical, err := jcs.Transform(raw)
+	return string(canonical), err
+}
+
+func DecisionIdentity(record Record) (string, error) {
+	body, err := DecisionBody(record)
+	if err != nil {
+		return "", err
+	}
+	return byteDigest(append([]byte("rtlfilter.result/1\n"), []byte(body)...)), nil
 }

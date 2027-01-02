@@ -28,11 +28,13 @@ type FrameReader struct {
 	stream    *bufio.Reader
 	failed    error
 	deadlines readDeadlineSetter
+	file      *os.File // actual pipe ownership only when explicitly transferred
 }
 
 func NewFrameReader(stream io.Reader) *FrameReader {
 	deadlines, _ := stream.(readDeadlineSetter)
-	return &FrameReader{stream: bufio.NewReaderSize(stream, frameBuffer), deadlines: deadlines}
+	file, _ := stream.(*os.File)
+	return &FrameReader{stream: bufio.NewReaderSize(stream, frameBuffer), deadlines: deadlines, file: file}
 }
 
 func (r *FrameReader) fail(err error) ([]byte, error) {
@@ -93,14 +95,14 @@ func (r *FrameReader) ReadFrame() ([]byte, error) {
 // absolute monotonic deadline. A timeout permanently poisons this reader.
 // A complete frame that finishes validation after the cutoff is too late.
 func (r *FrameReader) ReadRecordBefore(v *Validator, kind string, cutoff time.Time) (Record, error) {
-	if r.failed != nil {
-		return Record{}, r.failed
+	payload, err := r.readFrameBefore(cutoff)
+	if err != nil {
+		return Record{}, err
 	}
-	if cutoff.IsZero() || !time.Now().Before(cutoff) || r.deadlines == nil || r.deadlines.SetReadDeadline(cutoff) != nil {
-		r.failed = ErrFrameTimeout
-		return Record{}, r.failed
+	record, err := v.Validate(kind, payload)
+	if err != nil {
+		r.failed = err
 	}
-	record, err := r.ReadRecord(v, kind)
 	if err != nil {
 		return Record{}, err
 	}
@@ -109,6 +111,25 @@ func (r *FrameReader) ReadRecordBefore(v *Validator, kind string, cutoff time.Ti
 		return Record{}, r.failed
 	}
 	return record, nil
+}
+
+// readFrameBefore receives the bounded unchanged LF payload; its caller
+// may need actual byte identity before semantic/schema conversion.
+func (r *FrameReader) readFrameBefore(cutoff time.Time) ([]byte, error) {
+	if r.failed != nil {
+		return nil, r.failed
+	}
+	if cutoff.IsZero() || !time.Now().Before(cutoff) || r.deadlines == nil || r.deadlines.SetReadDeadline(cutoff) != nil {
+		return r.fail(ErrFrameTimeout)
+	}
+	payload, err := r.ReadFrame()
+	if err != nil {
+		return nil, err
+	}
+	if !time.Now().Before(cutoff) {
+		return r.fail(ErrFrameTimeout)
+	}
+	return payload, nil
 }
 
 // ReadRecord is the receiving path that both frames and validates the role.

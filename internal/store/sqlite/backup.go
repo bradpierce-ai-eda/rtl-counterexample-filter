@@ -104,7 +104,7 @@ func (s *Store) Backup(ctx context.Context, dest string) error {
 // beforePublish is an internal barrier used by the real test subprocess to
 // interrupt only after a fully verified staged directory exists. It may not
 // change any verified bytes or DB records. Normal operation is an empty call.
-func (s *Store) backup(ctx context.Context, dest string, beforePublish func()) error {
+func (s *Store) backup(ctx context.Context, dest string, beforePublish func()) (err error) {
 	unlock, err := s.enter(ctx)
 	if err != nil {
 		return err
@@ -138,22 +138,59 @@ func (s *Store) backup(ctx context.Context, dest string, beforePublish func()) e
 	if !dbInfo.Mode().IsRegular() || dbInfo.Size() > snapshotMaxBytes-total {
 		return errors.New("source database or snapshot byte bound invalid")
 	}
+	settled := true
+	if s.budget != nil {
+		if !s.budget.Covered(parent) {
+			return local.ErrCapacityHold
+		}
+		// Snapshot destination and staging are within the same owner tree.
+		// Reserve all artifact copies plus conservative DB/VACUUM/journal
+		// envelopes and directory overhead before creating anything.
+		allocation := databaseAllocation(s.maxDBBytes)
+		allocation.Files = append(allocation.Files, s.maxDBBytes)
+		allocation.Directories = 3 + min(256, len(refs))
+		for _, ref := range refs {
+			allocation.Files = append(allocation.Files, ref.Bytes)
+		}
+		permit, e := s.budget.Reserve(ctx, allocation)
+		if e != nil {
+			return e
+		}
+		defer func() {
+			if !settled {
+				permit.Hold()
+				return
+			}
+			err = errors.Join(err, finishStoragePermit(permit))
+		}()
+	}
 	stage, err := os.MkdirTemp(parent, ".snapshot-*")
 	if err != nil {
 		return err
 	}
 	// Best effort removes only the owned private stage on ordinary error. An
 	// interrupted process may leave an orphan stage, never a destination.
-	defer os.RemoveAll(stage)
+	defer func() {
+		if settled {
+			err = errors.Join(err, os.RemoveAll(stage))
+		}
+	}()
 	if _, err := s.conn.ExecContext(ctx, "VACUUM INTO ?", filepath.Join(stage, dbName)); err != nil {
 		return fmt.Errorf("snapshot SQLite VACUUM INTO: %w", err)
 	}
-	snapshot, err := open(ctx, stage, true)
+	// The staged validator must use the same page cap and memory
+	// temporary-store profile; default SQL temp files could escape the
+	// independently covered root. Legacy isolated fixture remains zero.
+	snapshot, err := openWithLimit(ctx, stage, true, s.maxDBBytes)
 	if err != nil {
+		settled = false
 		return err
 	}
 	saved, savedBytes, err := snapshot.snapshotRefs(ctx)
 	closeErr := snapshot.Close()
+	if closeErr != nil {
+		settled = false
+	}
 	if err != nil || closeErr != nil {
 		return errors.Join(err, closeErr)
 	}

@@ -6,7 +6,7 @@ allowed := install-task $(goals)
 
 ifneq ($(words $(MAKECMDGOALS)),0)
 ifneq ($(words $(MAKECMDGOALS)),1)
-$(error Request exactly one goal; use Task directly for its arguments)
+$(error Request exactly one reviewed goal; unsupported arguments need a reviewed entry route)
 endif
 ifneq ($(filter-out $(allowed),$(MAKECMDGOALS)),)
 $(error Unknown goal: $(MAKECMDGOALS))

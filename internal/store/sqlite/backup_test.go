@@ -18,7 +18,13 @@ func populateBackup(t *testing.T, s *Store) (Evidence, Intent, Prepared, local.R
 	if err := os.Mkdir(filesDir, 0700); err != nil {
 		t.Fatal(err)
 	}
-	files, err := local.Open(filesDir)
+	var files *local.Publisher
+	var err error
+	if s.budget != nil {
+		files, err = local.OpenBudgeted(ctx, filesDir, s.budget)
+	} else {
+		files, err = local.Open(filesDir)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}

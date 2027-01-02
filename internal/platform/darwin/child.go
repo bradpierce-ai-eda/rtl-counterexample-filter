@@ -201,6 +201,12 @@ func (r *ChildRunner) superviseChild(ctx context.Context, p runner.Profile, h *C
 		report.Monitoring.LastError = err.Error()
 		stop("native_child_observation_unavailable")
 	}
+	markGap := func(interval time.Duration) {
+		report.Monitoring.MaxInterval = max(report.Monitoring.MaxInterval, interval)
+		if interval > runner.MaxMonitorInterval {
+			fault(fmt.Errorf("essential child sample interval missed"))
+		}
+	}
 	if birthErr != nil {
 		fault(birthErr)
 	}
@@ -251,12 +257,10 @@ func (r *ChildRunner) superviseChild(ctx context.Context, p runner.Profile, h *C
 		}
 		now := time.Now()
 		if lastSample.IsZero() || now.Sub(lastSample) >= p.MonitorInterval {
-			if !lastSample.IsZero() {
-				interval := now.Sub(lastSample)
-				report.Monitoring.MaxInterval = max(report.Monitoring.MaxInterval, interval)
-				if interval > runner.MaxMonitorInterval {
-					fault(fmt.Errorf("essential child sample interval missed"))
-				}
+			if lastSample.IsZero() {
+				markGap(now.Sub(h.start))
+			} else {
+				markGap(now.Sub(lastSample))
 			}
 			lastSample = now
 			report.Monitoring.Samples++
@@ -271,7 +275,12 @@ func (r *ChildRunner) superviseChild(ctx context.Context, p runner.Profile, h *C
 					exited, rss, err = sampleChild(h.id)
 					if err == nil {
 						report.Monitoring.Known = report.Monitoring.UnknownSamples == 0
-						report.Monitoring.PeakRSSBytes = max(report.Monitoring.PeakRSSBytes, rss)
+						if rss > report.Monitoring.PeakRSSBytes {
+							report.Monitoring.PeakRSSBytes = rss
+							report.Monitoring.PeakRSSLargestMemberBytes = rss
+							report.Monitoring.PeakRSSMemberIDs = []int{h.pid}
+							report.Monitoring.PeakRSSLiveMembers = 1
+						}
 						report.Monitoring.PeakMembers = 1
 						if rss > p.MaxRSSBytes {
 							stop("rss_bound")
@@ -279,13 +288,16 @@ func (r *ChildRunner) superviseChild(ctx context.Context, p runner.Profile, h *C
 					}
 				}
 			}
-			report.Monitoring.SamplingWall += time.Since(measurement)
+			sampleWall := time.Since(measurement)
+			report.Monitoring.SamplingWall += sampleWall
+			markGap(sampleWall)
 			if err != nil {
 				fault(err)
 				exited = false
 			}
 		}
 		if exited && outDone && errDone && report.Stdout.EOF && report.Stderr.EOF {
+			markGap(time.Since(lastSample))
 			err := cmd.Wait()
 			if cmd.ProcessState != nil {
 				report.Reaped = true

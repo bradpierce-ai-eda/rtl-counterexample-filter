@@ -1150,3 +1150,30 @@ Starting verified main `076d10d9510420059a956bb0630b1caf3b856917` (r0.43, PR #42
 The native r0.42 and N2 evidence together answers the exact missing preimplementation refusal cases identified in r0.43. PY-01 and PY-02 **PASS at their scoped native upstream fixture/command feasibility gate**, not arbitrary source-language, general mapping/decoding, proof or runtime acceptance. Select the narrow pinned direct Yosys/ABC path as the initial sequential implementation candidate, preserving named-map and legality checks, fail-closed unsupported semantics, and independent replay against the separately elaborated originals before any proposed filter rejection. The separate SBY/converter path remains comparison-only; no automatic runtime fallback/selection or relaxation of the accepted contract. PY-03/04 remain NOT_RUN; the general classifier and Go adapter/decoder, full Python-free released runtime, real L1–L4 components, two-worker/deadline/cleanup/containment qualification, end-to-end overhead and held-out product evidence remain future obligations. The prior 61 requirements, 110 named test designs, 53 numbered exits, tool pins, schemas and scoped D0/S0/M1/M2 observations remain unchanged; this acceptance is not a new test waiver or implementation result.
 
 **Disposition: PY-01 and PY-02 scoped PASS; FP-04 CONTINUE to S1 subject to separate explicit user authority.** R0.44 records acceptance and is authorized for documentation publication only. No further native execution, implementation, CI or S1 is authorized by this revision. Stop after publishing/verifying the record; refer to the [current plan](plan.md#current-authority-and-state) for the authoritative next action.
+
+### S1d unpublished workflow correction (2027-01-01 Pacific)
+
+An actual pinned Task v3.45.5 invocation of the unguarded Taskfile help recipe succeeded with an existing checkout lock. The reviewed source of Task also permits the Force/ForceAll internal options to bypass preconditions; the pinned CLI supports --force and rejects --force-all. The earlier assumption that Make-only locking bounded supported direct developer use was not sufficient. The small correction uses the existing one-goal entry wrapper for both Make and explicit direct use; every recipe starts with a nonignored owner-check command, not a skippable precondition. No current goal takes arguments; a future one must use the same lock. Actual disposable qualification covers concurrent refusal, raw and forced raw refusal (including actual --force --parallel help clean without changing the sentinel), ordinary failure and recovery, and signal-interrupted owner retention without retry. Do not presume shell/PID observation proves descendant cleanup. This is a narrow unpublished plan correction, not a new accepted release or a relaxation of S1.
+
+### S1e unpublished storage and narrow source admission refinement (2027-01-01 Pacific)
+
+The controlled lower application now consumes a physical capacity owner rather than relying on per-artifact or separate fixture byte counts. A private physical root has one capacity lock, bounded actual inventory of logical/allocated sizes with conservative reserved envelopes, and no new admission on unresolved or over-cap observation. SQLite budgeted open reasserts and reads back a bounded page count, uses memory temporary store, reserves journal/DB growth before each actual mutation, and holds on ambiguous write/rollback. Source staging, artifacts, private copies and quiescent snapshots reserve against that same scoped owner. This is a soft observation plus conservative admission, not kernel disk isolation; actual output budgets, normal host and full restore remain open. Narrow independently approved actual literal source closure and observer binding restricts unqualified constructs and does not assert HDL elaboration/replay. No wire schema changes or accepted new release.
+
+Post-review: capacity owner and permit value copies share the same hidden settlement state (cannot double release or unlock); ordinary close refuses held owners, and SQLite rollback must be positively acknowledged, not inferred from ErrTxDone. The staged snapshot validator also uses the budgeted page bound and memory temporary store; unresolved open/close retains staging and holds the owner. Account reserved object count and lock-creation allowance before effects. These are fail-closed refinements, no new native product or restore qualification.
+
+### S1f diagnostic sequencing correction (2027-01-01 Pacific)
+
+The S1e continuation front-loaded actual RTL-dependent operations that the
+accepted r0.44 ordered workflow places in S2. The reviewed correction in
+[s1-lower-continuation-f.md](s1-lower-continuation-f.md) partitions applicable
+diagnostic lower prerequisites, exact pre-connection evidence, actual
+two-worker diagnostic assembly/acceptance, and subsequent RTL operational
+qualification. None of the normative gates or accepted baseline evidence is
+removed. The physical Mac pressure/readiness requirement is not waived; a
+safe refusal may pass its test while physical readiness remains HOLD.
+The portable Task gate is now specifically scoped to actual pre-connection
+checks, not assembled S1 acceptance; the genuine assembled build/check
+remains required in step 6. Independent factory and consumer qualification
+uses synthetic-only fixtures, with no production rejection authority.
+Publish and verify the exact WIP candidate, report before any diagnostic
+worker connection; S1 acceptance and S2 are not authorized here.
