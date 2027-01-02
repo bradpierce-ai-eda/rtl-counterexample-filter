@@ -52,6 +52,31 @@ const (
 	PressureUnknownStatus  PressureStatus = "unknown"
 )
 
+// PressurePolicy is an explicit policy opt-in, separate from the metric and
+// factual pressure status. The zero value retains the legacy strict veto. No
+// adapter can acquire U authority merely by submitting an abnormal reading.
+type PressurePolicy string
+
+const PressurePolicyLinuxU1 PressurePolicy = "linux-psi-u1"
+
+// PressureDisposition identifies the Linux U1 policy applied to a complete
+// affirmative observation. Native history, hard gates and incident clocks
+// remain independently qualified adapter evidence. A zero disposition never
+// establishes U1 continuation authority. Hard vetoes and essential unknowns
+// retain the existing PressureStatus and sticky Fault paths.
+type PressureDisposition string
+
+const (
+	PressurePriming         PressureDisposition = "s-strict-priming"
+	PressureUNormal         PressureDisposition = "u-normal"
+	PressureShortEmbargo    PressureDisposition = "u-short-burst-embargo"
+	PressureRecoveryEmbargo PressureDisposition = "u-recovery-embargo"
+)
+
+func pressureEmbargo(p PressureDisposition) bool {
+	return p == PressureShortEmbargo || p == PressureRecoveryEmbargo
+}
+
 type Fault string
 
 const (
@@ -64,8 +89,9 @@ const (
 
 type Config struct {
 	// A smaller cap is permitted for a predeclared controlled negative fixture.
-	LimitBytes uint64
-	Metric     Metric
+	LimitBytes     uint64
+	Metric         Metric
+	PressurePolicy PressurePolicy
 	// Original cutoff is immutable; no new work is allowed from this time.
 	Cutoff time.Time
 }
@@ -86,9 +112,10 @@ type Observation struct {
 
 	// Both must be affirmatively verified by native/host evidence. A boolean
 	// is not a substitute for the adapter's independently qualified proof.
-	PressureNormal bool
-	PressureStatus PressureStatus
-	OwnershipExact bool
+	PressureNormal      bool
+	PressureStatus      PressureStatus
+	PressureDisposition PressureDisposition
+	OwnershipExact      bool
 
 	// Transitions identifies exact native-scope identities lacking current
 	// measurements only after affirmative qualifying native phase and exact
@@ -122,6 +149,8 @@ type State struct {
 	LastAttemptCoverage Coverage
 	PressureNormal      bool
 	PressureStatus      PressureStatus
+	PressurePolicy      PressurePolicy
+	PressureDisposition PressureDisposition
 	OwnershipExact      bool
 
 	LastAt                 time.Time
@@ -179,6 +208,9 @@ func New(cfg Config) (*Guard, error) {
 	if cfg.Metric != MetricRSSBytes && cfg.Metric != MetricCgroupBytes {
 		return nil, errors.New("resourceguard: unsupported metric")
 	}
+	if cfg.PressurePolicy != "" && (cfg.PressurePolicy != PressurePolicyLinuxU1 || cfg.Metric != MetricCgroupBytes) {
+		return nil, errors.New("resourceguard: pressure policy unsupported for metric")
+	}
 	if cfg.Cutoff.IsZero() {
 		return nil, errors.New("resourceguard: missing original cutoff")
 	}
@@ -188,7 +220,7 @@ func New(cfg Config) (*Guard, error) {
 	}
 	return &Guard{state: State{
 		Version: EvidenceVersion, Metric: cfg.Metric, Units: "bytes", Source: source, LimitBytes: cfg.LimitBytes,
-		Cutoff: cfg.Cutoff, Frozen: true, Coverage: EssentialUnknown,
+		PressurePolicy: cfg.PressurePolicy, Cutoff: cfg.Cutoff, Frozen: true, Coverage: EssentialUnknown,
 	}, pending: make(map[string]hold)}, nil
 }
 
@@ -231,6 +263,7 @@ func (g *Guard) PressureVeto(status PressureStatus) error {
 		return g.failLocked("")
 	}
 	g.state.PressureNormal = false
+	g.state.PressureDisposition = ""
 	g.state.Coverage = EssentialUnknown
 	if status == PressureAbnormalStatus {
 		g.state.PressureStatus = status
@@ -243,6 +276,11 @@ func (g *Guard) PressureVeto(status PressureStatus) error {
 func (g *Guard) unknownLocked(reason string) error {
 	if !g.state.Unsafe {
 		g.state.Coverage = EssentialUnknown
+		if g.state.PressurePolicy == PressurePolicyLinuxU1 {
+			g.state.PressureNormal = false
+			g.state.PressureStatus = PressureUnknownStatus
+			g.state.PressureDisposition = ""
+		}
 		g.state.UnknownSamples++
 		g.state.Fault = FaultEssentialUnknown
 	}
@@ -252,6 +290,12 @@ func (g *Guard) unknownLocked(reason string) error {
 func (g *Guard) knownFaultLocked(fault Fault, reason string) error {
 	if !g.state.Unsafe {
 		g.state.Fault = fault
+		if g.state.PressurePolicy == PressurePolicyLinuxU1 {
+			// A hard fault invalidates current continuation authority even
+			// when the adapter also measured factual short pressure.
+			g.state.Coverage = EssentialUnknown
+			g.state.PressureDisposition = ""
+		}
 	}
 	return g.failLocked(reason)
 }
@@ -314,6 +358,181 @@ func (g *Guard) HoldScope(token string) error {
 func (g *Guard) Observe(o Observation) error {
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	if g.state.PressurePolicy == PressurePolicyLinuxU1 {
+		return g.unknownLocked("U1 requires timed complete observation validation")
+	}
+	return g.observeLocked(o)
+}
+
+// ObserveTimed is the sole complete-observation path for Linux U1. It checks
+// the actual final proof duration, cadence and cutoff under the same guard
+// lock that protects settlement. The adapter's validate callback must only
+// validate its candidate policy state against at (never publish it or call
+// back into Guard). before, if nonzero, is an additional strict adapter
+// deadline and never extends the immutable cutoff. A late or failed final
+// validation must not delete a hold or publish a candidate completion.
+func (g *Guard) ObserveTimed(o Observation, started, before time.Time, validate func(at time.Time) error) (State, error) {
+	return g.observeTimed(o, started, before, validate, time.Now)
+}
+
+// A deterministic private clock seam permits exact boundary testing. Native
+// callers cannot provide a clock or manufacture the completion timestamp.
+func (g *Guard) observeTimed(o Observation, started, before time.Time, validate func(at time.Time) error, clock func() time.Time) (State, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.state.Unsafe {
+		return g.stateLocked(), g.failLocked("")
+	}
+	if g.state.PressurePolicy != PressurePolicyLinuxU1 || validate == nil ||
+		started.IsZero() || o.At.IsZero() || o.At.Before(started) || o.ProofElapsed != o.At.Sub(started) {
+		err := g.unknownLocked("missing or contradictory timed U1 proof")
+		return g.stateLocked(), err
+	}
+	prior := g.state
+	priorPending := g.pending
+	// A complete U1 observation can mutate the pending map only by deleting
+	// explicitly settled tokens. Keep the bounded original map unmodified
+	// until final validation; no extra map allocation on ordinary samples.
+	if len(o.Settled) != 0 || len(o.Transitions) != 0 {
+		g.pending = make(map[string]hold, len(priorPending))
+		for token, h := range priorPending {
+			g.pending[token] = h
+		}
+	}
+	if err := g.observeLocked(o); err != nil {
+		return g.stateLocked(), err
+	}
+	// The provisional accepted state is visible only under mu. On any
+	// failed final check restore accepted history and actual pending holds;
+	// the failed attempt remains a sticky fault, never a complete sample.
+	rollback := func(at time.Time, fault Fault, reason string) (State, error) {
+		g.state = prior
+		g.pending = priorPending
+		s := &g.state
+		s.LastAttemptCoverage = o.Coverage
+		if !at.IsZero() && !at.Before(started) {
+			s.MaxProofElapsed = max(s.MaxProofElapsed, at.Sub(started))
+		}
+		if !at.IsZero() && !prior.LastAt.IsZero() && !at.Before(prior.LastAt) {
+			s.MaxSampleGap = max(s.MaxSampleGap, at.Sub(prior.LastAt))
+		}
+		var err error
+		if fault == FaultEssentialUnknown {
+			err = g.unknownLocked(reason)
+		} else {
+			s.Coverage = EssentialUnknown
+			s.PressureNormal = false
+			s.PressureStatus = PressureUnknownStatus
+			s.PressureDisposition = ""
+			err = g.knownFaultLocked(fault, reason)
+		}
+		return g.stateLocked(), err
+	}
+	bound := func(at, earlier time.Time) (Fault, string) {
+		if at.IsZero() || at.Before(earlier) {
+			return FaultEssentialUnknown, "missing or regressed timed U1 completion"
+		}
+		if !at.Before(prior.Cutoff) {
+			return FaultCutoff, "original work cutoff reached during U1 validation"
+		}
+		if !before.IsZero() && !at.Before(before) {
+			return FaultEssentialUnknown, "strict adapter deadline reached during U1 validation"
+		}
+		if at.Sub(started) > MaxProofElapsed {
+			return FaultEssentialUnknown, "timed U1 proof duration outside bound"
+		}
+		if !prior.LastAt.IsZero() && at.Sub(prior.LastAt) > MaxSampleInterval {
+			return FaultEssentialUnknown, "timed U1 observation missed cadence"
+		}
+		return "", ""
+	}
+	checked := clock()
+	if fault, reason := bound(checked, o.At); fault != "" {
+		return rollback(checked, fault, reason)
+	}
+	validationErr := validate(checked)
+	// Include adapter final validation and the bounded pending summary in
+	// the measured candidate. Commit only constant-size final timestamps
+	// after the last bound check; no late authority-bearing policy calls.
+	out := g.stateLocked()
+	finished := clock()
+	if fault, reason := bound(finished, checked); fault != "" {
+		return rollback(finished, fault, reason)
+	}
+	if validationErr != nil {
+		return rollback(finished, FaultEssentialUnknown, fmt.Sprintf("U1 adapter final validation: %v", validationErr))
+	}
+	s := &g.state
+	s.LastAt = finished
+	s.LastCompleteAt = finished
+	s.MaxProofElapsed = max(s.MaxProofElapsed, finished.Sub(started))
+	if !prior.LastAt.IsZero() {
+		s.MaxSampleGap = max(s.MaxSampleGap, finished.Sub(prior.LastAt))
+	}
+	out.LastAt = s.LastAt
+	out.LastCompleteAt = s.LastCompleteAt
+	out.MaxProofElapsed = s.MaxProofElapsed
+	out.MaxSampleGap = s.MaxSampleGap
+	return out, nil
+}
+
+// pressureDispositionLocked validates only the common guard boundary. The
+// Linux adapter must independently establish the full history, valid rolling
+// deltas and nonrenewable incident/recovery clocks signified by these states.
+// Do not infer that an explicit disposition made incomplete facts adequate.
+func (g *Guard) pressureDispositionLocked(o Observation, prior PressureDisposition) error {
+	if g.state.PressurePolicy == "" {
+		if o.PressureDisposition != "" {
+			g.state.PressureDisposition = ""
+			return g.unknownLocked("pressure disposition without policy opt-in")
+		}
+		return nil
+	}
+	if o.PressureDisposition == "" {
+		// Hard/unknown readings still use the ordinary sticky paths. A
+		// purported normal reading cannot bypass the explicit U1 policy.
+		if g.state.PressureStatus == PressureNormalStatus {
+			return g.unknownLocked("missing U1 normal pressure disposition")
+		}
+		return nil
+	}
+	if o.Coverage != Complete || o.PressureStatus == "" {
+		return g.unknownLocked("U1 pressure disposition requires complete, typed facts")
+	}
+	if o.PressureDisposition == PressureShortEmbargo {
+		if o.PressureNormal || o.PressureStatus != PressureAbnormalStatus ||
+			(prior != PressurePriming && prior != PressureUNormal) {
+			return g.unknownLocked("invalid U1 short pressure embargo")
+		}
+	} else {
+		if !o.PressureNormal || o.PressureStatus != PressureNormalStatus {
+			return g.unknownLocked("invalid U1 short-normal pressure facts")
+		}
+		switch o.PressureDisposition {
+		case PressurePriming:
+			if prior != "" && prior != PressurePriming {
+				return g.unknownLocked("U1 pressure history cannot be reprimed")
+			}
+		case PressureUNormal:
+			if prior != PressurePriming && prior != PressureUNormal && prior != PressureRecoveryEmbargo {
+				return g.unknownLocked("invalid U1 normal transition")
+			}
+		case PressureRecoveryEmbargo:
+			if prior != PressureShortEmbargo && prior != PressureRecoveryEmbargo {
+				return g.unknownLocked("invalid U1 recovery transition")
+			}
+		default:
+			return g.unknownLocked("unknown U1 pressure disposition")
+		}
+	}
+	if len(o.Settled) != 0 && (pressureEmbargo(o.PressureDisposition) ||
+		prior == PressureRecoveryEmbargo && o.PressureDisposition == PressureUNormal) {
+		return g.unknownLocked("settlement attempted before a fresh normal proof following U1 pressure recovery")
+	}
+	return nil
+}
+
+func (g *Guard) observeLocked(o Observation) error {
 	s := &g.state
 	if s.Unsafe {
 		return g.failLocked("")
@@ -340,6 +559,7 @@ func (g *Guard) Observe(o Observation) error {
 		return g.unknownLocked("incomplete incident deadline reached")
 	}
 	priorCoverage := s.Coverage
+	priorPressure := s.PressureDisposition
 	s.LastAt = o.At
 	s.LastAttemptCoverage = o.Coverage
 	// Until the new observation has passed its required checks, no previous
@@ -347,6 +567,7 @@ func (g *Guard) Observe(o Observation) error {
 	s.Coverage = EssentialUnknown
 	s.PressureNormal = o.PressureNormal
 	s.PressureStatus = o.PressureStatus
+	s.PressureDisposition = o.PressureDisposition
 	if s.PressureStatus == "" {
 		if o.PressureNormal {
 			s.PressureStatus = PressureNormalStatus
@@ -382,6 +603,9 @@ func (g *Guard) Observe(o Observation) error {
 	if o.BudgetBytes < o.ObservedBytes || o.BudgetBytes > s.LimitBytes {
 		return g.knownFaultLocked(FaultAggregateCharge, "aggregate charge invalid or exceeds limit")
 	}
+	if err := g.pressureDispositionLocked(o, priorPressure); err != nil {
+		return err
+	}
 	switch s.PressureStatus {
 	case PressureNormalStatus:
 		if !o.PressureNormal {
@@ -391,7 +615,9 @@ func (g *Guard) Observe(o Observation) error {
 		if o.PressureNormal {
 			return g.unknownLocked("contradictory abnormal pressure status")
 		}
-		return g.knownFaultLocked(FaultPressureVeto, "host pressure abnormal")
+		if s.PressurePolicy != PressurePolicyLinuxU1 || s.PressureDisposition != PressureShortEmbargo {
+			return g.knownFaultLocked(FaultPressureVeto, "host pressure abnormal")
+		}
 	case PressureUnknownStatus:
 		return g.unknownLocked("host pressure unknown")
 	default:
@@ -493,7 +719,7 @@ func (g *Guard) Observe(o Observation) error {
 		s.EpisodeBaselineAt = time.Time{}
 		s.EpisodeDeadline = time.Time{}
 	}
-	s.Frozen = len(g.pending) != 0 || o.Coverage != Complete
+	s.Frozen = len(g.pending) != 0 || o.Coverage != Complete || pressureEmbargo(s.PressureDisposition)
 	return nil
 }
 
@@ -523,7 +749,7 @@ func (g *Guard) CanAdmit(now time.Time, budgetBytes uint64) error {
 	if s.Coverage == TransitionIncomplete && !now.Before(s.EpisodeDeadline) {
 		return g.unknownLocked("incomplete incident deadline reached")
 	}
-	if s.Frozen || s.Coverage != Complete {
+	if s.Frozen || s.Coverage != Complete || pressureEmbargo(s.PressureDisposition) {
 		return errors.New("resourceguard: unresolved observation or scope closure; admission frozen")
 	}
 	// Prospective admission must retain all current conservative charges.
@@ -536,6 +762,10 @@ func (g *Guard) CanAdmit(now time.Time, budgetBytes uint64) error {
 func (g *Guard) State() State {
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	return g.stateLocked()
+}
+
+func (g *Guard) stateLocked() State {
 	out := g.state
 	out.Pending = make([]string, 0, len(g.pending))
 	for token := range g.pending {

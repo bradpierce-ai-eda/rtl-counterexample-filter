@@ -1,6 +1,7 @@
 package resourceguard
 
 import (
+	"errors"
 	"math"
 	"reflect"
 	"testing"
@@ -383,4 +384,259 @@ func TestPressureOnlyAdmissionVetoPreservesNativeSampleHistory(t *testing.T) {
 			s.admit(1, 700, false)
 		})
 	}
+}
+
+func newUScenario(t *testing.T, cutoff time.Duration) *scenario {
+	t.Helper()
+	now := time.Unix(1234, 0)
+	g, err := New(Config{LimitBytes: 1000, Metric: MetricCgroupBytes, PressurePolicy: PressurePolicyLinuxU1, Cutoff: now.Add(cutoff)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &scenario{t, g, now}
+}
+
+func (s *scenario) uSample(ms int, disposition PressureDisposition, settled ...string) Observation {
+	o := s.sample(ms, Complete, nil, settled)
+	o.PressureDisposition = disposition
+	o.PressureStatus = PressureNormalStatus
+	if disposition == PressureShortEmbargo {
+		o.PressureNormal = false
+		o.PressureStatus = PressureAbnormalStatus
+	}
+	return o
+}
+
+func (s *scenario) timed(o Observation, checked, finished, before time.Time, validate func(time.Time) error) (State, error) {
+	s.t.Helper()
+	calls := 0
+	clock := func() time.Time {
+		calls++
+		switch calls {
+		case 1:
+			return checked
+		case 2:
+			return finished
+		default:
+			s.t.Fatal("unexpected additional clock request")
+			return time.Time{}
+		}
+	}
+	return s.g.observeTimed(o, o.At.Add(-o.ProofElapsed), before, validate, clock)
+}
+
+func (s *scenario) uObserve(ms int, disposition PressureDisposition, settled ...string) State {
+	s.t.Helper()
+	o := s.uSample(ms, disposition, settled...)
+	state, err := s.timed(o, o.At, o.At, time.Time{}, func(time.Time) error { return nil })
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return state
+}
+
+func TestU1ExplicitOptInAndNoUntimedBypass(t *testing.T) {
+	for _, cfg := range []Config{
+		{LimitBytes: 1000, Metric: MetricRSSBytes, PressurePolicy: PressurePolicyLinuxU1, Cutoff: time.Unix(2000, 0)},
+		{LimitBytes: 1000, Metric: MetricCgroupBytes, PressurePolicy: "linux-psi-u2", Cutoff: time.Unix(2000, 0)},
+	} {
+		if _, err := New(cfg); err == nil {
+			t.Fatalf("invalid pressure opt-in accepted: %+v", cfg)
+		}
+	}
+	s := newUScenario(t, time.Second)
+	if err := s.g.Observe(s.uSample(0, PressurePriming)); err == nil || !s.g.State().Unsafe {
+		t.Fatal("untimed U1 proof admitted")
+	}
+	s = newScenario(t, time.Second) // strict legacy Darwin behavior
+	s.observe(0, Complete, nil, nil)
+	o := s.uSample(10, PressureShortEmbargo)
+	if err := s.g.Observe(o); err == nil || !s.g.State().Unsafe || s.g.State().PressurePolicy != "" {
+		t.Fatal("U1 disposition bypassed strict legacy pressure policy")
+	}
+	s = newUScenario(t, time.Second)
+	o = s.uSample(0, "")
+	if _, err := s.timed(o, o.At, o.At, time.Time{}, func(time.Time) error { return nil }); err == nil || !s.g.State().Unsafe {
+		t.Fatal("legacy pressure boolean bypassed U1 disposition")
+	}
+}
+
+func TestU1EmbargoCompleteFactsAndIndependentRecovery(t *testing.T) {
+	s := newUScenario(t, time.Second)
+	s.uObserve(0, PressurePriming)
+	s.admit(0, 700, true) // priming preserves ordinary strict-S authority
+	s.uObserve(10, PressureUNormal)
+	if err := s.g.HoldScope("victim"); err != nil {
+		t.Fatal(err)
+	}
+	state := s.uObserve(20, PressureShortEmbargo)
+	if state.Unsafe || !state.Frozen || state.Coverage != Complete || state.PressureNormal || state.PressureStatus != PressureAbnormalStatus ||
+		state.PressureDisposition != PressureShortEmbargo || state.PressurePolicy != PressurePolicyLinuxU1 || state.CompleteSamples != 3 ||
+		state.UnknownSamples != 0 || state.IncompleteSamples != 0 || state.Episodes != 0 || !state.LastCompleteAt.Equal(s.base.Add(20*time.Millisecond)) ||
+		!reflect.DeepEqual(state.Pending, []string{"victim"}) {
+		t.Fatalf("known short embargo was not a factual complete frozen sample: %+v", state)
+	}
+	s.admit(20, 700, false)
+	state = s.uObserve(30, PressureRecoveryEmbargo)
+	if state.Unsafe || !state.Frozen || state.Coverage != Complete || !state.PressureNormal || state.PressureStatus != PressureNormalStatus ||
+		state.PressureDisposition != PressureRecoveryEmbargo || state.CompleteSamples != 4 || state.SettledCount != 0 {
+		t.Fatalf("recovery raw facts incorrectly represented or embargo lost: %+v", state)
+	}
+	s.admit(30, 700, false)
+	s.uObserve(80, PressureRecoveryEmbargo)
+	state = s.uObserve(130, PressureUNormal) // adapter has independently validated quiet history
+	if state.Unsafe || !state.Frozen || state.PressureDisposition != PressureUNormal || state.SettledCount != 0 || len(state.Pending) != 1 {
+		t.Fatalf("pressure recovery depended on or released unresolved native hold: %+v", state)
+	}
+	s.admit(130, 700, false)
+	state = s.uObserve(131, PressureUNormal, "victim")
+	if state.Unsafe || state.Frozen || state.CompleteSamples != 7 || state.SettledCount != 1 || len(state.Pending) != 0 {
+		t.Fatalf("fresh eligible settlement failed after recovery: %+v", state)
+	}
+	s.admit(131, 700, true)
+
+	// The first history-eligible proof may be a short-only breach, but the
+	// adapter still must establish all U1 readiness/rolling facts for it.
+	s = newUScenario(t, time.Second)
+	s.uObserve(0, PressurePriming)
+	state = s.uObserve(10, PressureShortEmbargo)
+	if state.Unsafe || !state.Frozen || state.PressureDisposition != PressureShortEmbargo {
+		t.Fatal("explicit first eligible embargo rejected or not frozen")
+	}
+}
+
+func TestU1InconsistentDispositionAndSettlementFailClosed(t *testing.T) {
+	cases := []struct {
+		name      string
+		prior     []PressureDisposition
+		candidate PressureDisposition
+		change    func(*Observation)
+	}{
+		{"first ready without priming", nil, PressureUNormal, nil},
+		{"first short without priming", nil, PressureShortEmbargo, nil},
+		{"first recovery", nil, PressureRecoveryEmbargo, nil},
+		{"reprime", []PressureDisposition{PressurePriming, PressureUNormal}, PressurePriming, nil},
+		{"repeated short", []PressureDisposition{PressurePriming, PressureShortEmbargo}, PressureShortEmbargo, nil},
+		{"short skips quiet embargo", []PressureDisposition{PressurePriming, PressureShortEmbargo}, PressureUNormal, nil},
+		{"recurrent burst in recovery", []PressureDisposition{PressurePriming, PressureShortEmbargo, PressureRecoveryEmbargo}, PressureShortEmbargo, nil},
+		{"unknown disposition", []PressureDisposition{PressurePriming}, "maybe", nil},
+		{"omitted status", []PressureDisposition{PressurePriming}, PressureUNormal, func(o *Observation) { o.PressureStatus = "" }},
+		{"contradictory short boolean", []PressureDisposition{PressurePriming}, PressureShortEmbargo, func(o *Observation) { o.PressureNormal = true }},
+		{"contradictory recovery status", []PressureDisposition{PressurePriming, PressureShortEmbargo}, PressureRecoveryEmbargo, func(o *Observation) { o.PressureStatus = PressureAbnormalStatus }},
+		{"settle in short embargo", []PressureDisposition{PressurePriming}, PressureShortEmbargo, func(o *Observation) { o.Settled = []string{"victim"} }},
+		{"settle in recovery embargo", []PressureDisposition{PressurePriming, PressureShortEmbargo}, PressureRecoveryEmbargo, func(o *Observation) { o.Settled = []string{"victim"} }},
+		{"settle on clearing proof", []PressureDisposition{PressurePriming, PressureShortEmbargo, PressureRecoveryEmbargo}, PressureUNormal, func(o *Observation) { o.Settled = []string{"victim"} }},
+		{"essential ownership", []PressureDisposition{PressurePriming}, PressureShortEmbargo, func(o *Observation) { o.OwnershipExact = false }},
+		{"incomplete native cgroup", []PressureDisposition{PressurePriming}, PressureShortEmbargo, func(o *Observation) { o.Coverage = TransitionIncomplete; o.Transitions = []string{"victim"} }},
+		{"actual over cap", []PressureDisposition{PressurePriming}, PressureShortEmbargo, func(o *Observation) { o.ObservedBytes = 1001 }},
+		{"charge over cap", []PressureDisposition{PressurePriming}, PressureShortEmbargo, func(o *Observation) { o.BudgetBytes = 1001 }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newUScenario(t, time.Second)
+			for i, p := range tc.prior {
+				s.uObserve(i*10, p)
+			}
+			if err := s.g.HoldScope("victim"); err != nil {
+				t.Fatal(err)
+			}
+			before := s.g.State()
+			o := s.uSample(len(tc.prior)*10, tc.candidate)
+			if tc.change != nil {
+				tc.change(&o)
+			}
+			state, err := s.timed(o, o.At, o.At, time.Time{}, func(time.Time) error { return nil })
+			if err == nil || !state.Unsafe || !state.Frozen || state.Coverage == Complete ||
+				state.CompleteSamples != before.CompleteSamples || state.SettledCount != before.SettledCount || !reflect.DeepEqual(state.Pending, before.Pending) {
+				t.Fatalf("invalid U1 observation published authority: %+v err=%v", state, err)
+			}
+			s.admit(len(tc.prior)*10+1, 700, false)
+		})
+	}
+}
+
+func TestU1HardPressureVetoStillSticky(t *testing.T) {
+	for _, status := range []PressureStatus{PressureAbnormalStatus, PressureUnknownStatus} {
+		s := newUScenario(t, time.Second)
+		s.uObserve(0, PressurePriming)
+		s.uObserve(10, PressureUNormal)
+		o := s.uSample(20, "")
+		o.PressureNormal = false
+		o.PressureStatus = status
+		state, err := s.timed(o, o.At, o.At, time.Time{}, func(time.Time) error { return nil })
+		want := FaultPressureVeto
+		if status == PressureUnknownStatus {
+			want = FaultEssentialUnknown
+		}
+		if err == nil || !state.Unsafe || state.Fault != want || state.Coverage == Complete {
+			t.Fatalf("hard/unknown pressure bypassed by U1: %+v err=%v", state, err)
+		}
+	}
+	s := newUScenario(t, time.Second)
+	s.uObserve(0, PressurePriming)
+	s.uObserve(10, PressureShortEmbargo)
+	if err := s.g.PressureVeto(PressureAbnormalStatus); err == nil || s.g.State().Fault != FaultPressureVeto || s.g.State().Coverage != EssentialUnknown {
+		t.Fatal("independent pressure-only veto became optional in U1")
+	}
+}
+
+func TestU1TimedCandidateRollbackAndActualBounds(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		atMS         int
+		cutoffMS     int
+		beforeOffset time.Duration
+		finishOffset time.Duration
+		validateErr  error
+		want         Fault
+	}{
+		{"callback rejection", 10, 1000, 0, time.Millisecond, errors.New("candidate policy refused"), FaultEssentialUnknown},
+		{"strict adapter deadline equality", 10, 1000, time.Millisecond, time.Millisecond, nil, FaultEssentialUnknown},
+		{"late full proof", 10, 1000, 0, 4*time.Millisecond + 1, nil, FaultEssentialUnknown},
+		{"time regression after candidate validation", 10, 1000, 0, -time.Nanosecond, nil, FaultEssentialUnknown},
+		{"cutoff equality", 10, 11, 0, time.Millisecond, nil, FaultCutoff},
+		{"late complete cadence", 100, 1000, 0, time.Nanosecond, nil, FaultEssentialUnknown},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newUScenario(t, time.Duration(tc.cutoffMS)*time.Millisecond)
+			s.uObserve(0, PressurePriming)
+			if err := s.g.HoldScope("victim"); err != nil {
+				t.Fatal(err)
+			}
+			prior := s.g.State()
+			o := s.uSample(tc.atMS, PressureUNormal, "victim")
+			var before time.Time
+			if tc.beforeOffset != 0 {
+				before = o.At.Add(tc.beforeOffset)
+			}
+			calls := 0
+			state, err := s.timed(o, o.At, o.At.Add(tc.finishOffset), before, func(checked time.Time) error {
+				calls++
+				if checked != o.At {
+					t.Fatal("callback did not receive actual provisional completion")
+				}
+				return tc.validateErr
+			})
+			if err == nil || calls != 1 || !state.Unsafe || !state.Frozen || state.Fault != tc.want || state.Coverage != EssentialUnknown ||
+				state.SettledCount != prior.SettledCount || !reflect.DeepEqual(state.Pending, prior.Pending) ||
+				state.CompleteSamples != prior.CompleteSamples || state.LastCompleteAt != prior.LastCompleteAt || state.LastAt != prior.LastAt {
+				t.Fatalf("failed final proof leaked candidate completion or settlement: %+v err=%v calls=%d", state, err, calls)
+			}
+		})
+	}
+	s := newUScenario(t, time.Second)
+	s.uObserve(0, PressurePriming)
+	o := s.uSample(96, PressureUNormal)
+	checked := o.At.Add(time.Millisecond)
+	finished := o.At.Add(4 * time.Millisecond) // actual proof is 5ms; gap is 100ms
+	state, err := s.timed(o, checked, finished, time.Time{}, func(at time.Time) error {
+		if at != checked {
+			t.Fatal("callback received fabricated time")
+		}
+		return nil
+	})
+	if err != nil || state.LastAt != finished || state.LastCompleteAt != finished || state.MaxProofElapsed != MaxProofElapsed || state.MaxSampleGap != MaxSampleInterval {
+		t.Fatalf("actual final equality incorrectly rejected or backdated: %+v err=%v", state, err)
+	}
+	s.admit(100, 700, true)
 }

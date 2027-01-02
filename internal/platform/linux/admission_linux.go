@@ -184,6 +184,21 @@ type localHighSample struct {
 	high LocalHighEvidence
 }
 
+// Render U's raw failed candidate only after failAt has latched its original
+// clock. The candidate contains scalar fields and a private copy of S error.
+type uPressureFailure struct {
+	cause      error
+	attempt    UPressureVerdict
+	priorReady bool
+}
+
+func (e *uPressureFailure) Unwrap() error { return e.cause }
+func (e *uPressureFailure) Error() string {
+	v := e.attempt
+	return fmt.Sprintf("%v (U_attempt=%s prior_ready=%t sample_prior=%+v sample_current=%+v previous=%+v anchor=%+v rolling_valid=%t some_us=%d full_us=%d raw_S_short=%v incident_start=%v incident_deadline=%v recovery_at=%v)",
+		e.cause, v.State, e.priorReady, v.PriorPressure, v.Current, v.Previous, v.Anchor, v.RollingValid, v.RollingSomeUS, v.RollingFullUS, v.ShortError, v.IncidentStart, v.IncidentDeadline, v.RecoveryAt)
+}
+
 func newHostPressureDiagnostic(cause error, out Evidence, expected int, unavailable bool) *hostPressureDiagnostic {
 	e := &hostPressureDiagnostic{cause: cause, complete: out.NativeComplete, unavailable: unavailable, expected: expected, sampleCount: len(out.Scopes)}
 	if out.NativeComplete && expected > 0 && expected <= MaxScopes && len(out.Scopes) == expected {
@@ -333,11 +348,18 @@ func (d *Domain) observeLocked() (out Evidence, err error) {
 	for _, s := range d.scopes {
 		if s.reserved || s.held || s.child != nil && !s.child.closed {
 			relevantCutoff = earliestTime(relevantCutoff, s.cutoff)
+			if s.fault && !s.cancelled && !s.localFaultAt.IsZero() &&
+				!time.Now().Before(s.localFaultAt.Add(TermGrace)) {
+				return out, d.failAt(fmt.Errorf("private cancellation not owned within original TERM grace"), s.localFaultAt)
+			}
 		}
 	}
 	defer func() {
 		if err == nil || d.unsafe == nil || out.Started.IsZero() {
 			return
+		}
+		if out.U.State == "" {
+			out.U.State, out.U.Err = UEssentialUnknown, err
 		}
 		bounds := []time.Time{out.Started.Add(resourceguard.MaxProofElapsed), relevantCutoff}
 		if !prior.IsZero() {
@@ -401,46 +423,84 @@ func (d *Domain) observeLocked() (out Evidence, err error) {
 	if e != nil {
 		return out, d.fail(e)
 	}
-	if e = out.Pressure.Normal(d.pressure, remaining); e != nil {
-		// Every host refusal wins before any local hold or settlement. The
-		// distinct local event diagnostic cannot convert this aggregate
-		// failure into a scoped success.
-		known := time.Now()
-		return out, d.failAt(newHostPressureDiagnostic(e, out, len(d.scopes), false), known)
-	}
-	d.pressure = out.Pressure
 	if out.Inclusive.Peak > resourceguard.AggregateLimitBytes {
 		return out, d.fail(fmt.Errorf("observed D peak exceeded aggregate threshold"))
 	}
 	if out.Inclusive.TasksMax.Unlimited || out.Inclusive.TasksMax.Bytes > MaxTasks || out.Inclusive.Tasks > MaxTasks {
 		return out, d.fail(fmt.Errorf("inclusive D task cap/count outside aggregate threshold"))
 	}
+	for _, sample := range out.Scopes {
+		if d.scopes[sample.Path] == d.work && sample.LocalEvent {
+			return out, d.fail(fmt.Errorf("aggregate work controller event"))
+		}
+	}
+	if d.uTrace != nil && len(d.uTrace) == cap(d.uTrace) {
+		return out, d.fail(fmt.Errorf("bounded qualification pressure trace exhausted"))
+	}
+	candidate := d.uPolicy.Evaluate(d.pressure, UObservation{
+		Pressure: out.Pressure, PSIReadStart: out.PSIReadStart, PSIReadEnd: out.PSIReadEnd,
+		ProofStarted: out.Started, ProofFinished: time.Now(), RelevantCutoff: relevantCutoff, Uncharged: remaining,
+	})
+	out.U = candidate.Verdict
+	uFail := func(err error) error {
+		known := earliestTime(time.Now(), candidate.Verdict.FaultAt, candidate.Verdict.IncidentStart)
+		v := candidate.Verdict
+		if v.ShortError != nil {
+			copied := *v.ShortError
+			v.ShortError = &copied
+		}
+		err = &uPressureFailure{cause: err, attempt: v, priorReady: d.uLast.Ready}
+		return d.failAt(newHostPressureDiagnostic(err, out, len(d.scopes), false), known)
+	}
+	if out.U.Err != nil {
+		return out, uFail(out.U.Err)
+	}
+	// Factual completeness and normal-pressure admission are distinct.
+	var disposition resourceguard.PressureDisposition
+	switch out.U.State {
+	case UPriming:
+		disposition = resourceguard.PressurePriming
+	case UNormal:
+		disposition = resourceguard.PressureUNormal
+	case UShortEmbargo:
+		disposition = resourceguard.PressureShortEmbargo
+	case URecoveryEmbargo:
+		disposition = resourceguard.PressureRecoveryEmbargo
+	default:
+		return out, uFail(fmt.Errorf("unknown accepted U pressure disposition"))
+	}
+	pressureStatus := resourceguard.PressureNormalStatus
+	normal := out.U.State != UShortEmbargo
+	if !normal {
+		pressureStatus = resourceguard.PressureAbnormalStatus
+	}
+	var newFaults []*Scope
+	// Recovery must precede an independently fresh settlement proof.
+	settlementBlocked := out.U.Embargo || d.uLast.Embargo
 	var settled []*Scope
 	var tokens []string
 	for _, sample := range out.Scopes {
 		s := d.scopes[sample.Path]
-		if s == d.work && sample.LocalEvent {
-			return out, d.fail(fmt.Errorf("aggregate work controller event"))
-		}
 		if s != d.work && sample.LocalEvent && !s.fault {
 			s.fault = true
 			s.localFaultAt = out.Started
+			newFaults = append(newFaults, s)
 			if e = d.hold(s); e != nil {
-				return out, e
+				return out, uFail(e)
 			}
 		}
 		if s.child != nil && !s.child.closed {
 			terminal, x := s.child.terminal()
 			if x != nil {
-				return out, d.fail(x)
+				return out, uFail(x)
 			}
 			if terminal && !s.held {
 				if e = d.hold(s); e != nil {
-					return out, e
+					return out, uFail(e)
 				}
 			}
 		}
-		if s.held && !sample.Counters.Populated && len(sample.PIDs) == 0 &&
+		if !settlementBlocked && s.held && !sample.Counters.Populated && len(sample.PIDs) == 0 &&
 			((s.child != nil && s.child.closed) || (s.child == nil && s.cancelled && !s.interior)) {
 			tokens = append(tokens, s.path)
 			settled = append(settled, s)
@@ -450,7 +510,7 @@ func (d *Domain) observeLocked() (out Evidence, err error) {
 	// have independently closed and neither it nor descendants is populated.
 	for _, sample := range out.Scopes {
 		s := d.scopes[sample.Path]
-		if !s.held || !s.interior || sample.Counters.Populated {
+		if settlementBlocked || !s.held || !s.interior || sample.Counters.Populated {
 			continue
 		}
 		all := true
@@ -477,12 +537,79 @@ func (d *Domain) observeLocked() (out Evidence, err error) {
 	// inside D and bracketed caller/launcher identities. The guard does not
 	// attest exact attribution of preexisting/outside-provider pages.
 	out.Stage = "guard validation"
-	e = d.guard.Observe(resourceguard.Observation{At: out.Finished, ProofElapsed: out.Finished.Sub(out.Started), Coverage: resourceguard.Complete,
-		ObservedBytes: out.Inclusive.Current, BudgetBytes: budget, PressureNormal: true, OwnershipExact: true, Settled: tokens})
-	out.Guard = d.guard.State()
-	if e != nil {
-		return out, d.fail(e)
+	// A guard transaction accounts for its own candidate evaluation and
+	// final timing decision. No native release precedes acceptance.
+	before := relevantCutoff
+	if out.U.State == UShortEmbargo {
+		before = earliestTime(before, out.U.IncidentDeadline)
 	}
+	if d.uLast.State == UShortEmbargo {
+		before = earliestTime(before, d.uLast.IncidentDeadline)
+	}
+	var finish func(time.Time)
+	// All fallible policy work and bounded trace preparation happen before
+	// the guard final clock. Stage provides a bounded one-slot undo.
+	var undo func()
+	traceLen := len(d.uTrace)
+	out.Guard, e = d.guard.ObserveTimed(resourceguard.Observation{
+		At: out.Finished, ProofElapsed: out.Finished.Sub(out.Started), Coverage: resourceguard.Complete,
+		ObservedBytes: out.Inclusive.Current, BudgetBytes: budget, PressureNormal: normal,
+		PressureStatus: pressureStatus, PressureDisposition: disposition, OwnershipExact: true, Settled: tokens,
+	}, out.Started, before, func(at time.Time) error {
+		if err := candidate.Finalize(at); err != nil {
+			return err
+		}
+		// Initiate private TERM using retained identities only after the guard
+		// candidate accepts every hard gate. Bounded Cancel owns actual closure.
+		for _, failed := range newFaults {
+			for _, scope := range d.scopes {
+				if scope.under(failed.path) && scope.child != nil {
+					if err := scope.child.requestTERM(); err != nil {
+						return err
+					}
+				}
+			}
+		}
+		if err := candidate.Finalize(time.Now()); err != nil {
+			return err
+		}
+		var err error
+		finish, undo, err = d.uPolicy.Stage(candidate)
+		if err != nil {
+			return err
+		}
+		if d.uTrace != nil {
+			d.uTrace = append(d.uTrace, candidate.Verdict)
+		}
+		return nil
+	})
+	if e != nil {
+		if undo != nil {
+			undo()
+		}
+		if d.uTrace != nil {
+			d.uTrace = d.uTrace[:traceLen]
+		}
+		out.U = candidate.Verdict
+		out.Finished = time.Now()
+		fault := uFail(e)
+		out.U.State, out.U.Embargo, out.U.Err, out.U.FaultAt = UEssentialUnknown, true, fault, d.faultAt
+		out.U.Ready = d.uLast.Ready
+		return out, fault
+	}
+	// No fallible decisions after guard acceptance. Stamp the exact measured
+	// endpoint in the validated staged slot, then release settled scopes
+	// and advance the raw consecutive baseline under the native lock.
+	out.Finished = out.Guard.LastAt
+	finish(out.Finished)
+	out.U = d.uPolicy.Report()
+	if d.uTrace != nil {
+		d.uTrace[traceLen] = out.U
+	}
+	d.uLast = out.U
+	d.pressure = out.Pressure
+	out.PolicyElapsed = out.Finished.Sub(policyStarted)
+
 	for _, s := range settled {
 		s.held = false
 		s.reserved = false
@@ -509,7 +636,7 @@ func (d *Domain) initAdmission(c Config) error {
 		return fmt.Errorf("NOT_RUN: missing trusted bounded fixture profile")
 	}
 	d.profile = profile
-	g, e := resourceguard.New(resourceguard.Config{LimitBytes: resourceguard.AggregateLimitBytes, Metric: resourceguard.MetricCgroupBytes, Cutoff: profile.Cutoff})
+	g, e := resourceguard.New(resourceguard.Config{LimitBytes: resourceguard.AggregateLimitBytes, Metric: resourceguard.MetricCgroupBytes, Cutoff: profile.Cutoff, PressurePolicy: resourceguard.PressurePolicyLinuxU1})
 	if e != nil {
 		return e
 	}
@@ -534,7 +661,7 @@ func (d *Domain) initAdmission(c Config) error {
 	if e != nil || budget > resourceguard.AggregateLimitBytes {
 		return fmt.Errorf("NOT_RUN: work cap plus outer/cleanup charge cannot fit")
 	}
-	d.pressure, e = hostPressure()
+	d.pressure, _, _, e = hostPressure()
 	return e
 }
 

@@ -117,3 +117,72 @@ func TestHostRefusalLocalHighDiagnostic(t *testing.T) {
 		})
 	}
 }
+
+// Synthetic guard decision test; no actual process or host proof claimed.
+func TestUResultAuthorityAndExpiredEmbargo(t *testing.T) {
+	now := time.Now()
+	cutoff := now.Add(time.Second)
+	g, e := resourceguard.New(resourceguard.Config{LimitBytes: MaxWorkBytes, Metric: resourceguard.MetricCgroupBytes, Cutoff: cutoff, PressurePolicy: resourceguard.PressurePolicyLinuxU1})
+	if e != nil {
+		t.Fatal(e)
+	}
+	d := &Domain{guard: g, profile: FixtureProfile{Cutoff: cutoff}}
+	s := &Scope{d: d, path: "work/scope", cutoff: cutoff, child: &Child{closed: true, receipt: Receipt{Exited: true, Reaped: true, Empty: true, StdoutEOF: true, StderrEOF: true}}}
+	d.scopes = map[string]*Scope{s.path: s}
+	observe := func(state UPressureState, disposition resourceguard.PressureDisposition, normal, embargo bool, settled ...string) {
+		t.Helper()
+		started := time.Now()
+		status := resourceguard.PressureNormalStatus
+		if !normal {
+			status = resourceguard.PressureAbnormalStatus
+		}
+		at := time.Now()
+		v, e := g.ObserveTimed(resourceguard.Observation{At: at, ProofElapsed: at.Sub(started), Coverage: resourceguard.Complete, ObservedBytes: 1, BudgetBytes: 2, PressureNormal: normal, PressureStatus: status, PressureDisposition: disposition, OwnershipExact: true, Settled: settled}, started, cutoff, func(time.Time) error { return nil })
+		if e != nil {
+			t.Fatal(e)
+		}
+		d.uLast = UPressureVerdict{State: state, Embargo: embargo, Ready: state != UPriming, Current: UObservation{ProofFinished: v.LastAt, RelevantCutoff: cutoff}}
+	}
+	observe(UPriming, resourceguard.PressurePriming, true, false)
+	observe(UNormal, resourceguard.PressureUNormal, true, false)
+	if !s.positiveResultLocked() {
+		t.Fatal("fresh normal verified closure refused")
+	}
+	if e = g.HoldScope("other"); e != nil {
+		t.Fatal(e)
+	}
+	if s.positiveResultLocked() {
+		t.Fatal("unrelated hold authorized positive")
+	}
+	observe(UShortEmbargo, resourceguard.PressureShortEmbargo, false, true)
+	if r := s.Receipt(); r.PositiveEligible || !r.Reaped || !r.StdoutEOF {
+		t.Fatal("embargo hid facts or authorized positive")
+	}
+	if e = g.CanAdmit(time.Now(), 2); e == nil || g.State().Unsafe {
+		t.Fatal("complete embargo admitted or unsafe")
+	}
+	observe(URecoveryEmbargo, resourceguard.PressureRecoveryEmbargo, true, true)
+	if s.positiveResultLocked() {
+		t.Fatal("recovery is not result authority")
+	}
+	observe(UNormal, resourceguard.PressureUNormal, true, false)
+	if s.positiveResultLocked() {
+		t.Fatal("recovery clearing released unrelated hold")
+	}
+	observe(UNormal, resourceguard.PressureUNormal, true, false, "other")
+	if !s.positiveResultLocked() {
+		t.Fatal("new normal settlement should allow positive")
+	}
+	s.reserved = true
+	if s.positiveResultLocked() {
+		t.Fatal("unsettled scope authorized")
+	}
+	s.reserved = false
+	observe(UShortEmbargo, resourceguard.PressureShortEmbargo, false, true)
+	t0 := time.Now().Add(-101 * time.Millisecond)
+	d.uLast.IncidentStart = t0
+	d.uLast.IncidentDeadline = t0.Add(100 * time.Millisecond)
+	if e = d.embargoRefusalLocked(); e == nil || d.unsafe == nil || !d.faultAt.Equal(t0) || !g.State().Unsafe {
+		t.Fatalf("expired refusal did not latch original clock: %s %v", d.faultAt, e)
+	}
+}

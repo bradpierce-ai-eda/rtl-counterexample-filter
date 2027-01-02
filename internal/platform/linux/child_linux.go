@@ -13,6 +13,8 @@ import (
 	"syscall"
 	"time"
 	"unsafe"
+
+	"github.com/bradpierce-ai-eda/rtl-counterexample-filter/internal/resourceguard"
 )
 
 const maxCapture = 1 << 20
@@ -32,6 +34,7 @@ type Child struct {
 	out, errout     chan Capture
 	stdout, stderr  *os.File
 	closed          bool
+	termRequested   bool // under domain lock; scoped TERM starts at detection
 	receipt         Receipt
 }
 type Receipt struct {
@@ -39,6 +42,8 @@ type Receipt struct {
 	Stdout, Stderr                              Capture
 	WaitError                                   error
 	Final                                       Counters
+	// Raw receipt fields record facts during embargo; this flag is separate.
+	PositiveEligible bool
 }
 
 func drain(f *os.File, out chan Capture, limit int, overflow *atomic.Bool) {
@@ -104,6 +109,20 @@ func (c *Child) signal(sig syscall.Signal) error {
 	}
 	return nil
 }
+
+// requestTERM starts cancellation using the existing retained pidfd. Cancel
+// still owns bounded escalation and independent closure.
+func (c *Child) requestTERM() error {
+	if c.termRequested {
+		return nil
+	}
+	if e := c.signal(syscall.SIGTERM); e != nil {
+		return e
+	}
+	c.termRequested = true
+	return nil
+}
+
 func (c *Child) checkMembership(pids []int) error {
 	found := false
 	for _, pid := range pids {
@@ -138,6 +157,9 @@ func (s *Scope) Start(exe string, args, env []string, allowDescendants bool, lim
 	defer d.mu.Unlock()
 	if allowDescendants {
 		return nil, fmt.Errorf("descendant mode HOLD pending native adoption/wait qualification")
+	}
+	if e := d.embargoRefusalLocked(); e != nil {
+		return nil, e
 	}
 	if d.unsafe != nil || d.cleaning || !s.reserved || s.interior || s.cancelled || s.child != nil || !filepath.IsAbs(exe) || limit <= 0 || limit > maxCapture || !d.within(cutoff) {
 		return nil, fmt.Errorf("launch refused")
@@ -334,7 +356,9 @@ func (s *Scope) receiptLocked() Receipt {
 		return Receipt{}
 	}
 	s.child.collect()
-	return s.child.receipt
+	r := s.child.receipt
+	r.PositiveEligible = s.positiveResultLocked()
+	return r
 }
 func (s *Scope) under(path string) bool { return path == s.path || strings.HasPrefix(path, s.path+"/") }
 
@@ -349,8 +373,62 @@ func (s *Scope) positiveEligible() bool {
 	return true
 }
 
-// Await requires actual wait/reap, actual EOF on both independently drained
-// streams and recursive populated=0. It never converts forced closure to EOF.
+// pressureEmbargo is read under the existing domain lock. It does not
+// prevent physical cleanup.
+func (d *Domain) pressureEmbargo() bool {
+	return d.uLast.Embargo
+}
+
+// Refused admission does not count as an observation or renew any clock.
+func (d *Domain) embargoRefusalLocked() error {
+	if !d.pressureEmbargo() {
+		return nil
+	}
+	now := time.Now()
+	u := d.uLast
+	if !now.Before(u.Current.RelevantCutoff) ||
+		now.Sub(u.Current.ProofFinished) > resourceguard.MaxSampleInterval ||
+		(u.State == UShortEmbargo && !now.Before(u.IncidentDeadline)) {
+		return d.failAt(fmt.Errorf("pressure embargo observation/deadline expired"), u.IncidentStart)
+	}
+	return fmt.Errorf("pressure embargo freezes admission")
+}
+
+// closureAuthorityLocked requires actual physical closure followed by fresh
+// normal settlement of this scope. An unrelated private hold still freezes
+// new admission but does not hide actual wait/reap/EOF.
+func (s *Scope) closureAuthorityLocked() bool {
+	d := s.d
+	if d.unsafe != nil || d.guard == nil || d.pressureEmbargo() || !s.positiveEligible() ||
+		s.child == nil || !s.child.closed || s.reserved || s.held || !d.within(s.cutoff) {
+		return false
+	}
+	g := d.guard.State()
+	now := time.Now()
+	return !g.Unsafe && g.Coverage == resourceguard.Complete && g.PressureNormal &&
+		(g.PressureDisposition == resourceguard.PressurePriming || g.PressureDisposition == resourceguard.PressureUNormal) &&
+		!g.LastAt.IsZero() && !now.Before(g.LastAt) && now.Sub(g.LastAt) <= resourceguard.MaxSampleInterval &&
+		now.Before(s.cutoff)
+}
+
+// The product core remains the final result authority. Raw successful exit
+// alone cannot establish an eligible positive result.
+func (s *Scope) positiveResultLocked() bool {
+	if !s.closureAuthorityLocked() {
+		return false
+	}
+	// An unrelated pending scope also freezes aggregate result authority.
+	if s.d.guard.State().Frozen {
+		return false
+	}
+	r := s.child.receipt
+	return r.WaitError == nil && r.Exited && r.Reaped && r.Empty && r.StdoutEOF && r.StderrEOF &&
+		!r.Stdout.Overflow && !r.Stderr.Overflow && r.Stdout.Err == nil && r.Stderr.Err == nil
+}
+
+// Await is a raw closure/own settlement operation, not result authority. It
+// requires actual wait/reap, actual EOF on both streams and recursive empty.
+// PositiveEligible additionally requires fresh nonfrozen aggregate state.
 func (s *Scope) Await(deadline time.Time) error {
 	d := s.d
 	d.mu.Lock()
@@ -368,14 +446,26 @@ func (s *Scope) Await(deadline time.Time) error {
 	if e := s.await(deadline, func() error { _, e := d.observeLocked(); return e }); e != nil {
 		return e
 	}
-	_, e := d.observeLocked()
-	if e == nil && !d.within(s.cutoff) {
-		return d.failAt(fmt.Errorf("fresh closure evidence crossed original cutoff"), s.cutoff)
+	// Actual closure is already recorded. Retain reservation during U
+	// embargo and wait for independently fresh normal settlement within
+	// the identical original deadline.
+	for {
+		if _, e := d.observeLocked(); e != nil {
+			return e
+		}
+		if !d.within(s.cutoff) {
+			return d.failAt(fmt.Errorf("fresh closure evidence crossed original cutoff"), s.cutoff)
+		}
+		if !s.positiveEligible() {
+			return fmt.Errorf("scope-local resource failure; no positive completion")
+		}
+		if s.closureAuthorityLocked() {
+			return nil
+		}
+		d.mu.Unlock()
+		time.Sleep(10 * time.Millisecond)
+		d.mu.Lock()
 	}
-	if e == nil && !s.positiveEligible() {
-		return fmt.Errorf("scope-local resource failure; no positive completion")
-	}
-	return e
 }
 func (s *Scope) await(deadline time.Time, observe func() error) error {
 	last := time.Now()
@@ -459,7 +549,7 @@ func (s *Scope) cancel(start time.Time, observe func() error) error {
 				record(d.hold(scope))
 			}
 			if scope.child != nil {
-				record(scope.child.signal(syscall.SIGTERM))
+				record(scope.child.requestTERM())
 			}
 		}
 	}
@@ -477,7 +567,7 @@ func (s *Scope) cancel(start time.Time, observe func() error) error {
 		for _, scope := range d.scopes {
 			scope.cancelled = true
 			if scope.child != nil {
-				record(scope.child.signal(syscall.SIGTERM))
+				record(scope.child.requestTERM())
 			}
 		}
 	}

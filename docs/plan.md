@@ -862,3 +862,11 @@ Exact Q physical Mac scoped actual pressure PASS, native Linux first ordinary tw
 ### S Linux private versus host pressure correction (authorized)
 
 R native ordinary two/four positives and four-PID negative passed; four-memory stopped on aggregate host veto, native race NOT_RUN. [S plan](s1-s-pressure.md) preserves the veto and every existing limit, captures exact host predicate and separate native private-controller event evidence, stages the bounded memory fixture, and requires independent deterministic and actual native qualification. No worker connection, assembly, acceptance, merge or S2.
+
+### T Linux pressure-governance review (local; plan only)
+
+Exact S preserved: ordinary two/four positive and four-PID native PASS, ordinary four-memory aggregate host-stall veto with actual separate private-high event (17), later native race NOT_RUN. [T review](s1-t-pressure-governance.md) investigates conventional cgroup notification (supplementary, kernel rate-limited) and PSI policy (system-visible stall impact distinct from private enforcement or available capacity). Existing absolute host veto and all acceptance/resource/cleanup gates remain normative. Maintainer decision and separately explicit implementation/native authority required; no publication/CI dispatch, assembly or S2. No reclassification.
+
+### U Linux pressure-policy contract (local; proposed design only)
+
+[U contract](s1-u-pressure-policy-contract.md) defines named proposed Linux-only pressure policy, including unchanged hard containment/capacity and avg10 vetoes, the original short PSI alarm with immediate admission/result embargo and strictly nonrenewable next-proof recovery, and an independently enforced fixed two-second cumulative stall ceiling with real bounded history. S's literal immediate aggregate response to an isolated short-only veto is the one proposed replacement, not waived or reclassified; strict S remains normative pending explicit approval. Original proof, cadence, cutoffs, kernel limits, resource and lifecycle gates retained; deterministic and actual receiving plan specified, NOT_RUN. No source implementation, test/native execution, publication/CI, worker connection, assembly, merge or S2 authority.

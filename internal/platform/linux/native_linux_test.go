@@ -12,8 +12,6 @@ import (
 	"syscall"
 	"testing"
 	"time"
-
-	"github.com/bradpierce-ai-eda/rtl-counterexample-filter/internal/resourceguard"
 )
 
 func TestNativeDeniedBeforeSpawn(t *testing.T) {
@@ -152,6 +150,42 @@ func TestNativeDelegatedS1(t *testing.T) {
 	if e != nil {
 		t.Fatalf("NOT_RUN: delegated native preflight: %v", e)
 	}
+	// No hidden warm-up: retain the raw S baseline, then record every
+	// internal complete observation including scope/launch/cleanup.
+	// Fixed storage is charged within the existing supervisor envelope.
+	initialPressure := d.pressure
+	d.uTrace = make([]UPressureVerdict, 0, 4096)
+	prelaunchIndex, settledIndex, finalIndex := -1, -1, -1
+	embargoIndex := -1
+	// Replay/logging is post-closure analysis: it must not consume time
+	// between actual complete native observations or postpone cleanup.
+	defer func() {
+		logNativeUTrace(t, d.uTrace, initialPressure, cutoff)
+		if t.Failed() {
+			return
+		}
+		if len(d.uTrace) != int(d.GuardState().CompleteSamples) || finalIndex < 0 {
+			t.Fatal("HOLD: actual receiving trace omitted complete proofs")
+		}
+		replayed, e := replayNativeU(d.uTrace, initialPressure, cutoff)
+		if e != nil || replayed.readyAt > prelaunchIndex {
+			t.Fatalf("HOLD: independent U raw replay: %+v %v", replayed, e)
+		}
+		t.Logf("U_INDEPENDENT_RAW_REPLAY=PASS samples=%d ready_index=%d prelaunch_index=%d final_index=%d shorts=%d recoveries=%d quiet_ends=%d", len(d.uTrace), replayed.readyAt, prelaunchIndex, finalIndex, replayed.shorts, replayed.recoveries, replayed.ends)
+		if memoryNegative {
+			// No stress tuning or attempts to fish for a short burst:
+			// naturally observed short-only embargo/recovery is distinct U
+			// receiving evidence, not implied by local-controller action.
+			actualShort := false
+			for _, v := range d.uTrace[prelaunchIndex+1 : settledIndex+1] {
+				actualShort = actualShort || v.State == UShortEmbargo
+			}
+			if !actualShort || embargoIndex <= prelaunchIndex || embargoIndex > settledIndex || replayed.ends == 0 {
+				t.Fatal("HOLD: scoped local-high pass is not actual U short-only embargo/recovery qualification")
+			}
+			t.Log("U_ACTUAL_SHORT_RECOVERY=PASS; actual embargo and quiet recovery, fresh settlement, healthy progress")
+		}
+	}()
 	defer func() {
 		if e := d.CancelAll(time.Now()); e != nil {
 			t.Errorf("aggregate cleanup HOLD: %v", e)
@@ -237,8 +271,12 @@ func TestNativeDelegatedS1(t *testing.T) {
 		if e != nil {
 			t.Fatal(e)
 		}
-		if !obs.Guard.PressureNormal || obs.Guard.Unsafe || obs.Guard.Coverage != resourceguard.Complete || obs.Guard.ObservedBytes != obs.Inclusive.Current || obs.BudgetBytes < obs.Inclusive.Peak || obs.BudgetBytes > MaxWorkBytes || obs.Outer.SelfBytes == 0 || obs.Outer.LauncherBytes == 0 {
-			t.Fatalf("actual lower resource evidence incomplete: %+v", obs.Guard)
+		if e = nativeUView(d, obs); e != nil {
+			t.Fatal(e)
+		}
+		if obs.U.Embargo && embargoIndex < 0 {
+			embargoIndex = len(d.uTrace) - 1
+			t.Logf("U_ACTUAL_EMBARGO observed_trace_index=%d state=%v frozen_admission=true positive_authority=false", embargoIndex, obs.U.State)
 		}
 		if obs.Inclusive.Current > MaxWorkBytes || obs.Inclusive.Peak > MaxWorkBytes {
 			t.Fatal("inclusive D charge above budget")
@@ -288,16 +326,33 @@ func TestNativeDelegatedS1(t *testing.T) {
 	time.Sleep(10 * time.Millisecond)
 	check()
 	for i, f := range fixtures {
-		if memoryNegative && i == len(fixtures)-1 {
-			// All eight healthy roles must be ready and demonstrably live in
-			// a fresh host-normal complete proof before the victim starts.
+		if i == len(fixtures)-1 {
+			// Actual S-strict priming counts against the original cutoff.
+			// Every cell must reach U-ready and show healthy roles in a
+			// fresh normal complete proof before final payload birth.
+			// Never wait out a prelaunch embargo to try a favored launch.
 			for {
-				check()
-				if readyGroup(fixtures[:i]) {
-					obs := check()
-					if !obs.NativeComplete || obs.Guard.Frozen || liveHealthy(obs) != i {
-						t.Fatal("memory fixture healthy overlap absent before victim birth")
+				obs := check()
+				if obs.U.Embargo || obs.Guard.Frozen {
+					t.Fatal("HOLD: U priming/final payload prelaunch frozen")
+				}
+				if obs.U.Ready && readyGroup(fixtures[:i]) {
+					obs = check()
+					if !obs.NativeComplete || obs.U.State != UNormal || !obs.U.Ready || obs.Guard.Frozen || liveHealthy(obs) != i {
+						t.Fatal("HOLD: U-ready healthy overlap absent before final payload birth")
 					}
+					victimAbsent := false
+					for _, sample := range obs.Scopes {
+						if sample.Path == victim.s.path && len(sample.PIDs) == 0 && !sample.Counters.Populated &&
+							!sample.LocalEvent && sample.LocalHigh.Known && sample.LocalHigh.Current == sample.LocalHigh.Prior {
+							victimAbsent = true
+						}
+					}
+					if !victimAbsent {
+						t.Fatal("HOLD: final payload absent and event-free baseline not established before birth")
+					}
+					prelaunchIndex = len(d.uTrace) - 1
+					t.Logf("U_READY_BEFORE_FINAL trace_index=%d live_healthy=%d/%d final_event_free=true", prelaunchIndex, i, i)
 					break
 				}
 				time.Sleep(10 * time.Millisecond)
@@ -315,9 +370,16 @@ func TestNativeDelegatedS1(t *testing.T) {
 		}
 		check()
 	}
+	if prelaunchIndex < 0 {
+		t.Fatal("HOLD: final launch not independently U-ready")
+	}
 	stimulusArmed := false
+	localHighIndex := -1
 	for {
 		obs := check()
+		if !obs.U.Ready {
+			t.Fatal("HOLD: U readiness lost after final payload launch")
+		}
 		healthy := fixtures
 		if negative {
 			healthy = fixtures[:len(fixtures)-1]
@@ -336,7 +398,7 @@ func TestNativeDelegatedS1(t *testing.T) {
 						victimLive = true
 					}
 				}
-				if !obs.NativeComplete || !victimLive || obs.Guard.Frozen || liveHealthy(obs) != len(healthy) || !time.Now().Before(cutoff) {
+				if !obs.NativeComplete || obs.U.State != UNormal || !obs.U.Ready || !victimLive || obs.Guard.Frozen || liveHealthy(obs) != len(healthy) || !time.Now().Before(cutoff) {
 					t.Fatal("memory fixture pressure gate lacks fresh healthy overlap and victim proof")
 				}
 				if e = os.WriteFile(victim.ready+".arm", nil, 0600); e != nil {
@@ -346,6 +408,7 @@ func TestNativeDelegatedS1(t *testing.T) {
 					t.Fatal("pressure gate crossed original cutoff")
 				}
 				stimulusArmed = true
+				t.Logf("U_MEMORY_STIMULUS_ARM fixture_stimulus_armed=true trace_index=%d", len(d.uTrace)-1)
 			}
 		}
 		if negative {
@@ -365,7 +428,13 @@ func TestNativeDelegatedS1(t *testing.T) {
 				for _, sample := range obs.Scopes {
 					if expectedEvent(sample) && sample.LocalHigh.Known && sample.LocalHigh.Current > sample.LocalHigh.Prior && obs.NativeComplete {
 						found = true
-						t.Logf("HOST_NORMAL_LOCAL_HIGH native_snapshot_complete=true source=memory.events.local baseline=scope_creation path=%q role=%s prior=%d current=%d fixture_stimulus_armed=%t", sample.Path, localHighRole(sample.Role), sample.LocalHigh.Prior, sample.LocalHigh.Current, stimulusArmed)
+						localHighIndex = len(d.uTrace) - 1
+						// Never label an embargo observation host normal. The
+						// startup-only and actual controlled-arm branches
+						// remain distinct, not retrospective causal claims.
+						t.Logf("U_SAFE_CONTINUATION_LOCAL_HIGH trace_index=%d state=%v raw_pressure_normal=%t pressure_embargo=%t native_snapshot_complete=true source=memory.events.local baseline=scope_creation path=%q role=%s prior=%d current=%d fixture_stimulus_armed=%t startup_before_arm=%t",
+							localHighIndex, obs.U.State, obs.Guard.PressureNormal, obs.U.Embargo, sample.Path,
+							localHighRole(sample.Role), sample.LocalHigh.Prior, sample.LocalHigh.Current, stimulusArmed, !stimulusArmed)
 					}
 				}
 				if !found {
@@ -395,7 +464,7 @@ func TestNativeDelegatedS1(t *testing.T) {
 		t.Fatal(e)
 	}
 	r := victim.s.Receipt()
-	if !r.Exited || !r.Reaped || !r.Empty || !r.StdoutEOF || !r.StderrEOF {
+	if !r.Exited || !r.Reaped || !r.Empty || !r.StdoutEOF || !r.StderrEOF || r.PositiveEligible {
 		t.Fatalf("victim closure incomplete: %+v", r)
 	}
 	if pidsNegative {
@@ -408,12 +477,33 @@ func TestNativeDelegatedS1(t *testing.T) {
 		if !expectedEvent(ScopeEvidence{Path: victim.s.path, Counters: r.Final}) || r.WaitError == nil {
 			t.Fatalf("controlled private high did not produce isolated failing victim: %+v", r)
 		}
-		t.Logf("CONTROLLED_LOCAL_MEMORY_HIGH_NEGATIVE=PASS confirmed_events=%d", r.Final.LocalMemory["high"])
+	}
+	// Actual physical closure precedes pressure settlement. A quiet
+	// embargo cannot permit reservation reuse or positive publication.
+	if d.uLast.Embargo {
+		if !victim.s.reserved || !victim.s.held || !d.GuardState().Frozen {
+			t.Fatal("HOLD: physically closed victim reservation released during pressure embargo")
+		}
+		t.Logf("U_PHYSICAL_CLOSURE_HELD trace_index=%d reserved=true positive_authority=false", len(d.uTrace)-1)
 	}
 	obs := check()
-	if obs.Guard.Frozen || obs.Guard.SettledCount == 0 || victim.s.reserved {
+	for obs.U.Embargo || victim.s.reserved {
+		if obs.U.Embargo && (!victim.s.reserved || !victim.s.held || !obs.Guard.Frozen) {
+			t.Fatal("HOLD: closed victim settled during pressure embargo")
+		}
+		if !r.Exited || !r.Reaped || !r.Empty || !r.StdoutEOF || !r.StderrEOF || liveHealthy(obs) != len(fixtures)-1 {
+			t.Fatal("HOLD: closure/healthy live overlap lost while waiting for independent settlement")
+		}
+		time.Sleep(10 * time.Millisecond)
+		obs = check()
+		if !obs.U.Ready {
+			t.Fatal("HOLD: U readiness lost during settlement")
+		}
+	}
+	if obs.U.State != UNormal || !obs.U.Ready || obs.Guard.Frozen || obs.Guard.SettledCount == 0 || victim.s.reserved {
 		t.Fatalf("local lease did not settle with fresh complete evidence: %+v", obs.Guard)
 	}
+	settledIndex = len(d.uTrace) - 1
 	alive := 0
 	for _, sample := range obs.Scopes {
 		if len(sample.PIDs) == 1 {
@@ -438,15 +528,33 @@ func TestNativeDelegatedS1(t *testing.T) {
 			t.Fatal(e)
 		}
 		r = f.s.Receipt()
-		if r.WaitError != nil || !r.StdoutEOF || !strings.Contains(string(r.Stdout.Bytes), "finished 1") {
+		if r.WaitError != nil || !r.Exited || !r.Reaped || !r.Empty || !r.StdoutEOF || !r.StderrEOF || !strings.Contains(string(r.Stdout.Bytes), "finished 1") {
 			t.Fatalf("healthy sibling outcome: %+v", r)
 		}
 	}
 	final := check()
-	if final.Guard.Frozen || len(final.Guard.Pending) != 0 || final.Guard.SettledCount != uint64(len(fixtures)) || len(d.commitments()) != 0 {
+	if final.U.State != UNormal || !final.U.Ready || final.Guard.Frozen || len(final.Guard.Pending) != 0 || final.Guard.SettledCount != uint64(len(fixtures)) || len(d.commitments()) != 0 {
 		t.Fatalf("final leases not settled: %+v", final.Guard)
 	}
+	if len(d.uTrace) != int(final.Guard.CompleteSamples) {
+		t.Fatalf("HOLD: incomplete actual U trace: %d vs %d", len(d.uTrace), final.Guard.CompleteSamples)
+	}
+	// Sequential Await proved raw closure. Only now, after every hold has
+	// settled and in a new normal complete proof, may a healthy receipt
+	// assert positive eligibility. The cancelled victim never may.
+	for _, f := range fixtures {
+		if got := f.s.Receipt().PositiveEligible; got != (f.s != victim.s) {
+			t.Fatalf("final positive receipt authority disagrees with actual healthy closure: %s eligible=%t", f.s.path, got)
+		}
+	}
+	finalIndex = len(d.uTrace) - 1
 	t.Logf("ACTUAL_FINAL_PROOF complete_samples=%d max_proof=%s max_gap=%s last_proof=%s native_elapsed=%s outer_elapsed=%s policy_elapsed=%s scopes=%d ancestors=%d", final.Guard.CompleteSamples, final.Guard.MaxProofElapsed, final.Guard.MaxSampleGap, final.Finished.Sub(final.Started), final.NativeElapsed, final.OuterElapsed, final.PolicyElapsed, len(final.Scopes), final.AncestorCount)
 	t.Log("SCOPED_NATIVE_RESOURCE_GUARD=PASS; inclusive D, conservative outer/commitment charge, monitored scope holds")
 	t.Log("SCOPED_NATIVE_CLOSURE_AND_HEALTHY_ROLE_PROGRESS=PASS; no operational factory or provider-death claim")
+	if memoryNegative {
+		if localHighIndex <= prelaunchIndex {
+			t.Fatal("HOLD: no affirmative U-ready actual private high receipt")
+		}
+		t.Logf("CONTROLLED_LOCAL_MEMORY_HIGH_NEGATIVE=PASS scoped_only=true confirmed_events=%d", victim.s.Receipt().Final.LocalMemory["high"])
+	}
 }

@@ -33,10 +33,14 @@ const (
 )
 
 type Domain struct {
-	mu                    sync.Mutex
-	guard                 *resourceguard.Guard
-	profile               FixtureProfile
-	pressure              Pressure
+	mu       sync.Mutex
+	guard    *resourceguard.Guard
+	profile  FixtureProfile
+	pressure Pressure
+	uPolicy  UPressurePolicy
+	uLast    UPressureVerdict
+	// Qualification-only bounded trace, nil outside the native receiving harness.
+	uTrace                []UPressureVerdict
 	outer                 OuterEvidence
 	domainPeak, outerPeak uint64
 	ancestorCurrent       map[string]Counters
@@ -474,6 +478,11 @@ func (d *Domain) fail(e error) error {
 	return d.failAt(e, time.Now())
 }
 func (d *Domain) failAt(e error, known time.Time) error {
+	// No aggregate promotion during an outstanding pressure incident gets a
+	// new cancellation clock. Scope-only cancellation retains its own clock.
+	if d.uLast.Embargo {
+		known = earliestTime(known, d.uLast.IncidentStart)
+	}
 	d.faultAt = cleanupStart(time.Now(), known, d.faultAt, d.profile.Cutoff)
 	if d.unsafe == nil {
 		d.unsafe = e
@@ -500,6 +509,9 @@ func validName(name string) bool {
 func (d *Domain) NewScope(parent *Scope, name string, role Role, l Limits) (*Scope, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	if e := d.embargoRefusalLocked(); e != nil {
+		return nil, e
+	}
 	if d.unsafe != nil || d.cleaning || len(d.scopes) >= MaxScopes || !validName(name) {
 		return nil, fmt.Errorf("scope creation frozen")
 	}
@@ -580,27 +592,31 @@ type Evidence struct {
 	Inclusive                                  Counters
 	Scopes                                     []ScopeEvidence
 	Pressure                                   Pressure
+	PSIReadStart, PSIReadEnd                   time.Time
+	U                                          UPressureVerdict
 	Outer                                      OuterEvidence
 	BudgetBytes                                uint64
 	Guard                                      resourceguard.State
 }
 
-func hostPressure() (p Pressure, e error) {
+func hostPressure() (p Pressure, psiStart, psiEnd time.Time, e error) {
+	psiStart = time.Now()
 	raw, e := os.ReadFile("/proc/pressure/memory")
+	psiEnd = time.Now()
 	if e != nil {
-		return p, e
+		return p, psiStart, psiEnd, e
 	}
 	p.Some, p.Full, e = parsePSI(string(raw))
 	if e != nil {
-		return p, e
+		return p, psiStart, psiEnd, e
 	}
 	raw, e = os.ReadFile("/proc/meminfo")
 	if e != nil {
-		return p, e
+		return p, psiStart, psiEnd, e
 	}
 	p.AvailableBytes, e = available(string(raw))
 	p.At = time.Now()
-	return p, e
+	return p, psiStart, psiEnd, e
 }
 
 // observeNative produces factual hierarchical charge and local fault signals.
@@ -743,7 +759,7 @@ func (d *Domain) observeNative() (out Evidence, err error) {
 			LocalHigh: LocalHighEvidence{Prior: priorHigh, Current: currentHigh, Known: priorKnown && currentKnown && currentHigh >= priorHigh}, PIDs: pids})
 	}
 	out.Stage = "host pressure"
-	out.Pressure, err = hostPressure()
+	out.Pressure, out.PSIReadStart, out.PSIReadEnd, err = hostPressure()
 	if err != nil {
 		// The snapshot did not finish the source recheck. Do not claim
 		// either absence or presence of a localized event from partial data.

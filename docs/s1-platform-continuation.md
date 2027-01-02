@@ -68,3 +68,11 @@ Two independent read-only reviews identified and resolved: conflicting earlier M
 ### S receiving checkpoint
 
 [S private-local versus host pressure](s1-s-pressure.md) is the authorized narrow P2/P3 receiving correction. R proved three ordinary native shaped cases but stopped at host-pressure veto before memory-high qualification or native race trials. Preserve that refusal, distinguish actual private high-controller events from host PSI, and retain host aggregate veto and every original guard, lifecycle and resource limit. Independent qualification only; P4 remains on HOLD.
+
+### T design-only review checkpoint
+
+[T Linux pressure notification and host-impact policy](s1-t-pressure-governance.md) records exact S readback and established kernel/runc/systemd precedents, not a new pressure or event authority. S remains HOLD; prefer explicit resource/host-impact protection objective review before further memory-negative execution; existing exact veto remains absolute, optional notification only as bounded wake of same complete proof. No implementation/native execution/publication authority from this amendment, no P4 connection or S2.
+
+### U Linux pressure-policy contract review (local; proposed)
+
+[U's concrete Linux-only contract and staged independent receiving plan](s1-u-pressure-policy-contract.md) keeps the prior hard gates and evidence/cleanup limits, explicitly proposes replacement of isolated short-only aggregate stop by bounded embargo/recovery with fixed cumulative PSI budget, and leaves strict S normative until approval. No source/acceptance change or reclassification; no implementation/native/CI publication or P4 connection/S2 authority. Original cutoff remains unchanged even during history priming and recovery.
