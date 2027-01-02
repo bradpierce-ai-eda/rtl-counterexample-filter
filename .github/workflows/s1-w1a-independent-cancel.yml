@@ -1,0 +1,90 @@
+name: S1 W1A independent cancellation primitive (negative only)
+on:
+  push:
+    branches: ['qual/s1-w1a-*']
+permissions:
+  contents: read
+concurrency:
+  group: s1-w1a-cancel-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  w1a-receiving:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      GOTOOLCHAIN: local
+      GOENV: 'off'
+      GOWORK: 'off'
+      GOMAXPROCS: '2'
+      CGO_ENABLED: '1'
+      GOFLAGS: '-mod=readonly'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version: '1.27.5'
+          check-latest: false
+          cache: false
+      - name: Verify actual host, commit and dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse HEAD
+          printf 'ImageOS=%s ImageVersion=%s\n' "${ImageOS:-unknown}" "${ImageVersion:-unknown}"
+          uname -a
+          go version
+          test "$(go env GOOS):$(go env GOARCH):$(uname -m)" = linux:amd64:x86_64
+          go mod verify
+      - name: W1A deterministic Linux receiving ordinary and race
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset RTLFILTER_LINUX_NATIVE_QUAL RTLFILTER_LINUX_DELEGATED_ROOT RTLFILTER_LINUX_SLOTS RTLFILTER_LINUX_CASE RTLFILTER_LINUX_V_DIAGNOSTIC RTLFILTER_LINUX_V2_DIAGNOSTIC RTLFILTER_LINUX_W1A_NATIVE RTLFILTER_LINUX_W1A_BIN
+          go test -p=1 -parallel=2 -count=1 -timeout=45s -v ./internal/resourceguard ./internal/platform/linux ./tools/s1providerclosure
+          go test -race -p=1 -parallel=2 -count=1 -timeout=45s -v ./internal/resourceguard ./internal/platform/linux ./tools/s1providerclosure
+          printf 'W1A_DETERMINISTIC_RECEIVING=PASS (no delegated native run)\n'
+      - name: Isolated W1A primitive negative, ordinary then race (not W1 acceptance)
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch=$(mktemp -d)
+          go build -p=1 -o "$scratch/providerclosure" ./tools/s1providerclosure
+          go test -c -p=1 -o "$scratch/ordinary.test" ./internal/platform/linux
+          go test -race -c -p=1 -o "$scratch/race.test" ./internal/platform/linux
+          for mode in ordinary race; do
+            # Original bootstrap case label is only for binding the existing
+            # exclusive provider; wrapper selects the one W1A negative test.
+            unit="rtlfilter-s1p2-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${mode}-2-positive.scope"
+            receipt="$scratch/$mode.provider"
+            status=0
+            RTLFILTER_LINUX_W1A_NATIVE=1 RTLFILTER_LINUX_W1A_BIN="$scratch/$mode.test" timeout 110s systemd-run --user --scope --unit="$unit" --property=Delegate=yes --property=TasksMax=256 \
+              bash tools/s1-p2-linux-delegated.sh "$unit" "$PWD/tools/s1-w1a-test-entry.sh" "$receipt" 2 positive \
+              > "$scratch/$mode.log" 2>&1 || status=$?
+            if [[ ! -s $receipt ]]; then
+              cat "$scratch/$mode.log"
+              printf '%s NOT_RUN/HOLD: no authenticated provider scope\n' "$mode" >&2
+              exit 1
+            fi
+            if ! timeout 2s bash -c '
+              rc=0
+              "$1" "$2" "$3" || rc=$?
+              if [[ $rc == 0 ]]; then exit 0; fi
+              if [[ $rc == 42 ]]; then systemctl --user stop "$3" || true; fi
+              exit 1
+            ' bash "$scratch/providerclosure" "$receipt" "$unit"; then
+              cat "$scratch/$mode.log"
+              printf '%s HOLD: provider scope closure unconfirmed at return\n' "$mode" >&2
+              exit 1
+            fi
+            cat "$scratch/$mode.log"
+            if [[ $status != 0 ]] || ! grep -q '^--- PASS: TestNativeW1IndependentCancel ' "$scratch/$mode.log" || grep -Eq 'NOT_RUN|--- SKIP:|HOLD' "$scratch/$mode.log"; then
+              printf '%s W1A primitive qualification HOLD\n' "$mode" >&2
+              exit 1
+            fi
+            [[ $(grep -c 'W1A_PREINJECTION=PASS' "$scratch/$mode.log") == 1 && $(grep -c 'W1A_NATIVE_CLOCKS ' "$scratch/$mode.log") == 1 && $(grep -c 'W1A_INDEPENDENT_CANCEL=PASS' "$scratch/$mode.log") == 1 ]] || exit 1
+            printf 'W1A %s primitive-only PASS\n' "$mode"
+          done
+          printf 'W1A_PRIMITIVE_LANE=PASS; no integrated W1, autonomous expiry, owner loss, W2, worker connection or S2 acceptance\n'

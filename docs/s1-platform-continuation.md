@@ -92,3 +92,7 @@ Maintainer authorized staged V1A–V4 continuation. [V1A CI isolation](s1-v-linu
 ### V2 targeted diagnostic authorization
 
 Maintainer authorized [V2 scope CPU attribution](s1-v-linux-observation-latency.md#v2-targeted-receiving-authorization-2027-01-02-pacific), one ordinary four-positive diagnostic after independently qualified measurements and actual Linux deterministic receiving, first refusal stop. Preserve original V/U scope checks, wall bound, resource/pressure/cleanup/ownership, no new acceptance; separate exact ref and workflow, report before V3. No worker connection, assembly or S2.
+
+### W architectural continuation (approved; W1A only)
+
+[V2 hosted refusal and W review](s1-w-linux-governance-architecture-review.md): 30 accepted observations then first refusal 5.413792ms (14 scopes/5 ancestors, no source error, pressure totals unchanged), provider absent. No demonstrated redundancy; observation and cancellation share domain lock. Maintainer approved W1–W3; staged W1A exact independent cancellation mechanism isolated receiving with old 5ms/100ms and original TERM/verification/cleanup clocks unchanged, W1B actual independently surviving expiry/revocation owner before W2 Linux-specific freshness amendment or W3 original matrix. No native diagnostic timing change or prior reclassification, no worker connection or S2.
